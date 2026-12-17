@@ -14,6 +14,8 @@ import os
 import random
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from .geometry import Path
 from .interface import Goal
 from .lane_map import LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT, LaneMap
@@ -38,16 +40,25 @@ class ScenarioConfig:
     duration: float = 60.0
     sensor: dict | None = None       # SensorModel fields, e.g. sensors.REALISTIC; None = perfect
     stop_on_collision: bool = True
+    main_roads: bool = True          # start the ego on the bigger roads of the map
+    focus_traffic: bool = True       # keep traffic around the ego route (see TrafficConfig.focus_radius)
 
 
-def _route_from(lane_map: LaneMap, lane_id: str, length: float, rng: random.Random) -> list[str]:
+def _route_from(lane_map: LaneMap, lane_id: str, length: float, rng: random.Random,
+                prefer_main: bool = False) -> list[str]:
     lanes, total = [lane_id], lane_map.lanes[lane_id].length
     for _ in range(30):
         options = [d for d in lane_map.destinations_from(lanes[-1])
                    if d.move not in (LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT) and len(d.lane_ids) > 1]
         if not options or total >= length:
             break
-        d = rng.choice(options)
+        if prefer_main:
+            # mostly stay on roads at least as big as the current one, sometimes turn off
+            here = lane_map.road_rank(lanes[-1])[0]
+            weights = [4.0 if lane_map.road_rank(d.lane_ids[-1])[0] >= here else 1.0 for d in options]
+            d = rng.choices(options, weights)[0]
+        else:
+            d = rng.choice(options)
         for lid in d.lane_ids[1:]:
             lanes.append(lid)
             total += lane_map.lanes[lid].length
@@ -63,10 +74,16 @@ def random_scenario(lane_map: LaneMap | str, seed: int = 0, config: ScenarioConf
 
     candidates = [l.id for l in m.lanes.values() if not l.in_junction and l.length > 20.0
                   and m.destinations_from(l.id)]
+    starts = candidates
+    if cfg.main_roads:
+        # keep the lanes on the biggest roads: top third by road rank
+        ranked = sorted(candidates, key=lambda lid: m.road_rank(lid), reverse=True)
+        cut = m.road_rank(ranked[max(0, len(ranked) // 3 - 1)])
+        starts = [lid for lid in candidates if m.road_rank(lid) >= cut] or candidates
     best = None
     for _ in range(40):
-        start = rng.choice(candidates)
-        lanes = _route_from(m, start, cfg.ego_route_length, rng)
+        start = rng.choice(starts)
+        lanes = _route_from(m, start, cfg.ego_route_length, rng, prefer_main=cfg.main_roads)
         route = m.lane_path(lanes)
         if best is None or route.length > best[1].length:
             best = (lanes, route)
@@ -83,8 +100,12 @@ def random_scenario(lane_map: LaneMap | str, seed: int = 0, config: ScenarioConf
     obstacles = []
     keep_clear = [(ego.x, ego.y)]
     side = 1.0 if m.traffic_side == "left" else -1.0
+    route_pts = np.array([route.point_at(s) for s in np.arange(0.0, route.length + 1e-6, 20.0)])
+    near_route = [lid for lid in candidates
+                  if np.min(np.hypot(*(route_pts - m.lanes[lid].centerline.point_at(
+                      m.lanes[lid].length / 2.0)).T)) < 150.0] or candidates
     for k in range(cfg.parked):
-        lane = m.lanes[rng.choice(candidates)]
+        lane = m.lanes[rng.choice(near_route)]
         if (side > 0 and lane.left_id) or (side < 0 and lane.right_id):
             continue        # only lanes next to the kerb
         if lane.length < 40.0:
@@ -99,8 +120,11 @@ def random_scenario(lane_map: LaneMap | str, seed: int = 0, config: ScenarioConf
         obstacles.append(StaticObstacle(f"parked_{k + 1}", float(px), float(py), h))
         keep_clear.append((float(px), float(py)))
 
+    focus = None
+    if cfg.focus_traffic:
+        focus = [tuple(route.point_at(s)) for s in np.arange(0.0, route.length + 1e-6, 20.0)]
     traffic = TrafficManager(m, cfg.traffic, seed=rng.randrange(2**31), keep_clear=keep_clear,
-                             static=[o.state() for o in obstacles])
+                             static=[o.state() for o in obstacles], focus=focus)
     sensor = SensorModel(**cfg.sensor, seed=seed) if cfg.sensor else None
     sim = Sim2D(m, ego, goal, obstacles, max_time=cfg.duration, name=name or f"{m.name}_seed{seed}",
                 stop_on_collision=cfg.stop_on_collision, traffic=traffic, sensor=sensor, route=route)

@@ -54,6 +54,8 @@ class Lane:
     right_id: str | None = None        # neighbour on the right, same direction
     road_id: str = ""
     in_junction: bool = False
+    priority: int = 0                  # road importance (SUMO edge priority); higher = bigger road
+    road_type: str = ""                # e.g. "highway.primary" from OpenStreetMap
 
     @property
     def length(self) -> float:
@@ -65,6 +67,7 @@ class Lane:
             "speed_limit": self.speed_limit, "successors": list(self.successors),
             "left_id": self.left_id, "right_id": self.right_id,
             "road_id": self.road_id, "in_junction": self.in_junction,
+            "priority": self.priority, "road_type": self.road_type,
         }
 
     @staticmethod
@@ -120,7 +123,29 @@ class LaneMap:
 
     def destinations_from(self, lane_id: str) -> list[Destination]:
         """Destinations a vehicle in ``lane_id`` may take."""
-        return [d for d in self.destinations.values() if d.from_lane == lane_id]
+        index = getattr(self, "_dest_index", None)
+        if index is None or getattr(self, "_dest_count", -1) != len(self.destinations):
+            index = {}
+            for d in self.destinations.values():
+                index.setdefault(d.from_lane, []).append(d)
+            self._dest_index, self._dest_count = index, len(self.destinations)
+        return list(index.get(lane_id, ()))
+
+    def road_rank(self, lane_id: str) -> tuple:
+        """How big a road a lane is on: (priority, lanes in its direction, speed limit)."""
+        cache = self.__dict__.setdefault("_rank_cache", {})
+        if lane_id in cache:
+            return cache[lane_id]
+        lane = self.lanes[lane_id]
+        width, seen = 1, {lane.id}
+        for attr in ("left_id", "right_id"):
+            other = lane
+            while getattr(other, attr) and getattr(other, attr) not in seen and width < 8:
+                other = self.lanes[getattr(other, attr)]
+                seen.add(other.id)
+                width += 1
+        cache[lane_id] = (lane.priority, width, round(lane.speed_limit, 1))
+        return cache[lane_id]
 
     def destinations_by_move(self, move: str) -> list[Destination]:
         return [d for d in self.destinations.values() if d.move == move]

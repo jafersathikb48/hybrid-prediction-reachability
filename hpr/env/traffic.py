@@ -78,6 +78,10 @@ class TrafficConfig:
     junction_patience: tuple[float, float] = (4.0, 9.0)   # seconds before forcing a junction
     respawn: bool = True
     min_spawn_gap: float = 12.0
+    focus_radius: float = 250.0         # with a focus (the ego route), traffic lives within this
+                                        # distance of it; vehicles that drive further away are
+                                        # replaced near its edge. Keeps big maps dense where it matters
+    respawn_clearance: float = 90.0     # new vehicles appear at least this far from the ego
 
 
 # ---------------------------------------------------------------- helpers
@@ -140,7 +144,7 @@ class TrafficVehicle(Obstacle):
                        and not (d.move == U_TURN and self.length > 5.0)]   # buses and trucks do not U-turn
             if not options:
                 break
-            d = self.rng.choice(options)
+            d = self.rng.choices(options, [self.manager.route_weight(lane, o) for o in options])[0]
             chain.append((d.lane_ids, d.id))
             total += sum(m.lanes[i].length for i in d.lane_ids[1:]) if len(d.lane_ids) > 1 else m.lanes[lane].length
             if d.lane_ids[-1] == lane:   # dead end: the destination is the lane itself
@@ -235,7 +239,10 @@ class TrafficVehicle(Obstacle):
 
     # ------------------------------------------------------------ state
     def xy(self) -> np.ndarray:
-        return self.path.point_at(self.s)
+        key = (id(self.path), self.s)
+        if getattr(self, "_xy_key", None) != key:
+            self._xy_key, self._xy = key, self.path.point_at(self.s)
+        return self._xy
 
     def state(self) -> ObstacleState:
         x, y = self.xy()
@@ -438,7 +445,8 @@ class TrafficManager:
     the questions vehicles ask about each other (leader, gaps, junctions)."""
 
     def __init__(self, lane_map: LaneMap, config: TrafficConfig | None = None, seed: int = 0,
-                 keep_clear: list[tuple[float, float]] | None = None, static: list | None = None):
+                 keep_clear: list[tuple[float, float]] | None = None, static: list | None = None,
+                 focus: list[tuple[float, float]] | None = None):
         self.lane_map = lane_map
         self.config = config or TrafficConfig()
         self.rng = random.Random(seed)
@@ -450,11 +458,27 @@ class TrafficManager:
         self.lane_changes = 0
         self.respawns = 0
         self._count = 0
-        self._normal = [l.id for l in lane_map.lanes.values()
-                        if not l.in_junction and lane_map.destinations_from(l.id) and l.length > 15.0]
+        self._focus = None
+        if focus is not None and len(focus) and self.config.focus_radius:
+            self._focus = np.asarray(focus, dtype=float).reshape(-1, 2)
+        self._normal = self._usable_lanes()
+        if self._focus is not None and not self._normal:
+            self._focus = None                # the focus misses every road: use the whole map
+            self._normal = self._usable_lanes()
         preds = {s for l in lane_map.lanes.values() for s in l.successors}
-        self._entries = [lid for lid in self._normal if lid not in preds] or self._normal
+        if self._focus is not None:
+            # new vehicles enter near the edge of the focus area, out of the ego's sight
+            r = self.config.focus_radius
+            self._entries = [lid for lid in self._normal
+                             if self._focus_distance(lane_map.lanes[lid].centerline.point_at(0.0)) > 0.5 * r]
+            self._entries += [lid for lid in self._normal if lid not in preds]
+            self._entries = self._entries or self._normal
+        else:
+            self._entries = [lid for lid in self._normal if lid not in preds] or self._normal
         self._conflicts = self._junction_conflicts()
+        ranks = sorted((lane_map.road_rank(l)[:2] for l in self._normal), reverse=True)
+        self._main_rank = ranks[max(0, len(ranks) // 3 - 1)] if ranks else (0, 1)
+        self._spawn_w = {lid: self._lane_weight(lid) for lid in set(self._normal) | set(self._entries)}
         mix = self.config.mix or INDIAN_MIX
         self._types = [VEHICLE_TYPES[k] for k in mix]
         self._weights = [mix[k] for k in mix]
@@ -468,17 +492,55 @@ class TrafficManager:
             self._spawn(self._normal, clear, initial=True)
 
     # ------------------------------------------------------------ spawning
+    def route_weight(self, lane_id: str, d) -> float:
+        """How likely a vehicle on ``lane_id`` takes destination ``d``: drivers mostly
+        stay on roads at least as big as the current one, and inside the focus area."""
+        if self._focus is None:
+            return 1.0
+        m = self.lane_map
+        end = d.lane_ids[-1]
+        w = 3.0 if m.road_rank(end)[:2] >= m.road_rank(lane_id)[:2] else 1.0
+        if not self._in_focus(m.lanes[end].centerline.point_at(m.lanes[end].length)):
+            w *= 0.3
+        return w
+
+    def _lane_weight(self, lid: str) -> float:
+        """Spawn weight of a lane: its length, more on big roads and near the focus."""
+        lane = self.lane_map.lanes[lid]
+        w = lane.length
+        if self._focus is not None:
+            w *= 1.0 + 2.0 * (self.lane_map.road_rank(lid)[:2] >= self._main_rank)
+            w *= math.exp(-self._focus_distance(lane.centerline.point_at(lane.length / 2.0)) / 150.0)
+        return w
+
+    # --------------------------------------------------------------- focus
+    def _usable_lanes(self) -> list[str]:
+        m = self.lane_map
+        return [l.id for l in m.lanes.values()
+                if not l.in_junction and m.destinations_from(l.id) and l.length > 15.0
+                and self._in_focus(l.centerline.point_at(l.length / 2.0))]
+
+    def _focus_distance(self, p) -> float:
+        if self._focus is None:
+            return 0.0
+        return float(np.min(np.hypot(self._focus[:, 0] - p[0], self._focus[:, 1] - p[1])))
+
+    def _in_focus(self, p, extra: float = 0.0) -> bool:
+        return self._focus is None or self._focus_distance(p) <= self.config.focus_radius + extra
+
     def _new_vehicle(self) -> TrafficVehicle:
         vtype = self.rng.choices(self._types, self._weights)[0]
         self._count += 1
         sub = random.Random(self.rng.random())
         return TrafficVehicle(self, f"{vtype.name}_{self._count}", vtype, sub)
 
-    def _spawn(self, lanes: list[str], clear: list[tuple[float, float]], initial: bool) -> bool:
+    def _spawn(self, lanes: list[str], clear: list[tuple[float, float]], initial: bool,
+               far_from_ego: bool = False) -> bool:
         if not lanes:
             return False
+        weights = [self._spawn_w.get(l, 1.0) for l in lanes] if self._focus is not None else None
         for _ in range(25):
-            lid = self.rng.choice(lanes)
+            lid = self.rng.choices(lanes, weights)[0] if weights else self.rng.choice(lanes)
             lane = self.lane_map.lanes[lid]
             if initial:
                 s = self.rng.uniform(0.0, max(0.0, lane.length - 15.0))
@@ -487,6 +549,9 @@ class TrafficManager:
             p = lane.centerline.point_at(s)
             gap = self.config.min_spawn_gap
             if any(math.hypot(p[0] - x, p[1] - y) < gap for x, y in clear):
+                continue
+            if far_from_ego and self.ego is not None and \
+                    math.hypot(p[0] - self.ego.x, p[1] - self.ego.y) < self.config.respawn_clearance:
                 continue
             if any(np.hypot(*(v.xy() - p)) < gap for v in self.vehicles if v.active):
                 continue
@@ -502,8 +567,14 @@ class TrafficManager:
         if veh._reserved:
             self.release(veh, veh._reserved)
         if self.config.respawn:
-            clear = [(self.ego.x, self.ego.y)] if self.ego is not None else []
-            if self._spawn(self._entries, clear, initial=False):
+            clear = []
+            if self.ego is not None:
+                # several points around the ego so that the clearance covers a wide circle
+                r = self.config.respawn_clearance - self.config.min_spawn_gap
+                clear = [(self.ego.x + r * math.cos(a), self.ego.y + r * math.sin(a))
+                         for a in np.linspace(0.0, 2.0 * math.pi, 12, endpoint=False)]
+                clear.append((self.ego.x, self.ego.y))
+            if self._spawn(self._entries, clear, initial=False, far_from_ego=True):
                 self.respawns += 1
 
     def can_continue(self, veh: TrafficVehicle) -> bool:
@@ -514,32 +585,68 @@ class TrafficManager:
     # ------------------------------------------------------------- update
     def update(self, t: float, dt: float, ego: VehicleState | None = None) -> None:
         self.time, self.ego = t, ego
+        check_focus = self._focus is not None and int(round(t / dt)) % 20 == 0     # once a second
         for v in list(self.vehicles):
             v.update(t, dt)
+            if check_focus and v.active and not v._reserved and \
+                    not self._in_focus(v.xy(), extra=50.0):
+                self.vehicle_left(v)          # drove out of the area of interest: replace it
         self.vehicles = [v for v in self.vehicles if v.active]
 
     def states(self) -> list[ObstacleState]:
         return [v.state() for v in self.vehicles if v.active]
 
     # ------------------------------------------------------------ queries
-    def _others(self, veh: TrafficVehicle):
-        """(x, y, v, length, width, object) of every other road user, ego included."""
+    def _snapshot(self):
+        """Positions of every road user at the start of this step, as arrays, so the
+        neighbour searches below can filter by distance without a Python loop."""
+        key = (self.time, len(self.vehicles))
+        if getattr(self, "_snap_key", None) == key:
+            return self._snap
+        rows, objs = [], []
         for o in self.vehicles:
-            if o is not veh and o.active:
+            if o.active:
                 x, y = o.xy()
-                yield x, y, o.v, o.length, o.width, o
+                rows.append((x, y, o.v, o.length, o.width))
+                objs.append(o)
         if self.ego is not None:
             e = self.ego
-            yield e.x, e.y, e.v, e.length, e.width, None
+            rows.append((e.x, e.y, e.v, e.length, e.width))
+            objs.append(None)
         for s in self.static:
-            yield s.x, s.y, 0.0, s.length, s.width, None
+            rows.append((s.x, s.y, 0.0, s.length, s.width))
+            objs.append(None)
+        arr = np.array(rows, dtype=float).reshape(-1, 5)
+        self._snap_key, self._snap = key, (arr, objs)
+        return self._snap
+
+    def _others(self, veh: TrafficVehicle, radius: float = math.inf):
+        """(x, y, v, length, width, object) of every other road user within ``radius``
+        (box distance per axis) of ``veh``, ego and static objects included."""
+        arr, objs = self._snapshot()
+        if not len(arr):
+            return
+        px, py = veh.xy()
+        near = np.nonzero((np.abs(arr[:, 0] - px) <= radius) & (np.abs(arr[:, 1] - py) <= radius))[0]
+        for i in near:
+            o = objs[i]
+            if o is veh:
+                continue
+            if o is not None:
+                if not o.active:
+                    continue
+                x, y = o.xy()                 # its current position
+                yield x, y, o.v, o.length, o.width, o
+            else:
+                x, y, v, length, width = arr[i]
+                yield x, y, v, length, width, None
 
     def leader(self, veh: TrafficVehicle, horizon: float = 80.0) -> tuple[float | None, float]:
         """Bumper-to-bumper gap and speed of the nearest road user ahead on the route."""
         px, py = veh.xy()
         best = None
         path, s = veh.path, veh.s
-        for x, y, v, length, width, _ in self._others(veh):
+        for x, y, v, length, width, _ in self._others(veh, horizon + 10.0):
             if abs(x - px) > horizon or abs(y - py) > horizon:
                 continue
             so, d = path.project_window(x, y, s - 2.0, s + horizon)
@@ -557,8 +664,9 @@ class TrafficManager:
         ((gap, speed) or None, (gap, vehicle) or None)."""
         lane = self.lane_map.lanes[lane_id]
         lead = follow = None
-        for x, y, v, length, width, obj in self._others(veh):
-            if math.hypot(x - veh.xy()[0], y - veh.xy()[1]) > 100.0:
+        vx, vy = veh.xy()
+        for x, y, v, length, width, obj in self._others(veh, 110.0):
+            if math.hypot(x - vx, y - vy) > 100.0:
                 continue
             so, d = lane.centerline.project_window(x, y, s_here - 100.0, s_here + 100.0)
             if abs(d) > lane.width / 2.0 + width / 2.0 or so <= 0.0:
@@ -580,8 +688,14 @@ class TrafficManager:
 
     # ------------------------------------------------------------ junctions
     def _junction_conflicts(self) -> dict[str, set[str]]:
-        """Junction lanes whose paths cross or merge (and do not come from the same lane)."""
-        jl = [l for l in self.lane_map.lanes.values() if l.in_junction]
+        """Junction lanes whose paths cross or merge (and do not come from the same lane).
+
+        Only lanes in the focus area are compared, and only with lanes that
+        share a 20 m grid cell, so this stays fast on maps with thousands of
+        junction lanes.
+        """
+        jl = [l for l in self.lane_map.lanes.values()
+              if l.in_junction and self._in_focus(l.centerline.point_at(l.length / 2.0), extra=150.0)]
         pred: dict[str, set[str]] = {}
         for l in self.lane_map.lanes.values():
             for s in l.successors:
@@ -589,18 +703,30 @@ class TrafficManager:
         pts = {l.id: l.centerline.resample(1.0).points for l in jl}
         boxes = {k: (p.min(axis=0) - 2.0, p.max(axis=0) + 2.0) for k, p in pts.items()}
         out: dict[str, set[str]] = {l.id: set() for l in jl}
-        for i, a in enumerate(jl):
-            for b in jl[i + 1:]:
-                (a0, a1), (b0, b1) = boxes[a.id], boxes[b.id]
-                if (a0 > b1).any() or (b0 > a1).any():
-                    continue
-                if pred.get(a.id, set()) & pred.get(b.id, set()):
-                    continue      # same approach lane: handled by car following
-                pa, pb = pts[a.id], pts[b.id]
-                dmin = np.min(np.linalg.norm(pa[:, None, :] - pb[None, :, :], axis=2))
-                if dmin < (a.width + b.width) / 2.0 + 0.3:   # room for wide, turning vehicles
-                    out[a.id].add(b.id)
-                    out[b.id].add(a.id)
+        cell = 20.0
+        grid: dict[tuple[int, int], list[int]] = {}
+        for i, l in enumerate(jl):
+            lo, hi = boxes[l.id]
+            for gx in range(int(lo[0] // cell), int(hi[0] // cell) + 1):
+                for gy in range(int(lo[1] // cell), int(hi[1] // cell) + 1):
+                    grid.setdefault((gx, gy), []).append(i)
+        pairs = set()
+        for members in grid.values():
+            for k, i in enumerate(members):
+                for j in members[k + 1:]:
+                    pairs.add((i, j) if i < j else (j, i))
+        for i, j in sorted(pairs):
+            a, b = jl[i], jl[j]
+            (a0, a1), (b0, b1) = boxes[a.id], boxes[b.id]
+            if a0[0] > b1[0] or a0[1] > b1[1] or b0[0] > a1[0] or b0[1] > a1[1]:
+                continue
+            if pred.get(a.id, set()) & pred.get(b.id, set()):
+                continue      # same approach lane: handled by car following
+            pa, pb = pts[a.id], pts[b.id]
+            dmin = np.min(np.linalg.norm(pa[:, None, :] - pb[None, :, :], axis=2))
+            if dmin < (a.width + b.width) / 2.0 + 0.3:   # room for wide, turning vehicles
+                out[a.id].add(b.id)
+                out[b.id].add(a.id)
         return out
 
     def _holders(self, veh: TrafficVehicle, lanes: tuple[str, ...]):

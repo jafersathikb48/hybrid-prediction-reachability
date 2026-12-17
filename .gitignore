@@ -13,3 +13,5 @@ dist/
 # downloaded and converted road networks (re-create with scripts/osm_to_net.py)
 maps/*.osm
 !maps/sample_area.osm
+maps/*.net.xml
+!maps/sample_*.net.xml
