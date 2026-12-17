@@ -86,14 +86,13 @@ class TrafficConfig:
 
 # ---------------------------------------------------------------- helpers
 def _curve_limit(path: Path, s: float, v: float, lat_accel: float, decel: float) -> float:
-    limit = math.inf
     horizon = max(10.0, v * 3.0)
-    for ds in np.arange(0.0, horizon, 2.0):
-        k = abs(path.curvature_at(s + ds, ds=2.0))
-        if k > 1e-3:
-            v_k = math.sqrt(lat_accel / k)
-            limit = min(limit, math.sqrt(v_k * v_k + 2.0 * decel * ds))
-    return limit
+    ds = np.arange(0.0, horizon, 2.0)
+    k = np.abs(path.curvature_many(s + ds, ds=2.0))
+    bend = k > 1e-3
+    if not bend.any():
+        return math.inf
+    return float(np.min(np.sqrt(lat_accel / k[bend] + 2.0 * decel * ds[bend])))
 
 
 class _Segment:
@@ -646,10 +645,13 @@ class TrafficManager:
         px, py = veh.xy()
         best = None
         path, s = veh.path, veh.s
-        for x, y, v, length, width, _ in self._others(veh, horizon + 10.0):
-            if abs(x - px) > horizon or abs(y - py) > horizon:
-                continue
-            so, d = path.project_window(x, y, s - 2.0, s + horizon)
+        near = [o for o in self._others(veh, horizon + 10.0)
+                if abs(o[0] - px) <= horizon and abs(o[1] - py) <= horizon]
+        if not near:
+            return None, 0.0
+        s_all, d_all = path.project_window_many([o[0] for o in near], [o[1] for o in near],
+                                                s - 2.0, s + horizon)
+        for (x, y, v, length, width, _), so, d in zip(near, s_all, d_all):
             if so <= s + 0.1 or so - s > horizon:
                 continue
             if abs(d) > (veh.width + width) / 2.0 + 0.3:

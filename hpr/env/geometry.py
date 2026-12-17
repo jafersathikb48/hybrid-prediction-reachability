@@ -108,6 +108,48 @@ class Path:
         cross = dirs[k][0] * d_vec[1] - dirs[k][1] * d_vec[0]
         return float(self.s[i0 + k] + t[k]), float(math.copysign(dist[k], cross) if dist[k] > 0 else 0.0)
 
+    def project_window_many(self, xs, ys, s_lo: float, s_hi: float) -> tuple[np.ndarray, np.ndarray]:
+        """``project_window`` for many points at once: arrays of ``s`` and ``d``."""
+        i0 = max(0, int(np.searchsorted(self.s, s_lo, side="right")) - 1)
+        i1 = min(len(self._seg_len), int(np.searchsorted(self.s, s_hi, side="left")) + 1)
+        if i1 <= i0:
+            i1 = min(len(self._seg_len), i0 + 1)
+        p = np.column_stack([np.asarray(xs, dtype=float), np.asarray(ys, dtype=float)])   # (m, 2)
+        pts, dirs, lens = self.points[i0:i1], self._seg_dir[i0:i1], self._seg_len[i0:i1]
+        rel = p[:, None, :] - pts[None, :, :]                                              # (m, k, 2)
+        t = np.clip(np.einsum("mkj,kj->mk", rel, dirs), 0.0, lens)
+        closest = pts[None, :, :] + dirs[None, :, :] * t[:, :, None]
+        d_vec = p[:, None, :] - closest
+        dist = np.sqrt(np.add.reduce(d_vec * d_vec, axis=2))      # as np.linalg.norm, so ties break alike
+        k = np.argmin(dist, axis=1)
+        rows = np.arange(len(p))
+        dk, tk, dirk = d_vec[rows, k], t[rows, k], dirs[k]
+        cross = dirk[:, 0] * dk[:, 1] - dirk[:, 1] * dk[:, 0]
+        dmin = dist[rows, k]
+        signed = np.where(dmin > 0, np.copysign(dmin, cross), 0.0)
+        return self.s[i0 + k] + tk, signed
+
+    def curvature_many(self, s, ds: float = 1.0) -> np.ndarray:
+        """``curvature_at`` for an array of arc lengths."""
+        s = np.asarray(s, dtype=float)
+        L = self.length
+        heads = getattr(self, "_seg_head", None)
+        if heads is None:
+            heads = self._seg_head = np.arctan2(self._seg_dir[:, 1], self._seg_dir[:, 0])
+        last = len(self._seg_len) - 1
+
+        def head(q):
+            q = np.clip(q, 0.0, L)
+            i = np.clip(np.searchsorted(self.s, q, side="right") - 1, 0, last)
+            return heads[i]
+
+        diff = (head(s + ds) - head(s - ds) + math.pi) % (2.0 * math.pi) - math.pi
+        span = np.minimum(L, s + ds) - np.maximum(0.0, s - ds)
+        out = np.zeros_like(s)
+        ok = span > 1e-9
+        out[ok] = diff[ok] / span[ok]
+        return out
+
     def resample(self, step: float = 1.0) -> "Path":
         n = max(2, int(math.ceil(self.length / step)) + 1)
         return Path([self.point_at(s) for s in np.linspace(0.0, self.length, n)])
