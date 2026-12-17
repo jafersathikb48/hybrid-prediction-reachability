@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-made test area, not real roads: a 2+2 lane main road with a four-way crossing and a T-junction. -->
+<osm version="0.6" generator="hand-made">
+  <node id="1" version="1" lat="11.0200000" lon="76.9981698"/>
+  <node id="2" version="1" lat="11.0200000" lon="77.0000000"/>
+  <node id="3" version="1" lat="11.0200000" lon="77.0022878"/>
+  <node id="4" version="1" lat="11.0200000" lon="77.0041180"/>
+  <node id="5" version="1" lat="11.0183830" lon="77.0000000"/>
+  <node id="6" version="1" lat="11.0216170" lon="77.0000000"/>
+  <node id="7" version="1" lat="11.0213475" lon="77.0022878"/>
+  <way id="100" version="1">
+    <nd ref="1"/>
+    <nd ref="2"/>
+    <nd ref="3"/>
+    <nd ref="4"/>
+    <tag k="highway" v="primary"/>
+    <tag k="lanes" v="4"/>
+    <tag k="name" v="Main Road"/>
+    <tag k="maxspeed" v="50"/>
+  </way>
+  <way id="101" version="1">
+    <nd ref="5"/>
+    <nd ref="2"/>
+    <nd ref="6"/>
+    <tag k="highway" v="residential"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Cross Street"/>
+  </way>
+  <way id="102" version="1">
+    <nd ref="3"/>
+    <nd ref="7"/>
+    <tag k="highway" v="tertiary"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Side Street"/>
+  </way>
+</osm>
