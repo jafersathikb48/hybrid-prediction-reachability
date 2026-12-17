@@ -6,11 +6,9 @@ formats by registering a loader for a file extension::
     @register_loader(".net.xml")
     def load_sumo(path, **kwargs) -> LaneMap: ...
 
-Planned: real roads (PSG Tech area, Avinashi Road) exported from
-OpenStreetMap and converted once with SUMO ``netconvert`` into a ``.net.xml``
-lane network. A SUMO loader will read lane shapes and connections from that
-file, build ``Lane`` objects and derive destinations with ``classify_turn``,
-exactly as ``maps.four_way_intersection`` does. It is not built yet.
+Real roads: OpenStreetMap data converted once with SUMO ``netconvert`` into a
+``.net.xml`` lane network (``scripts/osm_to_net.py``) loads with
+``load_map("roads.net.xml")`` through ``sumo_net.load_sumo_net``.
 """
 
 from __future__ import annotations
@@ -42,10 +40,9 @@ def _load_json(path: str, **_: object) -> LaneMap:
 
 
 @register_loader(".net.xml")
-def _load_sumo(path: str, **_: object) -> LaneMap:
-    raise NotImplementedError(
-        "SUMO .net.xml loading is planned but not implemented yet. "
-        "Convert OpenStreetMap data with netconvert, then add the parser here.")
+def _load_sumo(path: str, **kwargs) -> LaneMap:
+    from .sumo_net import load_sumo_net
+    return load_sumo_net(path, **kwargs)
 
 
 def load_map(source: str, **kwargs) -> LaneMap:

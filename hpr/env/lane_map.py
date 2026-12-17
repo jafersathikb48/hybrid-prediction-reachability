@@ -125,6 +125,42 @@ class LaneMap:
     def destinations_by_move(self, move: str) -> list[Destination]:
         return [d for d in self.destinations.values() if d.move == move]
 
+    # ------------------------------------------------------- spatial index
+    _CELL = 25.0   # metres per grid cell of the lane index
+
+    def _index(self) -> dict[tuple[int, int], list[str]]:
+        """Grid of cells -> lanes passing near them. Built on first use, so
+        large real-road maps stay fast for ``on_road`` and ``nearest_lane``."""
+        idx = getattr(self, "_grid", None)
+        if idx is not None and getattr(self, "_grid_n", -1) == len(self.lanes):
+            return idx
+        idx = {}
+        c = self._CELL
+        for lane in self.lanes.values():
+            pts = lane.centerline.resample(c / 2.0).points if lane.length > c / 2.0 else lane.centerline.points
+            pad = lane.width
+            cells = set()
+            for x, y in pts:
+                for gx in range(int(math.floor((x - pad) / c)), int(math.floor((x + pad) / c)) + 1):
+                    for gy in range(int(math.floor((y - pad) / c)), int(math.floor((y + pad) / c)) + 1):
+                        cells.add((gx, gy))
+            for cell in cells:
+                idx.setdefault(cell, []).append(lane.id)
+        self._grid, self._grid_n = idx, len(self.lanes)
+        return idx
+
+    def lanes_near(self, x: float, y: float, radius: float = 0.0) -> list[Lane]:
+        """Lanes whose centreline passes within roughly ``radius`` (plus a lane width) of (x, y)."""
+        idx, c = self._index(), self._CELL
+        r = int(math.ceil(radius / c))
+        gx, gy = int(math.floor(x / c)), int(math.floor(y / c))
+        seen: dict[str, Lane] = {}
+        for i in range(gx - r, gx + r + 1):
+            for j in range(gy - r, gy + r + 1):
+                for lid in idx.get((i, j), ()):
+                    seen.setdefault(lid, self.lanes[lid])
+        return list(seen.values())
+
     def nearest_lane(self, x: float, y: float, yaw: float | None = None,
                      max_heading_diff: float = math.radians(60.0)) -> tuple[Lane, float, float] | None:
         """Lane closest to (x, y), optionally only lanes pointing roughly along ``yaw``.
@@ -132,20 +168,26 @@ class LaneMap:
         Returns ``(lane, s, d)`` with arc length and signed lateral offset, or
         ``None`` when no lane matches.
         """
-        best = None
-        for lane in self.lanes.values():
-            s, d = lane.centerline.project(x, y)
-            if yaw is not None:
-                if abs(wrap_angle(lane.centerline.heading_at(s) - yaw)) > max_heading_diff:
-                    continue
-            key = abs(d)
-            if best is None or key < best[0]:
-                best = (key, lane, s, d)
+        def search(candidates):
+            best = None
+            for lane in candidates:
+                s, d = lane.centerline.project(x, y)
+                if yaw is not None:
+                    if abs(wrap_angle(lane.centerline.heading_at(s) - yaw)) > max_heading_diff:
+                        continue
+                key = abs(d)
+                if best is None or key < best[0]:
+                    best = (key, lane, s, d)
+            return best
+
+        best = search(self.lanes_near(x, y))
+        if best is None or best[0] > self._CELL / 2.0:
+            best = search(self.lanes.values())   # far from every lane: full scan
         return None if best is None else (best[1], best[2], best[3])
 
     def on_road(self, x: float, y: float, margin: float = 0.0) -> bool:
         """True when (x, y) lies on some lane (within half its width plus ``margin``)."""
-        for lane in self.lanes.values():
+        for lane in self.lanes_near(x, y, radius=margin):
             _, d = lane.centerline.project(x, y)   # distance to the closest point of the lane
             if abs(d) <= lane.width / 2.0 + margin:
                 return True
