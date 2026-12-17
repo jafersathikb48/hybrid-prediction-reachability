@@ -1,7 +1,7 @@
 """Short motion history kept for every dynamic obstacle.
 
-M2 records each vehicle on every screening call, whatever its label, so that
-when a vehicle turns high-risk M3 already has its recent track and can start
+Screening records each vehicle on every screening call, whatever its label, so that
+when a vehicle turns high-risk, prediction already has its recent track and can start
 predicting at once instead of waiting to collect data.
 """
 

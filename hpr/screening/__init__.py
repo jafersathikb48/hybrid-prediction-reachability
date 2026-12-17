@@ -1,9 +1,9 @@
-"""M2 Obstacle screening: drops obstacles that cannot reach the ego within the
+"""Obstacle screening: drops obstacles that cannot reach the ego within the
 planning horizon, labels the rest static, low-risk or high-risk, and keeps a
 short motion history for every dynamic obstacle.
 
-High-risk obstacles and their history go to M3 (``result.to_m3``); static and
-low-risk obstacles go to M4 (``result.to_m4``).
+High-risk obstacles and their history go to prediction (``result.for_prediction``); static and
+low-risk obstacles go to reachability (``result.for_reachability``).
 """
 
 from .history import MotionHistory, MotionSample

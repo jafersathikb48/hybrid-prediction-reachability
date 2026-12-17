@@ -97,7 +97,7 @@ def test_following_is_low_risk_but_hard_braking_is_high_risk():
     r = s.update(world(0.2, [car("lead", 27.0, 0.0, v=10.0, accel=-7.0)]))
     lead = r.get("lead")
     assert lead.label == HIGH_RISK and "braking hard" in lead.reason
-    assert [o.id for o in r.to_m3] == ["lead"] and r.to_m4 == []
+    assert [o.id for o in r.for_prediction] == ["lead"] and r.for_reachability == []
 
 
 def test_high_risk_is_held_for_a_while():
@@ -114,10 +114,10 @@ def test_every_obstacle_goes_to_exactly_one_place():
     obstacles = [car("far", 500.0, 0.0, kind="static"), car("parked", 30.0, 3.5, kind="static"),
                  car("side", 20.0, 3.5, v=10.0), car("brake", 30.0, 0.0, v=10.0, accel=-6.0)]
     r = s.update(world(0.0, obstacles))
-    ids_m3 = {o.id for o in r.to_m3}
-    ids_m4 = {o.id for o in r.to_m4}
+    ids_pred = {o.id for o in r.for_prediction}
+    ids_reach = {o.id for o in r.for_reachability}
     ids_drop = {o.id for o in r.dropped}
-    assert ids_m3 == {"brake"} and ids_m4 == {"parked", "side"} and ids_drop == {"far"}
+    assert ids_pred == {"brake"} and ids_reach == {"parked", "side"} and ids_drop == {"far"}
     assert len(r.obstacles) == 4
 
 
