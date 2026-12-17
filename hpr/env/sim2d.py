@@ -1,4 +1,4 @@
-"""The built-in 2D simulator (M1)."""
+"""The built-in 2D simulator."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .vehicle import KinematicBicycle, VehicleParams, VehicleState
 
 @dataclass
 class Frame:
-    """One logged instant, used for animation and for M6."""
+    """One logged instant, used for animation and for evaluation."""
 
     time: float
     ego: VehicleState

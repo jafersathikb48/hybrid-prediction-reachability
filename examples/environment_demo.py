@@ -1,11 +1,11 @@
-"""M1 demo: run a scenario with the simple reference driver and save an animation.
+"""Environment demo: run a scenario with the simple reference driver and save an animation.
 
 Examples (from the repository folder):
 
-    python examples/m1_demo.py                          # all scenarios -> outputs/
-    python examples/m1_demo.py --scenario straight_cut_in --show
-    python examples/m1_demo.py --scenario intersection_turns --traffic-side right
-    python examples/m1_demo.py --map-only               # just draw the two maps
+    python examples/environment_demo.py                          # all scenarios -> outputs/
+    python examples/environment_demo.py --scenario straight_cut_in --show
+    python examples/environment_demo.py --scenario intersection_turns --traffic-side right
+    python examples/environment_demo.py --map-only               # just draw the two maps
 """
 
 from __future__ import annotations

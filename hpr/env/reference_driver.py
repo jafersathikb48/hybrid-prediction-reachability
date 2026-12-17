@@ -1,8 +1,8 @@
-"""A deliberately simple driver used only to exercise and demo M1.
+"""A deliberately simple driver used only to exercise and demo the environment.
 
 It follows the ego route with pure pursuit and keeps a gap to whatever is in
 its path with the Intelligent Driver Model. It does not predict, does not
-use reachability and never swerves, so it is *not* the planner: that is M5.
+use reachability and never swerves, so it is *not* the planner (see ``hpr.planning``).
 It gives later modules a baseline to beat.
 """
 

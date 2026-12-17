@@ -8,8 +8,8 @@ with a speed controller, and timed events change what they do:
 * ``LaneChange``  - move to another path, used for cut-ins
 
 Turning at an intersection is simply a vehicle whose path is a turn
-destination. Each vehicle remembers its true destination so that M6 can score
-M3's predictions later; this is ground truth and is not part of what the
+destination. Each vehicle remembers its true destination so that evaluation can score
+the predictions later; this is ground truth and is not part of what the
 planner observes.
 """
 

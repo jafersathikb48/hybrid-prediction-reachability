@@ -115,6 +115,6 @@ def test_scenarios_run_with_reference_driver(name, side):
     r = drive(sim, driver)
     assert not r.collision, f"{name}: collided with {r.collided_with}"
     assert all(math.isfinite(f.ego.x) for f in sim.history)
-    if name != "straight_static":                # blocked by a parked car: M5 must swerve
+    if name != "straight_static":                # blocked by a parked car: the planner must swerve
         assert r.goal_reached
     assert set(sim.ground_truth()) <= {o.id for o in sim.obstacles}
