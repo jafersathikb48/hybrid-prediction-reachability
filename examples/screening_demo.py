@@ -113,7 +113,12 @@ def animate(sim, results, path: str | None = None, fps: int = 10, every: int = 2
     x0, x1, _, _ = sim.lane_map.bounds()
     follow = not is_road and x1 - x0 > 200.0          # big map: keep the ego in view
     fig, ax = plt.subplots(figsize=(10, 4.5) if is_road else (7, 7.4))
-    draw_map(ax, sim.lane_map)
+    region = None
+    if follow:      # draw only the roads the view will pass over
+        ex = [f.ego.x for f in h]
+        ey = [f.ego.y for f in h]
+        region = (min(ex) - 90.0, max(ex) + 90.0, min(ey) - 90.0, max(ey) + 90.0)
+    draw_map(ax, sim.lane_map, region=region)
     _legend(ax)
     title = ax.set_title("")
     artists: list = []

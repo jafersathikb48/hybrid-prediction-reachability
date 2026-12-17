@@ -257,6 +257,8 @@ python examples\screening_demo.py --traffic sample_area --seed 3 --sensor realis
 python examples\screening_demo.py --traffic gandhipuram --level peak --sensor realistic  # a converted place
 ```
 
+On a converted place the view follows the ego and only the roads it passes are drawn; a 40 s GIF takes one to a few minutes. Use `--no-gif` for quick runs.
+
 Colours: **red** high-risk (goes to prediction; its recent track is drawn as dots and the reason is written above it), **green** low-risk, **dark grey** static (both go to reachability), **faded with a dashed outline** dropped.
 
 Expected label changes (shortened):
@@ -353,7 +355,7 @@ Writes `results.md`, `results.json` and `results.png` to `outputs\screening_eval
 ## Testing
 
 ```powershell
-pytest                          # all 102 tests, about half a minute
+pytest                          # all 105 tests, about half a minute
 pytest tests\test_screening.py  # screening only
 ```
 
