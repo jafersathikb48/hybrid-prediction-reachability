@@ -195,3 +195,62 @@ def test_random_scenario_runs_end_to_end():
     seen = sim.get_state().obstacles
     assert all(math.hypot(o.x - sim.ego.x, o.y - sim.ego.y) <= 82.0 for o in seen)
     assert {o.vtype for o in seen} <= set(VEHICLE_TYPES) | {"car"}
+
+
+# ------------------------------------------------------------ large maps
+@pytest.fixture(scope="module")
+def area():
+    return load_map(sample_map("sample_area"))
+
+
+def test_road_rank_and_destination_index(area):
+    for lid, lane in area.lanes.items():
+        prio, width, speed = area.road_rank(lid)
+        assert prio == lane.priority and 1 <= width <= 8 and speed == round(lane.speed_limit, 1)
+        assert area.destinations_from(lid) == [d for d in area.destinations.values() if d.from_lane == lid]
+    ranks = {area.road_rank(l) for l in area.lanes}
+    assert len(ranks) > 1        # the map has bigger and smaller roads
+
+
+def test_focus_keeps_traffic_near_the_route(area):
+    from hpr.env.vehicle import VehicleState
+    corner = (96.0, 175.0)            # the west end of the map
+    cfg = TrafficConfig(n_vehicles=10, focus_radius=180.0)
+    m = TrafficManager(area, cfg, seed=3, focus=[corner])
+    r = cfg.focus_radius
+    for lid in m._normal:
+        lane = area.lanes[lid]
+        p = lane.centerline.point_at(lane.length / 2.0)
+        assert math.hypot(p[0] - corner[0], p[1] - corner[1]) <= r + 1e-6
+    ego = VehicleState(corner[0], corner[1], 0.0, 0.0)
+    t, dt = 0.0, 0.05
+    for _ in range(int(40 / dt)):
+        t += dt
+        m.update(t, dt, ego)
+        if int(round(t / dt)) % 20 == 1:       # just after each once-a-second check
+            for v in m.vehicles:
+                x, y = v.xy()
+                assert math.hypot(x - corner[0], y - corner[1]) <= r + 50.0 + 25.0
+    assert len(m.vehicles) >= 6
+    assert len(m._normal) < len(TrafficManager(area, cfg, seed=3)._normal)
+    # a focus that misses every road falls back to the whole map
+    assert TrafficManager(area, cfg, seed=3, focus=[(5000.0, 5000.0)]).vehicles
+
+
+def test_respawns_appear_away_from_the_ego(area):
+    from hpr.env.vehicle import VehicleState
+    cfg = TrafficConfig(n_vehicles=12, respawn_clearance=90.0)
+    m = TrafficManager(area, cfg, seed=5)
+    lane = next(iter(area.lanes.values()))
+    x, y = lane.centerline.point_at(0.0)
+    ego = VehicleState(float(x), float(y), 0.0, 0.0)
+    m.ego = ego
+    before = {v.id for v in m.vehicles}
+    for v in list(m.vehicles)[:6]:
+        m.vehicle_left(v)
+    new = [v for v in m.vehicles if v.active and v.id not in before]
+    assert new
+    for v in new:
+        vx, vy = v.xy()
+        assert math.hypot(vx - ego.x, vy - ego.y) >= cfg.respawn_clearance - 1e-6
+
