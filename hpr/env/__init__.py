@@ -9,6 +9,7 @@ from .geometry import Path
 from .lane_map import (LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT, LEFT, MOVE_TYPES, RIGHT, STRAIGHT, Destination, Lane, LaneMap, classify_turn)
 from .map_loader import load_map, register_loader
 from .maps import four_way_intersection, straight_road
+from .obstacles import (LaneChange, ObstacleState, ScriptedVehicle, SpeedChange, StaticObstacle, SuddenBrake)
 from .vehicle import KinematicBicycle, VehicleParams, VehicleState
 
 __all__ = [
@@ -27,6 +28,12 @@ __all__ = [
     "register_loader",
     "four_way_intersection",
     "straight_road",
+    "LaneChange",
+    "ObstacleState",
+    "ScriptedVehicle",
+    "SpeedChange",
+    "StaticObstacle",
+    "SuddenBrake",
     "KinematicBicycle",
     "VehicleParams",
     "VehicleState",
