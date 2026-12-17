@@ -12,9 +12,9 @@ from hpr.env import (LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT, LEFT, MOVE_TYPES, RIGH
                      LaneMap, load_map)
 from hpr.env.sumo_net import load_sumo_net
 
-DATA = os.path.join(os.path.dirname(__file__), "data")
-GRID = os.path.join(DATA, "grid_lefthand.net.xml")     # netgenerate 3x3 grid, 2 lanes, left-hand
-AREA = os.path.join(DATA, "small_area.net.xml")        # tests/data/small_area.osm through netconvert
+MAPS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "maps")
+GRID = os.path.join(MAPS, "sample_grid.net.xml")     # netgenerate 3x3 grid, 2 lanes, left-hand
+AREA = os.path.join(MAPS, "sample_area.net.xml")     # maps/sample_area.osm through netconvert
 
 
 @pytest.fixture(scope="module")
@@ -31,7 +31,7 @@ def test_loads_lanes_and_traffic_side(grid, area):
     assert isinstance(grid, LaneMap) and grid.traffic_side == "left"
     assert len(grid.lanes) > 100 and len(grid.destinations) > 100
     assert any(l.in_junction for l in grid.lanes.values())
-    assert area.traffic_side == "left" and area.name == "small_area"
+    assert area.traffic_side == "left" and area.name == "sample_area"
     assert load_sumo_net(GRID).traffic_side == "left"
 
 
@@ -115,8 +115,8 @@ def test_vclass_filter_drops_footpaths(tmp_path):
 @pytest.mark.skipif(shutil.which("netconvert") is None and not os.environ.get("SUMO_HOME"),
                     reason="SUMO netconvert not installed")
 def test_osm_to_net_script(tmp_path):
-    script = os.path.join(os.path.dirname(DATA), "..", "scripts", "osm_to_net.py")
-    r = subprocess.run([sys.executable, script, "--osm", os.path.join(DATA, "small_area.osm"),
+    script = os.path.join(os.path.dirname(MAPS), "scripts", "osm_to_net.py")
+    r = subprocess.run([sys.executable, script, "--osm", os.path.join(MAPS, "sample_area.osm"),
                         "--out-dir", str(tmp_path), "--name", "converted"],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
