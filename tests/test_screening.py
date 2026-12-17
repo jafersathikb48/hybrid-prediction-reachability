@@ -202,3 +202,27 @@ def test_intersection_scenarios_flag_crossing_traffic(name):
     log = screen_scenario(name)
     assert any(r.high_risk for r in log)
     assert max(r.compute_time for r in log) < 0.05
+
+
+# ------------------------------------------------------- noise and junctions
+def test_fitted_turn_rate_ignores_heading_noise():
+    import random
+    rng = random.Random(0)
+    noisy, true = MotionHistory("n"), MotionHistory("t")
+    for k in range(5):
+        t = k * 0.2
+        true.add(t, car("t", 10.0 * t, 0.0, yaw=0.3 * t, v=10.0))
+        noisy.add(t, car("n", 10.0 * t, 0.0, yaw=rng.gauss(0.0, 0.03), v=10.0))
+    assert true.yaw_rate(0.6, fit=True) == pytest.approx(0.3, abs=1e-6)
+    errors = []
+    for seed in range(200):
+        rng = random.Random(seed)
+        h = MotionHistory("n")
+        for k in range(4):
+            h.add(k * 0.2, car("n", 2.0 * k, 0.0, yaw=rng.gauss(0.0, 0.03), v=10.0))
+        errors.append((abs(h.yaw_rate(0.6, fit=True)), abs(h.yaw_rate(0.4))))
+    # 95th percentile of the turn rate a straight-driving car seems to have
+    fitted = sorted(e[0] for e in errors)[int(0.95 * len(errors))]
+    two_point = sorted(e[1] for e in errors)[int(0.95 * len(errors))]
+    assert fitted < 0.7 * two_point
+

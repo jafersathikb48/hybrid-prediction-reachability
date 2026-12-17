@@ -66,12 +66,27 @@ class MotionHistory:
         r = self.recent(seconds)
         return max(s.v for s in r) if r else 0.0
 
-    def yaw_rate(self, seconds: float = 0.4) -> float:
-        """Average turn rate (rad/s) over the last ``seconds``; 0 with too little data."""
+    def yaw_rate(self, seconds: float = 0.4, fit: bool = False) -> float:
+        """Turn rate (rad/s) over the last ``seconds``; 0 with too little data.
+
+        With ``fit`` the rate is the least-squares slope of the heading over
+        all samples in the window, which is far less sensitive to heading
+        noise from a real sensor than the end-to-end difference.
+        """
         r = self.recent(seconds)
         if len(r) < 2 or r[-1].t - r[0].t < 1e-6:
             return 0.0
-        return wrap_angle(r[-1].yaw - r[0].yaw) / (r[-1].t - r[0].t)
+        if not fit or len(r) < 3:
+            return wrap_angle(r[-1].yaw - r[0].yaw) / (r[-1].t - r[0].t)
+        t = np.array([s.t for s in r])
+        yaw = np.unwrap([s.yaw for s in r])
+        t = t - t.mean()
+        return float(np.dot(t, yaw - yaw.mean()) / np.dot(t, t))
+
+    def mean_accel(self, seconds: float = 0.4) -> float:
+        """Average reported acceleration over the last ``seconds`` (m/s^2)."""
+        r = self.recent(seconds)
+        return sum(s.accel for s in r) / len(r) if r else 0.0
 
     def as_array(self) -> np.ndarray:
         """``(N, 6)`` array with columns t, x, y, yaw, v, accel."""
