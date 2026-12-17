@@ -1,4 +1,4 @@
-"""M2 Obstacle screening.
+"""Obstacle screening.
 
 Called once per planning loop (every 0.2 s) with the ``WorldState`` from
 ``get_state()``. Every obstacle is rechecked on every call, in three steps:
@@ -20,7 +20,7 @@ Called once per planning loop (every 0.2 s) with the ``WorldState`` from
      change, turn at a junction) or braking harder than ``hard_brake``.
 
    Otherwise it is low-risk. Once high-risk it stays high-risk for
-   ``high_risk_hold`` seconds, so M3 does not start and stop.
+   ``high_risk_hold`` seconds, so prediction does not start and stop.
 
 Time to collision assumes the ego holds its speed and current turn rate,
 and the obstacle keeps its current acceleration and turn rate (measured from
@@ -28,12 +28,12 @@ its motion history). Both bodies are inflated by ``ttc_margin`` and the test
 is sampled every ``ttc_step`` seconds up to ``ttc_horizon``.
 
 A motion history is kept for every dynamic obstacle whatever its label,
-including dropped ones, so M3 can start at once when one turns high-risk.
+including dropped ones, so prediction can start at once when one turns high-risk.
 
 Outputs, as in the design's data table:
 
-* ``result.to_m3``: high-risk obstacles, each with its motion history
-* ``result.to_m4``: static and low-risk obstacles
+* ``result.for_prediction``: high-risk obstacles, each with its motion history
+* ``result.for_reachability``: static and low-risk obstacles
 """
 
 from __future__ import annotations
@@ -130,12 +130,12 @@ class ScreeningResult:
         return self.with_label(HIGH_RISK)
 
     @property
-    def to_m3(self) -> list[ScreenedObstacle]:
+    def for_prediction(self) -> list[ScreenedObstacle]:
         """High-risk obstacles with their motion history (input to prediction)."""
         return self.high_risk
 
     @property
-    def to_m4(self) -> list[ScreenedObstacle]:
+    def for_reachability(self) -> list[ScreenedObstacle]:
         """Static and low-risk obstacles (input to reachability, no prediction)."""
         return [o for o in self.obstacles if o.label in (STATIC, LOW_RISK)]
 
@@ -224,8 +224,8 @@ class ObstacleScreener:
 
         screener = ObstacleScreener(ego_params=sim.model.params)
         result = screener.update(sim.get_state())
-        result.to_m3   # high-risk obstacles + motion history
-        result.to_m4   # static + low-risk obstacles
+        result.for_prediction     # high-risk obstacles + motion history
+        result.for_reachability   # static + low-risk obstacles
     """
 
     def __init__(self, config: ScreeningConfig | None = None,

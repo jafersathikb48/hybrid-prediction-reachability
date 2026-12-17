@@ -1,20 +1,20 @@
-"""M2 demo: run the M1 scenarios with obstacle screening and colour every
+"""Screening demo: run the test scenarios with obstacle screening and colour every
 obstacle by its label.
 
-    red        high-risk dynamic (goes to M3, its recent track is drawn)
-    green      low-risk dynamic (goes to M4)
-    dark grey  static (goes to M4)
+    red        high-risk dynamic (goes to prediction, its recent track is drawn)
+    green      low-risk dynamic (goes to reachability)
+    dark grey  static (goes to reachability)
     faded      dropped: cannot reach the ego within the planning horizon
 
-The ego is driven by the simple M1 reference driver; screening runs every
+The ego is driven by the simple reference driver; screening runs every
 0.2 s, as the planner will.
 
 Examples (from the repository folder):
 
-    python examples/m2_demo.py                         # all scenarios -> outputs/
-    python examples/m2_demo.py --scenario straight_cut_in --show
-    python examples/m2_demo.py --no-gif                # timelines only, fast
-    python examples/m2_demo.py --horizon 3 --ttc-high 3
+    python examples/screening_demo.py                         # all scenarios -> outputs/
+    python examples/screening_demo.py --scenario straight_cut_in --show
+    python examples/screening_demo.py --no-gif                # timelines only, fast
+    python examples/screening_demo.py --horizon 3 --ttc-high 3
 """
 
 from __future__ import annotations
@@ -137,8 +137,8 @@ def animate(sim, results, path: str | None = None, fps: int = 10, every: int = 2
             ax.set_xlim(f.ego.x - 30, f.ego.x + 70)
             ax.set_ylim(y0, y1)
         n = {k: len(r.with_label(k)) for k in (HIGH_RISK, LOW_RISK, STATIC, IRRELEVANT)}
-        title.set_text(f"{sim.name}   t = {f.time:4.1f} s   to M3: {n[HIGH_RISK]}   "
-                       f"to M4: {n[LOW_RISK] + n[STATIC]}   dropped: {n[IRRELEVANT]}")
+        title.set_text(f"{sim.name}   t = {f.time:4.1f} s   to prediction: {n[HIGH_RISK]}   "
+                       f"to reachability: {n[LOW_RISK] + n[STATIC]}   dropped: {n[IRRELEVANT]}")
         return artists + [title]
 
     anim = animation.FuncAnimation(fig, frame, frames=len(h), interval=1000 / fps, blit=False)
@@ -207,14 +207,14 @@ def main():
     for name in names:
         sim, results = run(name, config, args.traffic_side)
         print(summary(name, results))
-        png = os.path.join(args.out, f"m2_{name}_timeline.png")
+        png = os.path.join(args.out, f"screening_{name}_timeline.png")
         plot_timeline(name, results, png)
         print("   saved", png)
         if args.show:
             anim = animate(sim, results)  # keep a reference so it is not garbage-collected
             plt.show()
         elif not args.no_gif:
-            gif = os.path.join(args.out, f"m2_{name}.gif")
+            gif = os.path.join(args.out, f"screening_{name}.gif")
             animate(sim, results, gif)
             print("   saved", gif)
         plt.close("all")

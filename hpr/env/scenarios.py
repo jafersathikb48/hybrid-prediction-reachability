@@ -96,7 +96,7 @@ def intersection_turns(traffic_side: str = "left") -> Sim2D:
     With left-hand traffic the oncoming vehicle's right turn crosses the ego
     path; the east vehicle crosses straight ahead of the ego, and the west
     vehicle turns left without conflict. Timings are set so the simple
-    reference driver gets through; M2 to M5 will be tested on harder variants.
+    reference driver gets through; the planner will be tested on harder variants.
     """
     m = four_way_intersection(traffic_side=traffic_side)
     turn_across = "right" if traffic_side == "left" else "left"

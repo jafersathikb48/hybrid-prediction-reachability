@@ -1,7 +1,7 @@
 """Lane map: lanes, their connections and the destinations a vehicle can take.
 
 The same structure is produced by the built-in test maps (``maps.py``) and,
-later, by the real-road loader (``map_loader.py``), so M2 to M5 never need to
+later, by the real-road loader (``map_loader.py``), so the planning modules never need to
 know where a map came from.
 """
 
@@ -16,7 +16,7 @@ import numpy as np
 
 from .geometry import Path, blend_paths, wrap_angle
 
-# Move types. M3 stores prediction errors under these labels, so they are
+# Move types. Prediction stores prediction errors under these labels, so they are
 # kept generic (not tied to one junction) on purpose.
 STRAIGHT = "straight"
 LEFT = "left"
