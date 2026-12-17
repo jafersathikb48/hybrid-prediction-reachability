@@ -1,0 +1,191 @@
+"""Lane map: lanes, their connections and the destinations a vehicle can take.
+
+The same structure is produced by the built-in test maps (``maps.py``) and,
+later, by the real-road loader (``map_loader.py``), so M2 to M5 never need to
+know where a map came from.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+from typing import Iterable
+
+import numpy as np
+
+from .geometry import Path, blend_paths, wrap_angle
+
+# Move types. M3 stores prediction errors under these labels, so they are
+# kept generic (not tied to one junction) on purpose.
+STRAIGHT = "straight"
+LEFT = "left"
+RIGHT = "right"
+LANE_CHANGE_LEFT = "lane_change_left"
+LANE_CHANGE_RIGHT = "lane_change_right"
+U_TURN = "u_turn"
+MOVE_TYPES = (STRAIGHT, LEFT, RIGHT, LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT, U_TURN)
+
+
+def classify_turn(path: Path, threshold_deg: float = 45.0) -> str:
+    """Label a route by its total heading change: straight, left, right or u_turn."""
+    h0 = path.heading_at(0.0)
+    h1 = path.heading_at(path.length)
+    dh = math.degrees(wrap_angle(h1 - h0))
+    if abs(dh) > 150.0:
+        return U_TURN
+    if dh > threshold_deg:
+        return LEFT
+    if dh < -threshold_deg:
+        return RIGHT
+    return STRAIGHT
+
+
+@dataclass
+class Lane:
+    """One lane, driven in the direction of its centreline."""
+
+    id: str
+    centerline: Path
+    width: float = 3.5
+    speed_limit: float = 13.9          # m/s (50 km/h)
+    successors: list[str] = field(default_factory=list)
+    left_id: str | None = None         # neighbour on the left, same direction
+    right_id: str | None = None        # neighbour on the right, same direction
+    road_id: str = ""
+    in_junction: bool = False
+
+    @property
+    def length(self) -> float:
+        return self.centerline.length
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id, "centerline": self.centerline.to_list(), "width": self.width,
+            "speed_limit": self.speed_limit, "successors": list(self.successors),
+            "left_id": self.left_id, "right_id": self.right_id,
+            "road_id": self.road_id, "in_junction": self.in_junction,
+        }
+
+    @staticmethod
+    def from_dict(d: dict) -> "Lane":
+        d = dict(d)
+        d["centerline"] = Path(d["centerline"])
+        return Lane(**d)
+
+
+@dataclass
+class Destination:
+    """A possible destination (route) for a vehicle that is in ``from_lane``.
+
+    ``move`` is one of ``MOVE_TYPES``. ``lane_ids`` is the lane sequence
+    (for a lane change: current lane, then target lane). ``path`` is a
+    reference path: the joined centrelines for a route through a junction, or
+    the target lane centreline for a lane change (use
+    ``LaneMap.lane_change_path`` for a path that starts at a given position).
+    """
+
+    id: str
+    from_lane: str
+    move: str
+    lane_ids: list[str]
+    path: Path
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "from_lane": self.from_lane, "move": self.move,
+                "lane_ids": list(self.lane_ids), "path": self.path.to_list()}
+
+    @staticmethod
+    def from_dict(d: dict) -> "Destination":
+        d = dict(d)
+        d["path"] = Path(d["path"])
+        return Destination(**d)
+
+
+class LaneMap:
+    """All lanes of a map plus the destinations available from each lane."""
+
+    def __init__(self, lanes: Iterable[Lane], destinations: Iterable[Destination] = (),
+                 name: str = "map", traffic_side: str = "left"):
+        if traffic_side not in ("left", "right"):
+            raise ValueError("traffic_side must be 'left' or 'right'")
+        self.name = name
+        self.traffic_side = traffic_side
+        self.lanes: dict[str, Lane] = {l.id: l for l in lanes}
+        self.destinations: dict[str, Destination] = {d.id: d for d in destinations}
+
+    # ------------------------------------------------------------- queries
+    def lane(self, lane_id: str) -> Lane:
+        return self.lanes[lane_id]
+
+    def destinations_from(self, lane_id: str) -> list[Destination]:
+        """Destinations a vehicle in ``lane_id`` may take."""
+        return [d for d in self.destinations.values() if d.from_lane == lane_id]
+
+    def destinations_by_move(self, move: str) -> list[Destination]:
+        return [d for d in self.destinations.values() if d.move == move]
+
+    def nearest_lane(self, x: float, y: float, yaw: float | None = None,
+                     max_heading_diff: float = math.radians(60.0)) -> tuple[Lane, float, float] | None:
+        """Lane closest to (x, y), optionally only lanes pointing roughly along ``yaw``.
+
+        Returns ``(lane, s, d)`` with arc length and signed lateral offset, or
+        ``None`` when no lane matches.
+        """
+        best = None
+        for lane in self.lanes.values():
+            s, d = lane.centerline.project(x, y)
+            if yaw is not None:
+                if abs(wrap_angle(lane.centerline.heading_at(s) - yaw)) > max_heading_diff:
+                    continue
+            key = abs(d)
+            if best is None or key < best[0]:
+                best = (key, lane, s, d)
+        return None if best is None else (best[1], best[2], best[3])
+
+    def on_road(self, x: float, y: float, margin: float = 0.0) -> bool:
+        """True when (x, y) lies on some lane (within half its width plus ``margin``)."""
+        for lane in self.lanes.values():
+            _, d = lane.centerline.project(x, y)   # distance to the closest point of the lane
+            if abs(d) <= lane.width / 2.0 + margin:
+                return True
+        return False
+
+    def lane_path(self, lane_ids: Iterable[str]) -> Path:
+        return Path.concat(self.lanes[i].centerline for i in lane_ids)
+
+    def lane_change_path(self, from_lane: str, to_lane: str, s_start: float,
+                         length: float = 30.0) -> Path:
+        """Smooth path that leaves ``from_lane`` at ``s_start`` and settles in ``to_lane``."""
+        return blend_paths(self.lanes[from_lane].centerline, self.lanes[to_lane].centerline,
+                           s_start, length)
+
+    def bounds(self, pad: float = 5.0) -> tuple[float, float, float, float]:
+        pts = np.vstack([l.centerline.points for l in self.lanes.values()])
+        (x0, y0), (x1, y1) = pts.min(axis=0), pts.max(axis=0)
+        return x0 - pad, x1 + pad, y0 - pad, y1 + pad
+
+    # ------------------------------------------------------------- storage
+    def to_dict(self) -> dict:
+        return {"name": self.name, "traffic_side": self.traffic_side,
+                "lanes": [l.to_dict() for l in self.lanes.values()],
+                "destinations": [d.to_dict() for d in self.destinations.values()]}
+
+    @staticmethod
+    def from_dict(d: dict) -> "LaneMap":
+        return LaneMap([Lane.from_dict(l) for l in d["lanes"]],
+                       [Destination.from_dict(x) for x in d.get("destinations", [])],
+                       name=d.get("name", "map"), traffic_side=d.get("traffic_side", "left"))
+
+    def save_json(self, path: str) -> None:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(self.to_dict(), f)
+
+    @staticmethod
+    def load_json(path: str) -> "LaneMap":
+        with open(path, encoding="utf-8") as f:
+            return LaneMap.from_dict(json.load(f))
+
+    def __repr__(self) -> str:
+        return (f"LaneMap({self.name!r}, {len(self.lanes)} lanes, "
+                f"{len(self.destinations)} destinations, {self.traffic_side}-hand traffic)")
