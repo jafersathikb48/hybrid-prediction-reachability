@@ -107,3 +107,10 @@ def test_map_loader_hook():
         load_map("missing_roads.net.xml")
     with pytest.raises(ValueError):
         load_map("roads.osm")
+
+
+def test_check_gpu_runs_without_a_gpu(capsys):
+    from hpr import check_gpu
+    assert check_gpu.main() == 0
+    out = capsys.readouterr().out
+    assert "CPU cores" in out and "PyTorch" in out
