@@ -15,6 +15,7 @@ Examples (from the repository folder):
     python examples/screening_demo.py --scenario straight_cut_in --show
     python examples/screening_demo.py --no-gif                # timelines only, fast
     python examples/screening_demo.py --horizon 3 --ttc-high 3
+    python examples/screening_demo.py --traffic sample_area --seed 3 --sensor realistic
 """
 
 from __future__ import annotations
@@ -26,6 +27,9 @@ import matplotlib
 import numpy as np
 
 from hpr.env import SCENARIOS, ReferenceDriver, ego_route, make_scenario
+from hpr.env.generator import ScenarioConfig, random_scenario
+from hpr.env.sensors import REALISTIC
+from hpr.screening.evaluation import _resolve_map
 from hpr.screening import (HIGH_RISK, IRRELEVANT, LOW_RISK, STATIC, ObstacleScreener,
                            ScreeningConfig)
 
@@ -35,15 +39,15 @@ NAMES = {HIGH_RISK: "high-risk", LOW_RISK: "low-risk", STATIC: "static", IRRELEV
 EGO = "#1f77b4"
 
 
-def run(name: str, config: ScreeningConfig, traffic_side: str = "left"):
+def run(sim, config: ScreeningConfig, cruise_speed: float = 12.0):
     """Drive one scenario, screening every 0.2 s. Returns the sim and the screening results."""
-    sim = make_scenario(name, traffic_side=traffic_side)
-    driver = ReferenceDriver(ego_route(sim), cruise_speed=12.0, params=sim.model.params)
+    route = ego_route(sim)
+    driver = ReferenceDriver(route, cruise_speed=cruise_speed, params=sim.model.params)
     screener = ObstacleScreener(config, ego_params=sim.model.params)
     results = []
     while not sim.done:
         state = sim.get_state()
-        results.append(screener.update(state))
+        results.append(screener.update(state, route))
         sim.apply_control(*driver(state))
         for _ in range(sim.steps_per(PLAN_PERIOD)):
             sim.step()
@@ -104,6 +108,8 @@ def animate(sim, results, path: str | None = None, fps: int = 10, every: int = 2
 
     h = sim.history[::every]
     is_road = sim.lane_map.name == "straight_road"
+    x0, x1, _, _ = sim.lane_map.bounds()
+    follow = not is_road and x1 - x0 > 200.0          # big map: keep the ego in view
     fig, ax = plt.subplots(figsize=(10, 4.5) if is_road else (7, 7.4))
     draw_map(ax, sim.lane_map)
     _legend(ax)
@@ -136,6 +142,9 @@ def animate(sim, results, path: str | None = None, fps: int = 10, every: int = 2
         if is_road:
             ax.set_xlim(f.ego.x - 30, f.ego.x + 70)
             ax.set_ylim(y0, y1)
+        elif follow:
+            ax.set_xlim(f.ego.x - 60, f.ego.x + 60)
+            ax.set_ylim(f.ego.y - 60, f.ego.y + 60)
         n = {k: len(r.with_label(k)) for k in (HIGH_RISK, LOW_RISK, STATIC, IRRELEVANT)}
         title.set_text(f"{sim.name}   t = {f.time:4.1f} s   to prediction: {n[HIGH_RISK]}   "
                        f"to reachability: {n[LOW_RISK] + n[STATIC]}   dropped: {n[IRRELEVANT]}")
@@ -190,6 +199,11 @@ def main():
     ap.add_argument("--no-gif", action="store_true", help="skip the GIFs (faster)")
     ap.add_argument("--horizon", type=float, help="planning horizon for the reach check (s)")
     ap.add_argument("--ttc-high", type=float, help="time to collision that counts as high-risk (s)")
+    ap.add_argument("--traffic", metavar="MAP", help="instead of the scripted scenarios, a random traffic "
+                    "scenario on MAP (built-in name, maps/ name or .net.xml file)")
+    ap.add_argument("--seed", type=int, default=0, help="seed of the random traffic scenario")
+    ap.add_argument("--sensor", choices=["perfect", "realistic"], default="perfect",
+                    help="sensor model for the random traffic scenario")
     args = ap.parse_args()
 
     if not args.show:
@@ -203,13 +217,25 @@ def main():
         config.ttc_high = args.ttc_high
 
     os.makedirs(args.out, exist_ok=True)
-    names = sorted(SCENARIOS) if args.scenario == "all" else [args.scenario]
-    for name in names:
-        sim, results = run(name, config, args.traffic_side)
-        print(summary(name, results))
-        png = os.path.join(args.out, f"screening_{name}_timeline.png")
-        plot_timeline(name, results, png)
-        print("   saved", png)
+    if args.traffic:
+        scenario = ScenarioConfig(sensor=REALISTIC if args.sensor == "realistic" else None, duration=40.0)
+        sims = [random_scenario(_resolve_map(args.traffic), seed=args.seed, config=scenario)]
+    else:
+        names = sorted(SCENARIOS) if args.scenario == "all" else [args.scenario]
+        sims = [make_scenario(n, traffic_side=args.traffic_side) for n in names]
+    for sim in sims:
+        name = sim.name
+        sim, results = run(sim, config, 10.0 if args.traffic else 12.0)
+        if args.traffic:
+            n = [len(r.obstacles) for r in results]
+            hr = [len(r.high_risk) for r in results]
+            print(f"{name}: {len(results)} screening calls, {np.mean(n):.1f} obstacles seen and "
+                  f"{np.mean(hr):.2f} high-risk per call, mean {np.mean([r.compute_time for r in results]) * 1000:.2f} ms")
+        else:
+            print(summary(name, results))
+            png = os.path.join(args.out, f"screening_{name}_timeline.png")
+            plot_timeline(name, results, png)
+            print("   saved", png)
         if args.show:
             anim = animate(sim, results)  # keep a reference so it is not garbage-collected
             plt.show()
