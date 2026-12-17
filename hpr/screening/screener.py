@@ -40,10 +40,10 @@ from __future__ import annotations
 
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from hpr.env import ObstacleState, VehicleParams, VehicleState, WorldState
-from hpr.env.geometry import box_corners, box_distance, boxes_overlap
+from hpr.env.geometry import Path, box_corners, box_distance, boxes_overlap
 
 from .history import MotionHistory
 
@@ -74,13 +74,20 @@ class ScreeningConfig:
     ttc_margin: float = 0.4           # each body grows by this on every side for the TTC test
     ttc_use_turn_rate: bool = True    # bend the TTC paths with the current turn rates
     ttc_use_accel: bool = True        # and with the current accelerations
-    turn_rate_window: float = 0.4     # obstacle turn rate is measured over this much history
+    turn_rate_window: float = 0.6     # obstacle turn rate is measured over this much history
+    turn_rate_fit: bool = True        # least-squares turn rate (robust to heading noise)
+    accel_window: float = 0.0         # average acceleration over this much history (0 = latest)
     near_gap: float = 1.0             # a moving obstacle closer than this is high-risk
+    closing_gap: float = 3.0          # one closer than this (m) that will be closer than
+    closing_time: float = 2.0         # near_gap within this time (s) is high-risk too (0 = off)
     manoeuvre_range: float = 30.0     # a manoeuvring vehicle closer than this is high-risk
     turn_rate_high: float = 0.1       # turning faster than this counts as manoeuvring (rad/s)
     hard_brake: float = 3.5           # braking harder than this counts as manoeuvring (m/s^2)
+    manoeuvre_gate: float | None = 3.0    # if set, a manoeuvre only counts when the bent paths
+                                          # come within this distance (m) inside ttc_horizon,
+    manoeuvre_near: float = 6.0           # or the vehicle is already this close (m)
     max_turn: float = 1.5708          # TTC paths stop turning after this heading change (rad)
-    high_risk_hold: float = 1.0       # keep high-risk at least this long after it clears
+    high_risk_hold: float = 0.6       # keep high-risk at least this long after it clears
     # motion history
     history_window: float = 3.0       # seconds of history kept per dynamic obstacle
     forget_after: float = 2.0         # drop a history this long after the obstacle disappears
@@ -186,10 +193,13 @@ def _trajectory(x: float, y: float, yaw: float, v: float, accel: float, yaw_rate
 def time_to_collision(ego: VehicleState, obs: ObstacleState, horizon: float = 6.0,
                       step: float = 0.1, margin: float = 0.4, ego_yaw_rate: float = 0.0,
                       obs_yaw_rate: float = 0.0, use_accel: bool = True,
-                      max_turn: float = math.pi / 2) -> float | None:
+                      max_turn: float = math.pi / 2,
+                      ego_traj: list[tuple[float, float, float]] | None = None) -> float | None:
     """First time the two bodies overlap. The ego holds its speed and turn
     rate; the obstacle keeps its acceleration (if ``use_accel``) and turn
     rate. With both turn rates zero this is plain constant velocity.
+    ``ego_traj`` replaces the ego's own path with given poses, one per
+    ``step`` (for example its planned route at its current speed).
 
     Each body is inflated by ``margin`` on every side. Returns 0 if they
     overlap now and None if they do not overlap within ``horizon``.
@@ -200,7 +210,8 @@ def time_to_collision(ego: VehicleState, obs: ObstacleState, horizon: float = 6.
     n = int(round(horizon / step))
     ea = 0.0   # the ego is assumed to hold its speed: risk "if we do nothing"
     oa = obs.accel if use_accel else 0.0
-    ego_traj = _trajectory(ego.x, ego.y, ego.yaw, ego.v, ea, ego_yaw_rate, step, n, max_turn)
+    if ego_traj is None:
+        ego_traj = _trajectory(ego.x, ego.y, ego.yaw, ego.v, ea, ego_yaw_rate, step, n, max_turn)
     obs_traj = _trajectory(obs.x, obs.y, obs.yaw, obs.v, oa, obs_yaw_rate, step, n, max_turn)
     for k, ((ex, ey, eyaw), (ox, oy, oyaw)) in enumerate(zip(ego_traj, obs_traj)):
         if math.hypot(ex - ox, ey - oy) > reach:
@@ -208,6 +219,36 @@ def time_to_collision(ego: VehicleState, obs: ObstacleState, horizon: float = 6.
         if boxes_overlap(box_corners(ex, ey, eyaw, el, ew), box_corners(ox, oy, oyaw, ol, ow)):
             return round(k * step, 6)
     return None
+
+
+def route_trajectory(ego: VehicleState, route: Path, step: float, n: int) -> list[tuple[float, float, float]]:
+    """Ego poses along its planned ``route`` at its current speed, one per ``step``."""
+    s0, _ = route.project(ego.x, ego.y)
+    poses = []
+    for k in range(n + 1):
+        s = min(s0 + ego.v * k * step, route.length)
+        x, y = route.point_at(s)
+        poses.append((float(x), float(y), route.heading_at(s)))
+    return poses
+
+
+def _gap_soon(ego: VehicleState, o: ObstacleState, seconds: float, step: float = 0.25) -> float:
+    """Smallest gap between the two bodies over the next ``seconds``, both moving straight on.
+
+    A car overtaking in the next lane keeps a lane's width of gap, so it
+    does not count as closing in, however fast it approaches from behind.
+    """
+    best = math.inf
+    n = max(1, int(round(seconds / step)))
+    for k in range(1, n + 1):
+        dt = k * step
+        ex = ego.x + ego.v * math.cos(ego.yaw) * dt
+        ey = ego.y + ego.v * math.sin(ego.yaw) * dt
+        ox = o.x + o.v * math.cos(o.yaw) * dt
+        oy = o.y + o.v * math.sin(o.yaw) * dt
+        best = min(best, box_distance(box_corners(ex, ey, ego.yaw, ego.length, ego.width),
+                                      box_corners(ox, oy, o.yaw, o.length, o.width)))
+    return best
 
 
 def ego_yaw_rate(ego: VehicleState, params: VehicleParams) -> float:
@@ -242,13 +283,22 @@ class ObstacleScreener:
         self._high_until.clear()
 
     # -------------------------------------------------------------- main
-    def update(self, state: WorldState) -> ScreeningResult:
+    def update(self, state: WorldState, ego_route: Path | None = None) -> ScreeningResult:
+        """Screen every obstacle in ``state``.
+
+        ``ego_route`` is the path the ego intends to follow. When given, time
+        to collision follows the ego along it at its current speed instead of
+        extrapolating its current turn rate, which matters at junctions.
+        """
         t0 = time.perf_counter()
         c = self.config
         now = state.time
         ego = state.ego
         ego_box = box_corners(ego.x, ego.y, ego.yaw, ego.length, ego.width)
         d_ego = reach_distance(ego.v, self.ego_params.max_accel, self.ego_params.max_speed, c.horizon)
+        ego_traj = None
+        if ego_route is not None:
+            ego_traj = route_trajectory(ego, ego_route, c.ttc_step, int(round(c.ttc_horizon / c.ttc_step)))
 
         result = ScreeningResult(now)
         for o in state.obstacles:
@@ -259,13 +309,13 @@ class ObstacleScreener:
                     hist = self.histories[o.id] = MotionHistory(o.id, c.history_window)
                 hist.add(now, o)
                 self._last_seen[o.id] = now
-            result.obstacles.append(self._screen(o, hist, now, ego, ego_box, d_ego))
+            result.obstacles.append(self._screen(o, hist, now, ego, ego_box, d_ego, ego_traj))
         self._forget(now)
         result.compute_time = time.perf_counter() - t0
         return result
 
     def _screen(self, o: ObstacleState, hist: MotionHistory | None, now: float,
-                ego: VehicleState, ego_box, d_ego: float) -> ScreenedObstacle:
+                ego: VehicleState, ego_box, d_ego: float, ego_traj=None) -> ScreenedObstacle:
         c = self.config
         gap = box_distance(ego_box, box_corners(o.x, o.y, o.yaw, o.length, o.width))
 
@@ -293,22 +343,35 @@ class ObstacleScreener:
 
         # 3. risk
         if c.ttc_use_turn_rate:
-            e_rate, o_rate = ego_yaw_rate(ego, self.ego_params), hist.yaw_rate(c.turn_rate_window)
+            e_rate = ego_yaw_rate(ego, self.ego_params)
+            o_rate = hist.yaw_rate(c.turn_rate_window, c.turn_rate_fit)
         else:
             e_rate = o_rate = 0.0
-        ttc = time_to_collision(ego, o, c.ttc_horizon, c.ttc_step, c.ttc_margin,
-                                e_rate, o_rate, c.ttc_use_accel, c.max_turn)
+        accel = hist.mean_accel(c.accel_window) if c.accel_window > 0 else o.accel
+        o_eff = replace(o, accel=accel) if accel != o.accel else o
+        ttc = time_to_collision(ego, o_eff, c.ttc_horizon, c.ttc_step, c.ttc_margin,
+                                e_rate, o_rate, c.ttc_use_accel, c.max_turn, ego_traj)
         reasons = []
         if ttc is not None and ttc <= c.ttc_high:
             reasons.append(f"TTC {ttc:.1f} s")
         if gap < c.near_gap and o.v >= c.static_speed:
             reasons.append(f"close, {gap:.1f} m")
+        elif (c.closing_time > 0 and gap < c.closing_gap and o.v >= c.static_speed
+              and _gap_soon(ego, o, c.closing_time) < c.near_gap):
+            reasons.append(f"closing in, {gap:.1f} m")
         if gap < c.manoeuvre_range:
-            turn = hist.yaw_rate(c.turn_rate_window)
+            manoeuvres = []
+            turn = hist.yaw_rate(c.turn_rate_window, c.turn_rate_fit)
             if abs(turn) > c.turn_rate_high and o.v >= c.static_speed:
-                reasons.append("turning")
-            if o.accel < -c.hard_brake:
-                reasons.append("braking hard")
+                manoeuvres.append("turning")
+            if accel < -c.hard_brake:
+                manoeuvres.append("braking hard")
+            if manoeuvres and c.manoeuvre_gate is not None and ttc is None and gap > c.manoeuvre_near:
+                wide = time_to_collision(ego, o_eff, c.ttc_horizon, c.ttc_step, c.manoeuvre_gate / 2.0,
+                                         e_rate, o_rate, c.ttc_use_accel, c.max_turn, ego_traj)
+                if wide is None:
+                    manoeuvres = []      # manoeuvring, but nowhere near the ego's path
+            reasons.extend(manoeuvres)
         if reasons:
             self._high_until[o.id] = now + c.high_risk_hold
             label, reason = HIGH_RISK, ", ".join(reasons)
