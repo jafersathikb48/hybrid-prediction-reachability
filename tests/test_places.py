@@ -84,3 +84,12 @@ def test_street_check(tmp_path, capsys):
     assert not tool.check_place("gandhipuram", str(net))
     assert "WARNING" in capsys.readouterr().out
     assert set(tool.PRESETS) == set(PLACES)
+
+
+def test_street_check_knows_other_spellings(tmp_path):
+    tool = _osm_to_net()
+    net = tmp_path / "y.net.xml"
+    net.write_text('<edge id="a" name="Tiruchi Road">\n<edge id="b" name="Racecourse Road">\n'
+                   '<edge id="c" name="Thiruvenkatasamy (TV Samy) Road">\n', encoding="utf-8")
+    for place in ("trichy_road", "race_course", "rs_puram"):
+        assert tool.check_place(place, str(net)), place

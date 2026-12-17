@@ -67,17 +67,18 @@ PLACES: dict[str, Place] = {p.name: p for p in [
           "old city: narrow, crowded streets and a big bus stand", "peak", "old_city",
           ("Oppanakara", "Big Bazaar", "Raja", "Ukkadam", "Town Hall")),
     Place("trichy_road", "Trichy Road, Ramanathapuram", (10.990, 76.985, 11.004, 77.005),
-          "arterial road with markets and signals", "heavy", "arterial", ("Trichy",)),
+          "arterial road with markets and signals", "heavy", "arterial", ("Trichy", "Tiruchi", "Trichi")),
     Place("saravanampatti", "Saravanampatti IT corridor", (11.072, 76.990, 11.087, 77.008),
           "IT parks on Sathy Road, office-hour traffic", "moderate", "it_corridor",
           ("Sathy", "Sathyamangalam", "Saravanampatti")),
     Place("airport_avinashi_road", "Avinashi Road near the airport", (11.024, 77.025, 11.038, 77.050),
           "faster highway stretch with buses and trucks", "moderate", "highway", ("Avinashi",)),
     Place("race_course", "Race Course", (10.993, 76.968, 11.006, 76.983),
-          "wide, calm roads around a park", "light", "city", ("Race Course",)),
+          "wide, calm roads around a park", "light", "city", ("Race Course", "Racecourse")),
     Place("rs_puram", "R.S. Puram", (11.001, 76.942, 11.015, 76.958),
           "residential streets with local shops", "light", "residential",
-          ("D.B.", "DB Road", "T.V. Swamy", "TV Swamy", "Lawley")),
+          ("D.B.", "DB Road", "Diwan Bahadur", "T.V. Swamy", "TV Swamy", "TV Samy",
+           "Thiruvenkatasamy", "Lawley")),
 ]}
 
 
