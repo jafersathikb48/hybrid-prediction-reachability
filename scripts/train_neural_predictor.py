@@ -1,7 +1,7 @@
 """Train the neural trajectory refinement used by the prediction module.
 
     python scripts/train_neural_predictor.py
-    python scripts/train_neural_predictor.py --maps sample_grid gandhipuram --seeds 0-79
+    python scripts/train_neural_predictor.py --maps sample_grid gandhipuram:0-9 --seeds 0-79
 
 1. Random scenarios are driven with the realistic sensor (recordings are
    cached in outputs/prediction_runs and shared with evaluate_prediction.py).
@@ -55,12 +55,23 @@ def _rows_job(job):
     return map_name, rows
 
 
-def collect(maps, seeds, cache, workers):
-    jobs = [(m, s, cache) for m in maps for s in seeds]
+def map_seeds(maps: list[str], default: str) -> list[tuple[str, list[int]]]:
+    """``name`` or ``name:seeds`` (e.g. gandhipuram:0-9) for each map."""
+    out = []
+    for item in maps:
+        name, _, seeds = item.partition(":")
+        out.append((name, seed_range(seeds or default)))
+    return out
+
+
+def collect(maps, default_seeds, cache, workers):
+    plan = map_seeds(maps, default_seeds)
+    jobs = [(m, s, cache) for m, seeds in plan for s in seeds]
+    index = {m: i for i, (m, _) in enumerate(plan)}
     t0 = time.time()
     out = run_jobs(_rows_job, jobs, workers)
     data = {k: np.concatenate([r[k] for _, r in out]) for k in ("x", "y", "mask", "run")}
-    data["map"] = np.concatenate([np.full(len(r["x"]), i // len(seeds)) for i, (_, r) in enumerate(out)])
+    data["map"] = np.concatenate([np.full(len(r["x"]), index[m]) for m, r in out])
     print(f"{len(jobs)} runs -> {len(data['x']):,} training rows in {time.time() - t0:.0f} s")
     return data
 
@@ -182,7 +193,8 @@ def train(data, args):
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--maps", nargs="+", default=MAPS, help="built-in names, maps/ names (places) or .net.xml files")
+    ap.add_argument("--maps", nargs="+", default=MAPS,
+                    help="built-in names, maps/ names (places) or .net.xml files; name:seeds for other seeds")
     ap.add_argument("--seeds", default="0-59", help="scenario seeds per map, e.g. 0-59")
     ap.add_argument("--cache", default=os.path.join("outputs", "prediction_runs"),
                     help="folder for cached recordings ('' to keep none)")
@@ -199,7 +211,7 @@ def main() -> None:
     ap.add_argument("--out", default=os.path.join("models", "neural_predictor.npz"))
     args = ap.parse_args()
 
-    data = collect(args.maps, seed_range(args.seeds), args.cache or None, args.workers)
+    data = collect(args.maps, args.seeds, args.cache or None, args.workers)
     weights, x_mean, x_std, out_scale, K, report = train(data, args)
     report.update(maps=args.maps, seeds=args.seeds)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

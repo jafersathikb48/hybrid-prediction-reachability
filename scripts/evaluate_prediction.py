@@ -295,9 +295,12 @@ def main() -> None:
         sys.exit("calibration and test seeds must not overlap")
     if args.neural:
         meta = json.loads(str(np.load(args.neural)["meta"]))
-        used = set(seed_range(str(meta.get("seeds", ""))) if meta.get("seeds") else [])
-        if used & (set(calib) | set(test)):
-            print("warning: the network was trained on some of these seeds")
+        trained = {}
+        for item in meta.get("maps", []):
+            name, _, seeds = item.partition(":")
+            trained[name] = set(seed_range(seeds or str(meta.get("seeds", "0-59"))))
+        if any(trained.get(m, set()) & (set(calib) | set(test)) for m in args.maps):
+            print("warning: the network was trained on some of these scenarios")
     jobs = [(m, s, args.cache) for m in args.maps for s in calib + test]
     print(f"recording {len(jobs)} scenarios (cached in {args.cache}) ...")
     run_jobs(_record_job, jobs, args.workers)
