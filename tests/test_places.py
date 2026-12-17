@@ -1,10 +1,23 @@
 """Tests for ready-made places, traffic levels and the street-name check."""
 
+import importlib.util
+import os
+
 import pytest
 
 from hpr.env.generator import ScenarioConfig, random_scenario, sample_map
 from hpr.env.places import MIXES, PLACES, TRAFFIC_LEVELS, place_scenario, traffic_config
 from hpr.env.traffic import VEHICLE_TYPES
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _osm_to_net():
+    spec = importlib.util.spec_from_file_location("osm_to_net", os.path.join(ROOT, "scripts", "osm_to_net.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
 
 def test_mixes_are_distributions():
     for name, mix in MIXES.items():
@@ -59,3 +72,15 @@ def test_every_level_runs(level):
     for _ in range(20):
         sim.step()
 
+
+def test_street_check(tmp_path, capsys):
+    tool = _osm_to_net()
+    net = tmp_path / "x.net.xml"
+    net.write_text('<net>\n<edge id="a" from="1" to="2" name="Avinashi Road" priority="10">\n'
+                   '<edge id="b" from="2" to="3" name="Hope College Road">\n'
+                   '<edge id=":j_0" function="internal">\n</net>\n', encoding="utf-8")
+    assert tool.street_names(str(net)) == {"Avinashi Road", "Hope College Road"}
+    assert tool.check_place("avinashi_road_peelamedu", str(net))
+    assert not tool.check_place("gandhipuram", str(net))
+    assert "WARNING" in capsys.readouterr().out
+    assert set(tool.PRESETS) == set(PLACES)
