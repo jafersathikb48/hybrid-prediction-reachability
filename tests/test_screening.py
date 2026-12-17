@@ -226,3 +226,43 @@ def test_fitted_turn_rate_ignores_heading_noise():
     two_point = sorted(e[1] for e in errors)[int(0.95 * len(errors))]
     assert fitted < 0.7 * two_point
 
+
+def test_turning_far_from_the_ego_path_is_not_high_risk():
+    # a car turning away 20 m to the side never comes near the ego's path
+    s = ObstacleScreener()
+    for k in range(5):
+        t = k * 0.2
+        r = s.update(world(t, [car("away", 10.0, 20.0, yaw=math.pi / 2 + 0.4 * t, v=6.0)]))
+    assert r.get("away").label == LOW_RISK
+    basic = ObstacleScreener(ScreeningConfig(manoeuvre_gate=None))
+    for k in range(5):
+        t = k * 0.2
+        r = basic.update(world(t, [car("away", 10.0, 20.0, yaw=math.pi / 2 + 0.4 * t, v=6.0)]))
+    assert r.get("away").label == HIGH_RISK
+
+
+def test_closing_in_from_the_side_is_high_risk_but_overtaking_is_not():
+    ego = VehicleState(0.0, 0.0, 0.0, 3.0)
+    only_closing = ScreeningConfig(ttc_high=0.0)        # switch the TTC rule off
+    s = ObstacleScreener(only_closing)
+    # a vehicle drifting into the side of the ego, 2 m away now
+    r = s.update(world(0.0, [car("drift", 2.0, 4.0, yaw=-0.6, v=3.0)], ego))
+    assert r.get("drift").label == HIGH_RISK and "closing in" in r.get("drift").reason
+    # a car overtaking in the next lane, 1.7 m of side gap
+    s = ObstacleScreener(only_closing)
+    r = s.update(world(0.0, [car("pass", -3.0, 3.5, v=8.0)], ego))
+    assert r.get("pass").label == LOW_RISK
+
+
+def test_route_is_used_for_the_ego_path():
+    from hpr.env.geometry import Path
+    # the ego will turn left onto a road where a car is waiting; with only its
+    # current heading the ego would seem to drive past it
+    pts = [(x, 0.0) for x in range(0, 11)] + [(10.0, float(y)) for y in range(1, 31)]
+    route = Path(pts)
+    ego = VehicleState(0.0, 0.0, 0.0, 8.0)
+    waiting = car("wait", 10.0, 22.0, yaw=-math.pi / 2, v=0.5)
+    straight = ObstacleScreener().update(world(0.0, [waiting], ego))
+    turning = ObstacleScreener().update(world(0.0, [waiting], ego), ego_route=route)
+    assert straight.get("wait").ttc is None
+    assert turning.get("wait").ttc is not None and turning.get("wait").label == HIGH_RISK
