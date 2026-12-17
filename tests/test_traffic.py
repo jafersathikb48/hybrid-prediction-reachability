@@ -254,3 +254,10 @@ def test_respawns_appear_away_from_the_ego(area):
         vx, vy = v.xy()
         assert math.hypot(vx - ego.x, vy - ego.y) >= cfg.respawn_clearance - 1e-6
 
+
+def test_scenarios_start_on_main_roads(area):
+    ranks = sorted((area.road_rank(l) for l in area.lanes if not area.lanes[l].in_junction), reverse=True)
+    for seed in range(5):
+        sim = random_scenario(area, seed=seed, config=ScenarioConfig(traffic=TrafficConfig(n_vehicles=4)))
+        first = sim.route_lanes[0]
+        assert area.road_rank(first) >= ranks[len(ranks) // 2]
