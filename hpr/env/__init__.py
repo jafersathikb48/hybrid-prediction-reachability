@@ -6,7 +6,11 @@ The rest of the system talks to it only through ``SimulatorInterface``
 """
 
 from .geometry import Path
+from .vehicle import KinematicBicycle, VehicleParams, VehicleState
 
 __all__ = [
     "Path",
+    "KinematicBicycle",
+    "VehicleParams",
+    "VehicleState",
 ]
