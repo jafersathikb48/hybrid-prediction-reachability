@@ -36,27 +36,39 @@ class Sim2D(SimulatorInterface):
     dt:        simulation step (s). The planner normally runs every 0.2 s,
                i.e. every ``steps_per(0.2)`` steps.
     max_time:  episode time limit (s)
+    traffic:   optional ``TrafficManager`` with reactive background vehicles
+    sensor:    optional ``SensorModel``; ``get_state`` then reports noisy,
+               range-limited obstacles (the truth stays in ``history``)
+    route:     optional ego reference route; defaults to the goal destination's path
     """
 
     def __init__(self, lane_map: LaneMap, ego: VehicleState, goal: Goal,
                  obstacles: list[Obstacle] | None = None, dt: float = 0.05,
                  ego_params: VehicleParams | None = None, max_time: float = 40.0,
-                 name: str = "scenario", stop_on_collision: bool = True):
+                 name: str = "scenario", stop_on_collision: bool = True,
+                 traffic=None, sensor=None, route=None):
         self.lane_map = lane_map
         self.dt = dt
         self.max_time = max_time
         self.name = name
         self.stop_on_collision = stop_on_collision
         self.model = KinematicBicycle(ego_params or VehicleParams(length=ego.length, width=ego.width))
-        self._init = (ego.copy(), copy.deepcopy(goal), copy.deepcopy(obstacles or []))
+        self.sensor = sensor
+        self.route = route
+        memo = {id(lane_map): lane_map}     # never copy the (possibly large) map
+        self._init = (ego.copy(), copy.deepcopy(goal), copy.deepcopy((obstacles or [], traffic), memo))
         self.reset()
 
     # ------------------------------------------------------------ interface
     def reset(self) -> WorldState:
-        ego, goal, obstacles = self._init
+        ego, goal, world = self._init
         self.ego = ego.copy()
         self.goal = copy.deepcopy(goal)
-        self.obstacles: list[Obstacle] = copy.deepcopy(obstacles)
+        obstacles, traffic = copy.deepcopy(world, {id(self.lane_map): self.lane_map})
+        self.obstacles: list[Obstacle] = obstacles
+        self.traffic = traffic
+        if self.sensor is not None:
+            self.sensor.reset()
         self.time = 0.0
         self._cmd = (0.0, 0.0)
         self.last_result = StepResult(0.0)
@@ -65,10 +77,17 @@ class Sim2D(SimulatorInterface):
         self._record()
         return self.get_state()
 
+    def _true_obstacles(self) -> list:
+        states = [o.state() for o in self.obstacles if o.active]
+        if self.traffic is not None:
+            states += self.traffic.states()
+        return states
+
     def get_state(self) -> WorldState:
-        return WorldState(self.time, self.ego.copy(),
-                          [o.state() for o in self.obstacles if o.active],
-                          copy.copy(self.goal))
+        obstacles = self._true_obstacles()
+        if self.sensor is not None:
+            obstacles = self.sensor.observe(self.ego, obstacles)
+        return WorldState(self.time, self.ego.copy(), obstacles, copy.copy(self.goal))
 
     def get_map(self) -> LaneMap:
         return self.lane_map
@@ -85,6 +104,8 @@ class Sim2D(SimulatorInterface):
         self.ego = self.model.step(self.ego, steer, accel, self.dt)
         for o in self.obstacles:
             o.update(self.time, self.dt)
+        if self.traffic is not None:
+            self.traffic.update(self.time, self.dt, self.ego)
         self.time = round(self.time + self.dt, 9)
         self.last_result = self._check()
         self._record()
@@ -98,16 +119,16 @@ class Sim2D(SimulatorInterface):
 
     def ground_truth(self) -> dict[str, str | None]:
         """True destination of each scripted vehicle (for evaluation only)."""
-        return {o.id: o.true_destination for o in self.obstacles if isinstance(o, ScriptedVehicle)}
+        truth = {o.id: o.true_destination for o in self.obstacles if isinstance(o, ScriptedVehicle)}
+        if self.traffic is not None:
+            truth.update({v.id: v.true_destination for v in self.traffic.vehicles if v.active})
+        return truth
 
     def _check(self) -> StepResult:
         e = self.ego
         ego_box = box_corners(e.x, e.y, e.yaw, e.length, e.width)
         hits = []
-        for o in self.obstacles:
-            if not o.active:
-                continue
-            s = o.state()
+        for s in self._true_obstacles():
             # cheap distance check before the exact box test
             if math.hypot(s.x - e.x, s.y - e.y) > (s.length + e.length) * 0.75 + 1.0:
                 continue
@@ -126,5 +147,4 @@ class Sim2D(SimulatorInterface):
         )
 
     def _record(self) -> None:
-        self.history.append(Frame(self.time, self.ego.copy(),
-                                  [o.state() for o in self.obstacles if o.active], *self._cmd))
+        self.history.append(Frame(self.time, self.ego.copy(), self._true_obstacles(), *self._cmd))
