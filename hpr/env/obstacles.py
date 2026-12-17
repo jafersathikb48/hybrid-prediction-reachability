@@ -36,6 +36,7 @@ class ObstacleState:
     accel: float
     length: float
     width: float
+    vtype: str = "car"   # car, two_wheeler, auto_rickshaw, bus, truck; label for static objects
 
     def copy(self) -> "ObstacleState":
         return replace(self)
@@ -89,7 +90,7 @@ class StaticObstacle(Obstacle):
 
     def state(self) -> ObstacleState:
         return ObstacleState(self.id, "static", self.x, self.y, self.yaw, 0.0, 0.0,
-                             self.length, self.width)
+                             self.length, self.width, self.label)
 
 
 class ScriptedVehicle(Obstacle):

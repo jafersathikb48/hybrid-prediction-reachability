@@ -34,7 +34,9 @@ def _lane_change_id(lane_map: LaneMap, from_lane: str, to_lane: str) -> str:
 
 
 def ego_route(sim: Sim2D):
-    """Reference path of the ego's goal destination."""
+    """Reference path for the ego: the scenario's route, else its goal destination's path."""
+    if getattr(sim, "route", None) is not None:
+        return sim.route
     return sim.lane_map.destinations[sim.goal.destination_id].path
 
 

@@ -89,6 +89,25 @@ class Path:
         cross = dir_[0] * d_vec[1] - dir_[1] * d_vec[0]
         return float(self.s[i] + t[i]), float(math.copysign(dist[i], cross) if dist[i] > 0 else 0.0)
 
+    def project_window(self, x: float, y: float, s_lo: float, s_hi: float) -> tuple[float, float]:
+        """Like ``project`` but only searches the part of the path between
+        ``s_lo`` and ``s_hi``. Much cheaper on long routes, and never jumps to
+        a far part of a route that loops back near the point."""
+        i0 = max(0, int(np.searchsorted(self.s, s_lo, side="right")) - 1)
+        i1 = min(len(self._seg_len), int(np.searchsorted(self.s, s_hi, side="left")) + 1)
+        if i1 <= i0:
+            i1 = min(len(self._seg_len), i0 + 1)
+        p = np.array([x, y], dtype=float)
+        pts, dirs, lens = self.points[i0:i1], self._seg_dir[i0:i1], self._seg_len[i0:i1]
+        rel = p - pts
+        t = np.clip(np.einsum("ij,ij->i", rel, dirs), 0.0, lens)
+        closest = pts + dirs * t[:, None]
+        dist = np.linalg.norm(p - closest, axis=1)
+        k = int(np.argmin(dist))
+        d_vec = p - closest[k]
+        cross = dirs[k][0] * d_vec[1] - dirs[k][1] * d_vec[0]
+        return float(self.s[i0 + k] + t[k]), float(math.copysign(dist[k], cross) if dist[k] > 0 else 0.0)
+
     def resample(self, step: float = 1.0) -> "Path":
         n = max(2, int(math.ceil(self.length / step)) + 1)
         return Path([self.point_at(s) for s in np.linspace(0.0, self.length, n)])

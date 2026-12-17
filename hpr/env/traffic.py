@@ -1,0 +1,672 @@
+"""Random, reactive background traffic for any lane map.
+
+Unlike the scripted vehicles in ``obstacles.py``, these vehicles react to
+what is around them:
+
+* **Car following** with the Intelligent Driver Model (IDM): they keep a
+  gap to the vehicle ahead on their route, the ego included.
+* **Lane changes** when the next lane lets them go faster and the gap is
+  safe (a simplified MOBIL rule). Aggressive drivers accept small gaps, which
+  produces realistic cut-ins.
+* **Junctions**: a vehicle reserves its path through a junction before it
+  enters and waits while a crossing path is taken. Impatient drivers stop
+  waiting after a few seconds, as happens on Indian roads.
+* **Random hard braking** at a low rate per driver.
+* **Mixed vehicle types** with their own size and dynamics: car,
+  two-wheeler, auto-rickshaw, bus and truck.
+
+Routes are random chains of destinations, so every vehicle has a true
+destination at every moment (``true_destination``, logged in
+``destination_log``). The evaluation uses it to score destination predictions; the planner never
+sees it. Vehicles that leave the map are respawned at a free entry lane, so
+traffic density stays steady. Everything is driven by one seed.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass
+
+import numpy as np
+
+from .geometry import Path, blend_paths
+from .lane_map import LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT, U_TURN, LaneMap
+from .obstacles import Obstacle, ObstacleState
+from .vehicle import VehicleState
+
+
+@dataclass(frozen=True)
+class VehicleType:
+    name: str
+    length: float
+    width: float
+    max_accel: float          # m/s^2
+    comfort_decel: float      # m/s^2
+    speed_range: tuple[float, float]   # desired speed as a fraction of the speed limit
+    min_gap: float            # standstill gap (m)
+    lane_change_rate: float   # how keen the driver is to change lanes (0..1)
+
+
+VEHICLE_TYPES = {
+    "car": VehicleType("car", 4.4, 1.8, 2.0, 3.0, (0.85, 1.15), 2.0, 0.5),
+    "two_wheeler": VehicleType("two_wheeler", 2.0, 0.8, 2.5, 4.0, (0.85, 1.2), 1.2, 0.9),
+    "auto_rickshaw": VehicleType("auto_rickshaw", 2.8, 1.4, 1.5, 3.0, (0.6, 0.85), 1.5, 0.7),
+    "bus": VehicleType("bus", 11.0, 2.6, 1.0, 2.5, (0.7, 0.95), 3.0, 0.2),
+    "truck": VehicleType("truck", 8.5, 2.5, 0.8, 2.5, (0.6, 0.85), 3.0, 0.15),
+}
+
+# rough mix on an Indian city road
+INDIAN_MIX = {"car": 0.42, "two_wheeler": 0.33, "auto_rickshaw": 0.12, "bus": 0.07, "truck": 0.06}
+
+
+@dataclass
+class TrafficConfig:
+    """Settings for the background traffic. Distances in m, times in s."""
+
+    n_vehicles: int | None = None       # None: set from the map size with ``density``
+    density: float = 25.0               # vehicles per km of lane when n_vehicles is None
+    max_vehicles: int = 60
+    mix: dict | None = None             # vehicle type -> share; default INDIAN_MIX
+    aggressive_share: float = 0.25      # drivers who accept small gaps and wait less
+    hard_brake_rate: float = 0.5        # hard-brake events per driver per minute
+    hard_brake_decel: tuple[float, float] = (4.0, 7.0)
+    time_headway: tuple[float, float] = (0.8, 1.8)
+    route_length: float = 400.0         # metres of route planned ahead
+    lane_change_length: tuple[float, float] = (15.0, 35.0)
+    decision_period: float = 1.0        # how often lane changes are considered
+    junction_patience: tuple[float, float] = (4.0, 9.0)   # seconds before forcing a junction
+    respawn: bool = True
+    min_spawn_gap: float = 12.0
+
+
+# ---------------------------------------------------------------- helpers
+def _curve_limit(path: Path, s: float, v: float, lat_accel: float, decel: float) -> float:
+    limit = math.inf
+    horizon = max(10.0, v * 3.0)
+    for ds in np.arange(0.0, horizon, 2.0):
+        k = abs(path.curvature_at(s + ds, ds=2.0))
+        if k > 1e-3:
+            v_k = math.sqrt(lat_accel / k)
+            limit = min(limit, math.sqrt(v_k * v_k + 2.0 * decel * ds))
+    return limit
+
+
+class _Segment:
+    """Part of a vehicle's path: which lane it is on and what its true destination is."""
+
+    __slots__ = ("s0", "s1", "lane_id", "dest_id", "in_junction")
+
+    def __init__(self, s0, s1, lane_id, dest_id, in_junction):
+        self.s0, self.s1, self.lane_id, self.dest_id, self.in_junction = s0, s1, lane_id, dest_id, in_junction
+
+
+# --------------------------------------------------------------- vehicle
+class TrafficVehicle(Obstacle):
+    """One reactive vehicle. Created and updated by ``TrafficManager``."""
+
+    def __init__(self, manager: "TrafficManager", vid: str, vtype: VehicleType, rng: random.Random):
+        self.manager, self.id, self.type, self.rng = manager, vid, vtype, rng
+        self.length, self.width = vtype.length, vtype.width
+        cfg = manager.config
+        self.aggressive = rng.random() < cfg.aggressive_share
+        self.headway = rng.uniform(*cfg.time_headway) * (0.7 if self.aggressive else 1.0)
+        self.speed_factor = rng.uniform(*vtype.speed_range) * (1.1 if self.aggressive else 1.0)
+        self.patience = rng.uniform(*cfg.junction_patience) * (0.5 if self.aggressive else 1.0)
+        self.active = True
+        self.v = 0.0
+        self.accel = 0.0
+        self.s = 0.0
+        self.path: Path | None = None
+        self.segments: list[_Segment] = []
+        self.destination_log: list[tuple[float, str | None]] = []
+        self._brake_until = -1.0
+        self._brake_decel = 0.0
+        self._next_decision = rng.uniform(0.0, cfg.decision_period)
+        self._changing_until_s = -1.0
+        self._wait_since: float | None = None
+        self._reserved: tuple[str, ...] | None = None
+        self._reserved_end = 0.0
+
+    # ----------------------------------------------------------- route
+    def _random_route(self, start_lane: str, length: float) -> list[tuple[list[str], str]]:
+        """Random chain of destinations from ``start_lane``: [(lane ids, dest id), ...]."""
+        m = self.manager.lane_map
+        chain: list[tuple[list[str], str]] = []
+        lane, total = start_lane, 0.0
+        for _ in range(30):
+            options = [d for d in m.destinations_from(lane)
+                       if d.move not in (LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT)
+                       and not (d.move == U_TURN and self.length > 5.0)]   # buses and trucks do not U-turn
+            if not options:
+                break
+            d = self.rng.choice(options)
+            chain.append((d.lane_ids, d.id))
+            total += sum(m.lanes[i].length for i in d.lane_ids[1:]) if len(d.lane_ids) > 1 else m.lanes[lane].length
+            if d.lane_ids[-1] == lane:   # dead end: the destination is the lane itself
+                break
+            lane = d.lane_ids[-1]
+            if total >= length:
+                break
+        return chain
+
+    def _build(self, chain: list[tuple[list[str], str]], s_offset: float = 0.0
+               ) -> tuple[list[str], list[_Segment]]:
+        """Lane sequence and segments for a destination chain (first lane included once)."""
+        m = self.manager.lane_map
+        lanes: list[str] = []
+        segs: list[_Segment] = []
+        s = s_offset
+        for lane_ids, dest_id in chain:
+            for lid in lane_ids:
+                if lanes and lanes[-1] == lid:
+                    continue
+                lane = m.lanes[lid]
+                lanes.append(lid)
+                segs.append(_Segment(s, s + lane.length, lid, dest_id, lane.in_junction))
+                s += lane.length
+        # a lane belongs to the destination that starts on it: shift truth to the next
+        # destination once the vehicle is on that destination's first lane
+        for i, seg in enumerate(segs[:-1]):
+            if not seg.in_junction and i > 0:
+                nxt = next((x for x in segs[i:] if x.dest_id != segs[i - 1].dest_id), None)
+                if nxt is not None and segs[i - 1].in_junction:
+                    seg.dest_id = nxt.dest_id
+        return lanes, segs
+
+    def place(self, lane_id: str, s: float, v: float) -> None:
+        chain = self._random_route(lane_id, self.manager.config.route_length)
+        m = self.manager.lane_map
+        lanes, segs = self._build(chain or [([lane_id], f"{lane_id}:end")])
+        self.path = m.lane_path(lanes)
+        self.segments = segs
+        self.s, self.v = s, v
+        self._log_destination(self.manager.time)
+
+    def _extend_route(self) -> None:
+        """Plan further ahead once the planned route is running out."""
+        last = self.segments[-1]
+        chain = self._random_route(last.lane_id, self.manager.config.route_length)
+        if not chain or (len(chain) == 1 and chain[0][0] == [last.lane_id]):
+            return
+        m = self.manager.lane_map
+        keep_from = max(0.0, self.s - 5.0)
+        head = self.path.sub_path(keep_from, self.path.length, step=0.5)
+        lanes, segs = self._build(chain, s_offset=0.0)
+        tail_lanes = lanes[1:]           # first lane is the current last lane
+        if not tail_lanes:
+            return
+        tail = m.lane_path(tail_lanes)
+        new = Path.concat([head, tail])
+        shift = keep_from
+        old = [_Segment(x.s0 - shift, x.s1 - shift, x.lane_id, x.dest_id, x.in_junction)
+               for x in self.segments if x.s1 - shift > 0]
+        base = head.length
+        for seg in segs[1:]:
+            off = seg.s0 - segs[1].s0
+            old.append(_Segment(base + off, base + off + (seg.s1 - seg.s0), seg.lane_id, seg.dest_id,
+                                seg.in_junction))
+        # destination for the old last lane comes from the newly planned chain
+        if old:
+            for x in old:
+                if x.lane_id == last.lane_id and not x.in_junction:
+                    x.dest_id = chain[0][1]
+        self.path, self.segments, self.s = new, old, self.s - shift
+
+    def segment(self, s: float | None = None) -> _Segment:
+        s = self.s if s is None else s
+        for seg in self.segments:
+            if seg.s0 - 1e-6 <= s < seg.s1:
+                return seg
+        return self.segments[-1]
+
+    @property
+    def lane_id(self) -> str:
+        return self.segment().lane_id
+
+    @property
+    def true_destination(self) -> str | None:
+        return self.segment().dest_id if self.segments else None
+
+    def _log_destination(self, t: float) -> None:
+        d = self.true_destination
+        if not self.destination_log or self.destination_log[-1][1] != d:
+            self.destination_log.append((round(t, 3), d))
+
+    # ------------------------------------------------------------ state
+    def xy(self) -> np.ndarray:
+        return self.path.point_at(self.s)
+
+    def state(self) -> ObstacleState:
+        x, y = self.xy()
+        return ObstacleState(self.id, "vehicle", float(x), float(y), self.path.heading_at(self.s),
+                             self.v, self.accel, self.length, self.width, self.type.name)
+
+    # -------------------------------------------------------- behaviour
+    def desired_speed(self) -> float:
+        lane = self.manager.lane_map.lanes[self.lane_id]
+        return lane.speed_limit * self.speed_factor
+
+    def idm(self, v0: float, gap: float | None, v_lead: float) -> float:
+        a, b = self.type.max_accel, self.type.comfort_decel
+        acc = a * (1.0 - (self.v / max(v0, 0.1)) ** 4)
+        if gap is not None:
+            dv = self.v - v_lead
+            s_star = self.type.min_gap + self.v * self.headway + self.v * dv / (2.0 * math.sqrt(a * b))
+            acc -= a * (max(s_star, 0.0) / max(gap, 0.1)) ** 2
+        return acc
+
+    def update(self, t: float, dt: float) -> None:
+        if not self.active:
+            return
+        mgr, cfg = self.manager, self.manager.config
+        if self.path.length - self.s < 120.0 and self._changing_until_s < self.s:
+            self._extend_route()
+        if t >= self._next_decision:
+            self._next_decision = t + cfg.decision_period * self.rng.uniform(0.7, 1.3)
+            self._maybe_lane_change(t)
+            if self._brake_until < t and self.rng.random() < cfg.hard_brake_rate / 60.0 * cfg.decision_period:
+                self._brake_until = t + self.rng.uniform(1.0, 2.5)
+                self._brake_decel = self.rng.uniform(*cfg.hard_brake_decel)
+
+        v0 = min(self.desired_speed(),
+                 _curve_limit(self.path, self.s, self.v, 2.5, self.type.comfort_decel))
+        gap, v_lead = mgr.leader(self)
+        stop = self._junction_stop(t)
+        if stop is not None and (gap is None or stop < gap):
+            gap, v_lead = stop, 0.0
+        if self.path.length - self.s < 60.0 and not mgr.can_continue(self):
+            end_gap = self.path.length - self.s - 1.0
+            if gap is None or end_gap < gap:
+                gap, v_lead = end_gap, 0.0
+        acc = self.idm(v0, gap, v_lead)
+        if t < self._brake_until:
+            acc = min(acc, -self._brake_decel)
+        acc = max(-8.0, min(self.type.max_accel, acc))
+        v_new = max(0.0, self.v + acc * dt)
+        self.accel = (v_new - self.v) / dt
+        self.s += 0.5 * (self.v + v_new) * dt
+        self.v = v_new
+        self._release_junction()
+        self._log_destination(t + dt)
+        if self.s >= self.path.length - 0.5:
+            mgr.vehicle_left(self)
+
+    # --------------------------------------------------------- junctions
+    def _next_junction(self) -> list[_Segment]:
+        """The next run of junction lanes on the route (SUMO may split one
+        path through a junction into several lanes), or [] if none ahead."""
+        run: list[_Segment] = []
+        for seg in self.segments:
+            if seg.s1 <= self.s and not run:
+                continue
+            if seg.in_junction:
+                run.append(seg)
+            elif run:
+                break
+        return run
+
+    def _junction_stop(self, t: float) -> float | None:
+        """Distance to a stop point if this vehicle must wait before a junction."""
+        run = self._next_junction()
+        if not run:
+            self._wait_since = None
+            return None
+        lanes = tuple(x.lane_id for x in run)
+        dist = run[0].s0 - self.s - self.length / 2.0
+        if self._reserved == lanes:
+            return None
+        if dist < -0.5:           # past the stop point (just spawned, or overshot)
+            if self.manager.reserve(self, lanes):
+                self._take(lanes, run[-1].s1)
+                return None
+            if dist > -3.0:
+                return 0.0        # not committed yet: brake hard and wait
+            self.manager._hold(self, lanes)      # already inside: clear the junction
+            self._take(lanes, run[-1].s1)
+            return None
+        look = self.v * self.v / (2.0 * self.type.comfort_decel) + 10.0
+        if dist > look:
+            return None
+        if self.manager.reserve(self, lanes):
+            self._take(lanes, run[-1].s1)
+            return None
+        if self._wait_since is None:
+            self._wait_since = t
+        if t - self._wait_since > self.patience and self.manager.can_force(self, lanes):
+            # impatient: go once the drivers holding the crossing paths are not in it
+            self.manager.force_reserve(self, lanes)
+            self._take(lanes, run[-1].s1)
+            return None
+        return max(0.0, dist - 2.5)       # stop a little back from the junction mouth
+
+    def _take(self, lanes: tuple[str, ...], s_end: float) -> None:
+        if self._reserved and self._reserved != lanes:
+            self.manager.release(self, self._reserved)
+        self._reserved, self._reserved_end = lanes, s_end
+        self._wait_since = None
+
+    def _release_junction(self) -> None:
+        if self._reserved is None:
+            return
+        if self.s - self.length / 2.0 > self._reserved_end:
+            self.manager.release(self, self._reserved)
+            self._reserved = None
+
+    # ------------------------------------------------------- lane change
+    def _maybe_lane_change(self, t: float) -> None:
+        if self.s < self._changing_until_s:
+            return
+        seg = self.segment()
+        if seg.in_junction or seg.s1 - self.s < 40.0:
+            return
+        if self.rng.random() > self.type.lane_change_rate:
+            return
+        m = self.manager.lane_map
+        lane = m.lanes[seg.lane_id]
+        gap, v_lead = self.manager.leader(self)
+        here = self.idm(self.desired_speed(), gap, v_lead)
+        best = None
+        safe_decel = 6.0 if self.aggressive else 3.5
+        gain_needed = 0.1 if self.aggressive else 0.4
+        for nb, move in ((lane.left_id, LANE_CHANGE_LEFT), (lane.right_id, LANE_CHANGE_RIGHT)):
+            if nb is None:
+                continue
+            nb_lane = m.lanes[nb]
+            s_nb, _ = nb_lane.centerline.project(*self.xy())
+            if nb_lane.length - s_nb < 50.0:
+                continue
+            lead, follow = self.manager.neighbours_on_lane(self, nb, s_nb)
+            if lead is not None and lead[0] < self.length:
+                continue
+            if follow is not None:
+                f_gap, f = follow
+                if f_gap < f.length * 0.5 + (0.0 if self.aggressive else 3.0):
+                    continue
+                f_acc = f.idm(f.desired_speed(), f_gap, self.v)
+                if f_acc < -safe_decel:
+                    continue
+            there = self.idm(self.desired_speed(), lead[0] if lead else None, lead[1] if lead else 0.0)
+            gain = there - here + self.rng.uniform(-0.1, 0.1)
+            if gain > gain_needed and (best is None or gain > best[0]):
+                best = (gain, nb, move, s_nb)
+        if best is not None:
+            self._change_to(best[1], best[2], best[3], t)
+
+    def _change_to(self, nb: str, move: str, s_nb: float, t: float) -> None:
+        m = self.manager.lane_map
+        cfg = self.manager.config
+        from_lane = self.lane_id
+        chain = self._random_route(nb, cfg.route_length)
+        lanes, segs = self._build(chain or [([nb], f"{nb}:end")])
+        lo, hi = cfg.lane_change_length
+        length = max(lo, min(hi, self.v * self.rng.uniform(1.5, 3.0)))
+        if self.aggressive:
+            length = max(lo, length * 0.7)
+        length = max(length, 3.0 * self.length)     # long vehicles change lanes gently
+        # blend onto the neighbour lane alone (a longer route could loop back
+        # past this spot), then continue along the rest of the new route
+        nb_line = m.lanes[nb].centerline
+        head = blend_paths(self.path, nb_line, self.s, length)
+        new = Path.concat([head, m.lane_path(lanes[1:])]) if len(lanes) > 1 else head
+        s_new, _ = new.project_window(*self.xy(), self.s - 5.0, self.s + 5.0)
+        offset = head.length - nb_line.length    # arc length on the new path = offset + s on the route
+        end_change = s_new + length
+        new_segs = [_Segment(0.0, end_change, from_lane, f"{from_lane}:{move}", False)]
+        for seg in segs:
+            s0, s1 = offset + seg.s0, offset + seg.s1
+            if s1 <= end_change:
+                continue
+            new_segs.append(_Segment(max(s0, end_change), s1, seg.lane_id, seg.dest_id, seg.in_junction))
+        if len(new_segs) == 1:
+            return
+        self.path, self.s, self.segments = new, s_new, new_segs
+        self._changing_until_s = end_change
+        self.manager.lane_changes += 1
+        self._log_destination(t)
+
+
+def nb_upcoming(veh: "TrafficVehicle", lane_id: str, count: int = 3) -> bool:
+    """True when ``lane_id`` is among the next few lanes on the vehicle's route."""
+    ahead = [x.lane_id for x in veh.segments if x.s1 > veh.s][:count]
+    return lane_id in ahead
+
+
+# --------------------------------------------------------------- manager
+class TrafficManager:
+    """Owns all background vehicles, spawns and respawns them, and answers
+    the questions vehicles ask about each other (leader, gaps, junctions)."""
+
+    def __init__(self, lane_map: LaneMap, config: TrafficConfig | None = None, seed: int = 0,
+                 keep_clear: list[tuple[float, float]] | None = None, static: list | None = None):
+        self.lane_map = lane_map
+        self.config = config or TrafficConfig()
+        self.rng = random.Random(seed)
+        self.time = 0.0
+        self.vehicles: list[TrafficVehicle] = []
+        self.ego: VehicleState | None = None
+        self.static = list(static or [])     # parked vehicles and other fixed objects
+        self.reservations: dict[str, list[TrafficVehicle]] = {}   # junction lane -> holders
+        self.lane_changes = 0
+        self.respawns = 0
+        self._count = 0
+        self._normal = [l.id for l in lane_map.lanes.values()
+                        if not l.in_junction and lane_map.destinations_from(l.id) and l.length > 15.0]
+        preds = {s for l in lane_map.lanes.values() for s in l.successors}
+        self._entries = [lid for lid in self._normal if lid not in preds] or self._normal
+        self._conflicts = self._junction_conflicts()
+        mix = self.config.mix or INDIAN_MIX
+        self._types = [VEHICLE_TYPES[k] for k in mix]
+        self._weights = [mix[k] for k in mix]
+        clear = list(keep_clear or [])
+        n = self.config.n_vehicles
+        if n is None:
+            km = sum(lane_map.lanes[l].length for l in self._normal) / 1000.0
+            n = int(min(self.config.max_vehicles, max(3, round(self.config.density * km))))
+        self.n_target = n
+        for _ in range(n):
+            self._spawn(self._normal, clear, initial=True)
+
+    # ------------------------------------------------------------ spawning
+    def _new_vehicle(self) -> TrafficVehicle:
+        vtype = self.rng.choices(self._types, self._weights)[0]
+        self._count += 1
+        sub = random.Random(self.rng.random())
+        return TrafficVehicle(self, f"{vtype.name}_{self._count}", vtype, sub)
+
+    def _spawn(self, lanes: list[str], clear: list[tuple[float, float]], initial: bool) -> bool:
+        if not lanes:
+            return False
+        for _ in range(25):
+            lid = self.rng.choice(lanes)
+            lane = self.lane_map.lanes[lid]
+            if initial:
+                s = self.rng.uniform(0.0, max(0.0, lane.length - 15.0))
+            else:
+                s = min(5.0, lane.length / 2)
+            p = lane.centerline.point_at(s)
+            gap = self.config.min_spawn_gap
+            if any(math.hypot(p[0] - x, p[1] - y) < gap for x, y in clear):
+                continue
+            if any(np.hypot(*(v.xy() - p)) < gap for v in self.vehicles if v.active):
+                continue
+            veh = self._new_vehicle()
+            veh.place(lid, s, lane.speed_limit * veh.speed_factor * self.rng.uniform(0.6, 1.0))
+            self.vehicles.append(veh)
+            clear.append((float(p[0]), float(p[1])))
+            return True
+        return False
+
+    def vehicle_left(self, veh: TrafficVehicle) -> None:
+        veh.active = False
+        if veh._reserved:
+            self.release(veh, veh._reserved)
+        if self.config.respawn:
+            clear = [(self.ego.x, self.ego.y)] if self.ego is not None else []
+            if self._spawn(self._entries, clear, initial=False):
+                self.respawns += 1
+
+    def can_continue(self, veh: TrafficVehicle) -> bool:
+        """False when the vehicle's route ends at a dead end it must stop at."""
+        last = veh.segments[-1].lane_id
+        return bool(self.lane_map.lanes[last].successors) or self.config.respawn
+
+    # ------------------------------------------------------------- update
+    def update(self, t: float, dt: float, ego: VehicleState | None = None) -> None:
+        self.time, self.ego = t, ego
+        for v in list(self.vehicles):
+            v.update(t, dt)
+        self.vehicles = [v for v in self.vehicles if v.active]
+
+    def states(self) -> list[ObstacleState]:
+        return [v.state() for v in self.vehicles if v.active]
+
+    # ------------------------------------------------------------ queries
+    def _others(self, veh: TrafficVehicle):
+        """(x, y, v, length, width, object) of every other road user, ego included."""
+        for o in self.vehicles:
+            if o is not veh and o.active:
+                x, y = o.xy()
+                yield x, y, o.v, o.length, o.width, o
+        if self.ego is not None:
+            e = self.ego
+            yield e.x, e.y, e.v, e.length, e.width, None
+        for s in self.static:
+            yield s.x, s.y, 0.0, s.length, s.width, None
+
+    def leader(self, veh: TrafficVehicle, horizon: float = 80.0) -> tuple[float | None, float]:
+        """Bumper-to-bumper gap and speed of the nearest road user ahead on the route."""
+        px, py = veh.xy()
+        best = None
+        path, s = veh.path, veh.s
+        for x, y, v, length, width, _ in self._others(veh):
+            if abs(x - px) > horizon or abs(y - py) > horizon:
+                continue
+            so, d = path.project_window(x, y, s - 2.0, s + horizon)
+            if so <= s + 0.1 or so - s > horizon:
+                continue
+            if abs(d) > (veh.width + width) / 2.0 + 0.3:
+                continue
+            gap = so - s - (veh.length + length) / 2.0
+            if best is None or gap < best[0]:
+                best = (gap, v)
+        return (None, 0.0) if best is None else (max(best[0], 0.0), best[1])
+
+    def neighbours_on_lane(self, veh: TrafficVehicle, lane_id: str, s_here: float):
+        """Nearest road user ahead and behind ``veh`` on lane ``lane_id``:
+        ((gap, speed) or None, (gap, vehicle) or None)."""
+        lane = self.lane_map.lanes[lane_id]
+        lead = follow = None
+        for x, y, v, length, width, obj in self._others(veh):
+            if math.hypot(x - veh.xy()[0], y - veh.xy()[1]) > 100.0:
+                continue
+            so, d = lane.centerline.project_window(x, y, s_here - 100.0, s_here + 100.0)
+            if abs(d) > lane.width / 2.0 + width / 2.0 or so <= 0.0:
+                # not on the lane yet: still a follower if its route enters this lane soon
+                if isinstance(obj, TrafficVehicle) and nb_upcoming(obj, lane_id):
+                    sm, dm = obj.path.project_window(*veh.xy(), obj.s, obj.s + 100.0)
+                    if sm > obj.s and abs(dm) < lane.width:
+                        gap = sm - obj.s - (veh.length + length) / 2.0
+                        if follow is None or gap < follow[0]:
+                            follow = (gap, obj)
+                continue
+            gap = abs(so - s_here) - (veh.length + length) / 2.0
+            if so >= s_here:
+                if lead is None or gap < lead[0]:
+                    lead = (gap, v)
+            elif obj is not None and (follow is None or gap < follow[0]):
+                follow = (gap, obj)
+        return lead, follow
+
+    # ------------------------------------------------------------ junctions
+    def _junction_conflicts(self) -> dict[str, set[str]]:
+        """Junction lanes whose paths cross or merge (and do not come from the same lane)."""
+        jl = [l for l in self.lane_map.lanes.values() if l.in_junction]
+        pred: dict[str, set[str]] = {}
+        for l in self.lane_map.lanes.values():
+            for s in l.successors:
+                pred.setdefault(s, set()).add(l.id)
+        pts = {l.id: l.centerline.resample(1.0).points for l in jl}
+        boxes = {k: (p.min(axis=0) - 2.0, p.max(axis=0) + 2.0) for k, p in pts.items()}
+        out: dict[str, set[str]] = {l.id: set() for l in jl}
+        for i, a in enumerate(jl):
+            for b in jl[i + 1:]:
+                (a0, a1), (b0, b1) = boxes[a.id], boxes[b.id]
+                if (a0 > b1).any() or (b0 > a1).any():
+                    continue
+                if pred.get(a.id, set()) & pred.get(b.id, set()):
+                    continue      # same approach lane: handled by car following
+                pa, pb = pts[a.id], pts[b.id]
+                dmin = np.min(np.linalg.norm(pa[:, None, :] - pb[None, :, :], axis=2))
+                if dmin < (a.width + b.width) / 2.0 + 0.3:   # room for wide, turning vehicles
+                    out[a.id].add(b.id)
+                    out[b.id].add(a.id)
+        return out
+
+    def _holders(self, veh: TrafficVehicle, lanes: tuple[str, ...]):
+        """Other vehicles holding a junction lane that crosses any of ``lanes``."""
+        seen = []
+        for lid in lanes:
+            for other in self._conflicts.get(lid, ()):
+                for holder in self.reservations.get(other, ()):
+                    if holder is not veh and holder not in seen:
+                        seen.append(holder)
+        return seen
+
+    def reserve(self, veh: TrafficVehicle, lanes: tuple[str, ...]) -> bool:
+        if self._holders(veh, lanes):
+            return False
+        if self.ego is not None and any(self._ego_in(l) for l in lanes):
+            return False
+        self._hold(veh, lanes)
+        return True
+
+    def _hold(self, veh: TrafficVehicle, lanes: tuple[str, ...]) -> None:
+        for lid in lanes:
+            holders = self.reservations.setdefault(lid, [])
+            if veh not in holders:
+                holders.append(veh)
+
+    def can_force(self, veh: TrafficVehicle, lanes: tuple[str, ...]) -> bool:
+        """True when every driver holding a crossing path is still outside the
+        junction (waiting or slow to arrive), so pushing in cannot hit them."""
+        for holder in self._holders(veh, lanes):
+            if not holder.active or not holder._reserved:
+                continue
+            start = next((x.s0 for x in holder.segments if x.lane_id == holder._reserved[0]), None)
+            if start is None or holder.s + holder.length / 2.0 > start - 3.0:
+                return False          # already in, or about to enter
+        if self.ego is not None and any(self._ego_in(l) for l in lanes):
+            return False
+        return True
+
+    def force_reserve(self, veh: TrafficVehicle, lanes: tuple[str, ...]) -> None:
+        for holder in self._holders(veh, lanes):
+            if holder._reserved:
+                self.release(holder, holder._reserved)   # the waiting holder must ask again
+                holder._reserved = None
+        self._hold(veh, lanes)
+
+    def release(self, veh: TrafficVehicle, lanes: tuple[str, ...]) -> None:
+        for lid in lanes:
+            holders = self.reservations.get(lid)
+            if holders and veh in holders:
+                holders.remove(veh)
+                if not holders:
+                    del self.reservations[lid]
+
+    def _ego_in(self, lane_id: str, ahead: float = 5.0) -> bool:
+        """True when the ego is on, or within ``ahead`` seconds of reaching,
+        this junction lane or one that crosses it (the ego is given way to)."""
+        e = self.ego
+        points = [(e.x + math.cos(e.yaw) * e.v * t, e.y + math.sin(e.yaw) * e.v * t)
+                  for t in np.arange(0.0, ahead + 1e-9, 0.5)]
+        for lid in (lane_id, *self._conflicts.get(lane_id, ())):
+            lane = self.lane_map.lanes[lid]
+            # on this vehicle's own path only the ego's current position counts:
+            # an ego queuing behind it will follow it through
+            for x, y in (points[:1] if lid == lane_id else points):
+                s, d = lane.centerline.project(x, y)
+                if abs(d) < lane.width and -0.5 < s < lane.length + 0.5:
+                    return True
+        return False
