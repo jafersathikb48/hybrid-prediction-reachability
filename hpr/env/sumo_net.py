@@ -97,7 +97,8 @@ def load_sumo_net(path: str, vclass: str = DEFAULT_VCLASS, name: str | None = No
             lid = ln.get("id")
             lanes[lid] = Lane(lid, centre, width=float(ln.get("width", 3.2)),
                               speed_limit=float(ln.get("speed", 13.9)), road_id=edge.get("id"),
-                              in_junction=is_internal)
+                              in_junction=is_internal, priority=int(edge.get("priority", 0) or 0),
+                              road_type=edge.get("type", "") or "")
             if is_internal:
                 internal.add(lid)
             kept.append((int(ln.get("index", 0)), lid))
