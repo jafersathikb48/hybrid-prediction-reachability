@@ -103,7 +103,7 @@ def test_json_round_trip(tmp_path):
 
 def test_map_loader_hook():
     assert load_map("straight_road").name == "straight_road"
-    with pytest.raises(NotImplementedError):
-        load_map("campus.net.xml")
+    with pytest.raises(FileNotFoundError):
+        load_map("missing_roads.net.xml")
     with pytest.raises(ValueError):
         load_map("roads.osm")
