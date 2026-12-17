@@ -10,10 +10,13 @@ behaviour, tracking) and each type gets its own response.
 """
 
 from .intent import DestinationPrior, Hypothesis, IntentConfig, Kinematics, estimate_kinematics
+from .memory import FULL, POLICIES, MemoryConfig, Policy, TrafficMemory, speed_band
+from .outcomes import Outcome
 from .routes import PathSampler, RouteIndex
 from .trajectory import Rollout, RolloutConfig, constant_velocity, ctra, rollout
 
 __all__ = [
+    "TrafficMemory", "MemoryConfig", "Policy", "POLICIES", "FULL", "speed_band", "Outcome",
     "DestinationPrior", "Hypothesis", "IntentConfig", "Kinematics", "estimate_kinematics",
     "RouteIndex", "PathSampler", "RolloutConfig", "Rollout", "rollout", "constant_velocity", "ctra",
 ]
