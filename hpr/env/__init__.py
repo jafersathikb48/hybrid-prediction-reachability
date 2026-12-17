@@ -6,10 +6,27 @@ The rest of the system talks to it only through ``SimulatorInterface``
 """
 
 from .geometry import Path
+from .lane_map import (LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT, LEFT, MOVE_TYPES, RIGHT, STRAIGHT, Destination, Lane, LaneMap, classify_turn)
+from .map_loader import load_map, register_loader
+from .maps import four_way_intersection, straight_road
 from .vehicle import KinematicBicycle, VehicleParams, VehicleState
 
 __all__ = [
     "Path",
+    "LANE_CHANGE_LEFT",
+    "LANE_CHANGE_RIGHT",
+    "LEFT",
+    "MOVE_TYPES",
+    "RIGHT",
+    "STRAIGHT",
+    "Destination",
+    "Lane",
+    "LaneMap",
+    "classify_turn",
+    "load_map",
+    "register_loader",
+    "four_way_intersection",
+    "straight_road",
     "KinematicBicycle",
     "VehicleParams",
     "VehicleState",
