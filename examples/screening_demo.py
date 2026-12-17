@@ -16,6 +16,7 @@ Examples (from the repository folder):
     python examples/screening_demo.py --no-gif                # timelines only, fast
     python examples/screening_demo.py --horizon 3 --ttc-high 3
     python examples/screening_demo.py --traffic sample_area --seed 3 --sensor realistic
+    python examples/screening_demo.py --traffic gandhipuram --level peak   # after osm_to_net.py
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import numpy as np
 
 from hpr.env import SCENARIOS, ReferenceDriver, ego_route, make_scenario
 from hpr.env.generator import ScenarioConfig, random_scenario
+from hpr.env.places import PLACES, TRAFFIC_LEVELS, place_scenario, traffic_config
 from hpr.env.sensors import REALISTIC
 from hpr.screening.evaluation import _resolve_map
 from hpr.screening import (HIGH_RISK, IRRELEVANT, LOW_RISK, STATIC, ObstacleScreener,
@@ -202,6 +204,8 @@ def main():
     ap.add_argument("--traffic", metavar="MAP", help="instead of the scripted scenarios, a random traffic "
                     "scenario on MAP (built-in name, maps/ name or .net.xml file)")
     ap.add_argument("--seed", type=int, default=0, help="seed of the random traffic scenario")
+    ap.add_argument("--level", choices=sorted(TRAFFIC_LEVELS),
+                    help="traffic level (default: the place's own level, or moderate)")
     ap.add_argument("--sensor", choices=["perfect", "realistic"], default="perfect",
                     help="sensor model for the random traffic scenario")
     args = ap.parse_args()
@@ -218,7 +222,12 @@ def main():
 
     os.makedirs(args.out, exist_ok=True)
     if args.traffic:
-        scenario = ScenarioConfig(sensor=REALISTIC if args.sensor == "realistic" else None, duration=40.0)
+        sensor = REALISTIC if args.sensor == "realistic" else None
+        if args.traffic in PLACES:
+            scenario = place_scenario(args.traffic, args.level, sensor=sensor, duration=40.0)
+        else:
+            scenario = ScenarioConfig(traffic=traffic_config(args.level or "moderate"), sensor=sensor,
+                                      duration=40.0)
         sims = [random_scenario(_resolve_map(args.traffic), seed=args.seed, config=scenario)]
     else:
         names = sorted(SCENARIOS) if args.scenario == "all" else [args.scenario]
