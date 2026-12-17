@@ -28,8 +28,8 @@ The system is built module by module. **The environment and obstacle screening a
 |---|---|
 | **2D simulator** | Kinematic bicycle ego car with steering, steering-rate, acceleration and speed limits; 0.05 s steps, planner every 0.2 s. |
 | **Lane maps** | Four-way junction and a 3 + 1 lane road built in, plus any SUMO `.net.xml` road network. Every lane lists its destinations; turn labels come from the road shape, so left-hand (default, as in India) and right-hand traffic both work. Maps save and load as JSON. |
-| **Real roads** | `scripts/osm_to_net.py` downloads an OpenStreetMap area (or reads a saved `.osm`) and converts it with SUMO `netconvert` into a lane network with junction connections; presets for Avinashi Road (Peelamedu) and Gandhipuram, Coimbatore. |
-| **Background traffic** | Reactive vehicles with an Indian traffic mix: car following (IDM), lane changes with safety checks, junction right-of-way, yielding to the ego, random hard braking, aggressive drivers, and respawning at map entries. Each vehicle logs its true destination. |
+| **Real roads** | `scripts/osm_to_net.py` downloads an OpenStreetMap area (or reads a saved `.osm`) and converts it with SUMO `netconvert` into a lane network with junction connections. Works for any area; nine ready-made Coimbatore places cover city centres, arterial roads, an IT corridor, a highway stretch and quiet residential streets, each checked by its street names. |
+| **Background traffic** | Reactive vehicles with an Indian traffic mix: car following (IDM), lane changes with safety checks, junction right-of-way, yielding to the ego, random hard braking, aggressive drivers, and respawning at map entries. Four traffic levels (light, moderate, heavy, peak) and vehicle mixes per kind of road. On large maps the traffic stays around the ego's route, so a whole district runs in real time. Each vehicle logs its true destination. |
 | **Sensor model** | Position, heading, speed and acceleration noise, an 80 m range and missed detections; seeded, so runs repeat exactly. |
 | **Random scenarios** | `random_scenario(map, seed)` builds a repeatable scenario: ego route, parked vehicles at the kerb, traffic and sensor noise. |
 | **Scripted obstacles** | Parked cars and barriers, and vehicles with timed sudden braking, speed changes and lane changes. Each vehicle keeps its true destination for scoring later. |
@@ -254,6 +254,7 @@ python examples\screening_demo.py --scenario straight_cut_in --show   # live win
 python examples\screening_demo.py --no-gif                            # timelines only, fast
 python examples\screening_demo.py --horizon 3 --ttc-high 3            # try other thresholds
 python examples\screening_demo.py --traffic sample_area --seed 3 --sensor realistic   # random traffic
+python examples\screening_demo.py --traffic gandhipuram --level peak --sensor realistic  # a converted place
 ```
 
 Colours: **red** high-risk (goes to prediction; its recent track is drawn as dots and the reason is written above it), **green** low-risk, **dark grey** static (both go to reachability), **faded with a dashed outline** dropped.
@@ -292,12 +293,39 @@ straight_sudden_brake   lead          low-risk -> 4.2s high-risk (TTC 3.5 s, bra
 
 ```powershell
 pip install eclipse-sumo
-python scripts\osm_to_net.py --preset avinashi_road_peelamedu      # downloads and converts
-python scripts\osm_to_net.py --bbox 11.018,76.995,11.032,77.015 --name my_area
+python scripts\osm_to_net.py --list                                # the ready-made places
+python scripts\osm_to_net.py --preset avinashi_road_peelamedu      # download, convert and check one
+python scripts\osm_to_net.py --all-presets                         # all of them (a few minutes)
+python scripts\osm_to_net.py --bbox 11.018,76.995,11.032,77.015 --name my_area   # any other area
 python scripts\osm_to_net.py --osm saved_area.osm --name my_area    # from a saved export
 ```
 
-The network is written to `maps\<name>.net.xml` with left-hand traffic (add `--right-hand` for other countries) and loads with `load_map("maps/<name>.net.xml")`. The preset boxes are approximate; check them on openstreetmap.org before relying on them.
+The network is written to `maps\<name>.net.xml` with left-hand traffic (add `--right-hand` for other countries) and loads with `load_map("maps/<name>.net.xml")`. Converted maps are not committed; each is 2 to 6 MB. For a preset the script also checks that the expected street names are in the network and warns if the box misses the place.
+
+Ready-made places (`hpr/env/places.py`):
+
+| Place | Roads | Traffic level | Mix |
+|---|---|---|---|
+| `avinashi_road_peelamedu` | busy arterial road with colleges and side streets | heavy | arterial |
+| `avinashi_road_lakshmi_mills` | arterial road with a flyover and big junctions | heavy | arterial |
+| `gandhipuram` | crowded city centre around the bus stands | peak | old city |
+| `town_hall_ukkadam` | old city: narrow, crowded streets | peak | old city |
+| `trichy_road` | arterial road with markets and signals | heavy | arterial |
+| `saravanampatti` | IT corridor on Sathy Road | moderate | IT corridor |
+| `airport_avinashi_road` | faster highway stretch with buses and trucks | moderate | highway |
+| `race_course` | wide, calm roads around a park | light | city |
+| `rs_puram` | residential streets with local shops | light | residential |
+
+Traffic levels set the number of vehicles, their gaps and how many drive aggressively:
+
+| Level | Vehicles per lane-km | At most | Faster than real time (container) |
+|---|---|---|---|
+| light | 10 | 30 | about 6x |
+| moderate | 25 | 60 | about 4x |
+| heavy | 45 | 80 | about 2.5x |
+| peak | 60 | 100 | about 1.6x |
+
+Any place can run at any level: `place_scenario("race_course", level="peak")`, or `--level` in the screening demo. The cap of 100 vehicles keeps peak traffic in real time on a mid-range laptop (Intel i5-12450H, 16 GB RAM; one run uses under 100 MB, and eight runs in parallel fit). A laptop on battery runs about half as fast as the figures above; plug it in and use the best-performance power mode for batch runs.
 
 ### Random traffic scenarios
 
@@ -306,9 +334,12 @@ from hpr.env.generator import ScenarioConfig, random_scenario, sample_map
 from hpr.env.sensors import REALISTIC
 
 sim = random_scenario(sample_map("sample_area"), seed=7, config=ScenarioConfig(sensor=REALISTIC))
+
+from hpr.env.places import place_scenario
+sim = random_scenario("maps/gandhipuram.net.xml", seed=7, config=place_scenario("gandhipuram", sensor=REALISTIC))
 ```
 
-The same seed always gives the same ego route, parked vehicles, traffic and sensor noise.
+The same seed always gives the same ego route, parked vehicles, traffic and sensor noise. The ego starts on one of the bigger roads of the map and mostly stays on them; traffic is spawned within 250 m of its route, replaced when it drives away, and new vehicles appear at least 90 m from the ego, out of sight around a corner rather than next to it.
 
 ### Evaluating screening
 
@@ -322,7 +353,7 @@ Writes `results.md`, `results.json` and `results.png` to `outputs\screening_eval
 ## Testing
 
 ```powershell
-pytest                          # all 88 tests, about half a minute
+pytest                          # all 102 tests, about half a minute
 pytest tests\test_screening.py  # screening only
 ```
 
@@ -350,7 +381,9 @@ Also planned: a MetaDrive 3D demo on converted Coimbatore roads, and comparisons
 - Screening flags a vehicle about to change lanes only once it starts to move across; a lane change that has not begun cannot be seen, and is the prediction module's job. With perfect sensing about half of the 13 imminent moving dangers in 100 runs were of this kind.
 - Background vehicles occasionally overlap each other for a moment in dense traffic (long vehicles at junctions). It does not involve the ego and is rare.
 - `maps/sample_area` is a hand-drawn test area, not a real place; real areas must be converted with `scripts/osm_to_net.py`, which needs internet access to the Overpass API.
-- Timing figures were measured in a Linux container, not on the target laptop.
+- Timing figures were measured in a Linux container; the target laptop on battery was about half as fast.
+- Road layouts come from OpenStreetMap, but the traffic on them is simulated: vehicle counts follow the chosen level, not measured counts for that road and hour, and traffic signals are treated as priority junctions.
+- The place boxes are approximate. The street-name check catches a box that misses its place, not one that is slightly off.
 
 ## License
 
