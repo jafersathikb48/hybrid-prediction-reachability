@@ -114,3 +114,17 @@ def test_check_gpu_runs_without_a_gpu(capsys):
     assert check_gpu.main() == 0
     out = capsys.readouterr().out
     assert "CPU cores" in out and "PyTorch" in out
+
+
+def test_batch_projection_and_curvature_match_single_calls():
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        p = Path(np.cumsum(rng.normal(size=(int(rng.integers(2, 30)), 2)) * 5.0, axis=0))
+        xs, ys = rng.uniform(-40, 40, 8), rng.uniform(-40, 40, 8)
+        lo = rng.uniform(-5.0, p.length)
+        hi = lo + rng.uniform(0.0, 80.0)
+        s_all, d_all = p.project_window_many(xs, ys, lo, hi)
+        for x, y, s, d in zip(xs, ys, s_all, d_all):
+            assert (s, d) == pytest.approx(p.project_window(x, y, lo, hi), abs=1e-9)
+        q = rng.uniform(-3.0, p.length + 3.0, 10)
+        assert np.allclose(p.curvature_many(q, 2.0), [p.curvature_at(v, 2.0) for v in q])
