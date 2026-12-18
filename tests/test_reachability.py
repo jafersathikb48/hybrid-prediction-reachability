@@ -6,7 +6,7 @@ import pytest
 from hpr.env import (Goal, ReferenceDriver, VehicleState, WorldState, ego_route, make_scenario,
                      straight_road)
 from hpr.env.obstacles import ObstacleState
-from hpr.prediction import Predictor
+from hpr.prediction import Predictor, TrafficMemory
 from hpr.reachability import CONSTANT_VELOCITY, HYBRID, WORST_CASE, Reachability, ReachabilityConfig
 from hpr.reachability.evaluation import route_candidates, truth_conflicts
 from hpr.reachability.geometry import contains_points
@@ -155,3 +155,36 @@ def test_route_candidates_and_truth_conflicts():
     hit, first = truth_conflicts(cands, (4.5, 1.8), truth, sizes, rear={"behind"})
     assert hit.tolist() == [True, True, False]
     assert first[0] <= first[1] and first[2] == -1
+
+
+def test_high_risk_vehicle_gets_destination_sets_once_margins_are_learned():
+    memory = TrafficMemory()
+    for rep in range(2):
+        sim = make_scenario("straight_cut_in")
+        route = ego_route(sim)
+        drv = ReferenceDriver(route, 10.0, params=sim.model.params)
+        screener = ObstacleScreener(ego_params=sim.model.params)
+        pred = Predictor(sim.get_map(), memory=memory)
+        builder = Reachability(sim.get_map(), ego_params=sim.model.params)
+        seen = []
+        while not sim.done and sim.time < 8.0:          # the first run teaches the margins
+            st = sim.get_state()
+            sc = screener.update(st, route)
+            res = builder.update(st, sc, pred.update(st, sc))
+            occ = res.get("cutter")
+            if occ is not None and occ.label == "high_risk":
+                seen.append((st, occ))
+            sim.apply_control(*drv(st))
+            for _ in range(sim.steps_per(0.2)):
+                if sim.step().done:
+                    break
+        pred.reset()
+    m = sim.get_map()
+    y2 = m.lane("E_2").centerline.point_at(0.0)[1]
+    predicted = [(st, occ) for st, occ in seen if occ.kind == "predicted"]
+    assert predicted, [occ.reason for _, occ in seen]
+    for st, occ in predicted:
+        o = st.obstacle("cutter")
+        assert point_in_sets(occ, 0, np.array([[o.x, o.y]]))[0]
+        # kept to the lanes it uses: never the far lane on the other side of the ego lane
+        assert not any(point_in_sets(occ, k, np.array([[o.x + 10.0, y2]]))[0] for k in range(10))

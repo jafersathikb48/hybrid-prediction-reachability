@@ -22,9 +22,10 @@ low-risk vehicle   worst case along its lanes (hard braking to full
                    that starts later makes it high-risk before it matters
 high-risk vehicle  one set per destination in its destination set: the body
                    swept along that destination's trajectory, grown by the
-                   destination's learned margin; plus the worst case for the
-                   first ``near_future`` seconds, which covers sudden braking
-                   before prediction can notice it
+                   destination's learned margin; plus the worst case along
+                   its lanes (lane changes included) for the first
+                   ``near_future`` seconds, which covers sudden braking or
+                   moving across before prediction can notice it
 speed failure      that destination's whole stretch of path from hard braking
                    to full acceleration (the prediction's along-path envelope)
 behaviour failure  worst case off the lane map (a fan of arcs)
@@ -65,7 +66,7 @@ from hpr.env.vehicle import VehicleParams
 from .geometry import (EMPTY, Polyline, body_cover, capsule_bounds, contains_points, point_segment_distance,
                        segment_distance, swept_capsules)
 from .sets import (DEFAULT_LIMITS, LaneReach, MotionLimits, constant_velocity_sets, kinematic_fan, limits_for,
-                   mode_sets, path_sets, static_set)
+                   mode_sets, noise_pad, path_sets, static_set)
 
 # kinds of set
 STATIC = "static"            # fixed box
@@ -74,7 +75,7 @@ LANE = "lane"                # worst case along lanes
 FREE = "free"                # worst case off the lane map
 PREDICTED = "predicted"      # per destination, sized by the learned margins
 ENVELOPE = "envelope"        # speed failure: along-path envelope
-NEAR = "near_future"         # worst case for the first moments of a high-risk vehicle
+NEAR = "near_future"         # worst case along lanes for the first moments of a high-risk vehicle
 CV = "constant_velocity"     # baseline
 KINDS = (STATIC, STOPPED, LANE, FREE, PREDICTED, ENVELOPE, NEAR, CV)
 
@@ -94,8 +95,9 @@ class ReachabilityPolicy:
     lateral_clip: bool = True            # keep each destination's set inside the strip along its path
     low_risk_window: float | None = 1.0  # low-risk vehicles: worst case for changes that start this soon
                                          # (None: over the whole horizon)
-    after_window: str = "nominal"        # then "nominal" (keep doing what it does now) or "hold" (keep the
-                                         # speed reached at the end of the window)
+    after_window: str = "sustained"      # then "sustained" (keep doing what it does now; a vehicle speeding
+                                         # up may go on to the road's speed), "nominal" (its acceleration
+                                         # fades over 1 s) or "hold" (keep the speed reached by the window end)
     cv_margin: tuple = (1.0, 0.5)        # constant velocity: margin a + b * t (m)
 
 
@@ -121,6 +123,13 @@ class ReachabilityConfig:
     heading_slack: float = 0.1           # rad of heading error allowed for predicted bodies
     lane_heading_slack: float = 0.03     # rad for vehicles following a lane (sensor noise)
     lane_slack: float = 0.3              # m a lane-following centre may stray past "body in its lane"
+    max_radius: float | None = 1.0       # m; wider lane chains are split side by side, so their rounded
+                                         # ends reach less far past the stretch they cover
+    path_max_radius: float | None = None  # the same for destination sets (None: one chain, as their
+                                         # rounded ends hold bodies just past the learned margin)
+    speed_noise: float = 0.3             # m/s of error in a vehicle's measured speed
+    mode_heading: str = "angle"          # destination sets: body turned by the predicted angle to the path
+                                         # plus lane_heading_slack ("angle"), or by heading_slack ("flat")
     cover: float = 1.1                   # capsule radius / half width when covering a box
     stopped_pull_away: bool = True       # stopped vehicles may drive off along their lane
     rear_yield: bool = True              # vehicles behind the ego in its lane keep their distance
@@ -382,7 +391,8 @@ class Reachability:
         self.map = lane_map
         self.config = cfg = config or ReachabilityConfig()
         self.ego_params = ego_params or VehicleParams()
-        self.lanes = LaneReach(lane_map, lane_slack=cfg.lane_slack)
+        self.lanes = LaneReach(lane_map, lane_slack=cfg.lane_slack, max_radius=cfg.max_radius,
+                               speed_noise=cfg.speed_noise)
         self._static: dict[str, list] = {}       # id -> [n, sum x, sum y, sum cos, sum sin, last seen]
         self._line_cache: dict[int, object] = {}
 
@@ -534,6 +544,34 @@ class Reachability:
             return self._worst_or_cv(o, x, y, yaw, v, lim, times, LANE, label, p, "no learned margin yet",
                                      lane_changes=True)
         start = int(math.ceil(pol.near_future / cfg.dt - 1e-9)) if pol.near_future > 0 else 0
+        parts, kinds = self._mode_parts(o, modes, K)
+        if start > 0:
+            # hard braking, speeding up or moving across lanes before prediction can notice;
+            # leaving the road altogether is a behaviour failure, handled above
+            accel = p.kinematics.accel if p.kinematics is not None else o.accel
+            near = self.lanes.sets(x, y, yaw, v, o.length, o.width, lim, times, lane_changes=True,
+                                   lane_id=p.lane, grow=cfg.sensor_margin, heading_slack=cfg.lane_heading_slack,
+                                   upto=start, accel=accel)
+            if near is None:
+                near = kinematic_fan(x, y, yaw, v, o.length, o.width, lim, times, cfg.fan_arcs,
+                                     grow=cfg.sensor_margin, upto=start)
+            for k in range(start):
+                parts[k].append(near[k])
+            kinds.append(NEAR)
+        sets = [np.vstack(pk) if pk else EMPTY for pk in parts]
+        n = len(modes)
+        main = ENVELOPE if ENVELOPE in kinds else PREDICTED
+        reason = f"high-risk: {n} destination{'s' if n != 1 else ''}"
+        if failure in ("intent", "speed"):
+            reason += f", {failure} failure"
+        if pol.margin_policy:
+            reason += f", {pol.margin_policy} margins"
+        return Occupancy(o.id, main, label, reason, sets, vtype=o.vtype, kinds=kinds)
+
+    def _mode_parts(self, o, modes, K: int) -> tuple[list, list]:
+        """Per-destination sets of ``modes``: capsules per interval, and the kind of each mode's set."""
+        cfg = self.config
+        pol = cfg.policy
         parts = [[] for _ in range(K)]
         kinds = []
         for m in modes:
@@ -548,29 +586,26 @@ class Reachability:
                 if e is None:
                     e = self._offsets(m)
                 lo, hi = (m.along[:, 0], m.along[:, 1]) if envelope else (m.s, m.s)
-                sets = path_sets(line, lo, hi, margin, strip, e, o.length, o.width, cfg.heading_slack,
-                                 fallback=disc)
+                angle = None
+                if strip is not None and cfg.mode_heading == "angle":
+                    # kept to its lanes: the body is turned to the path only as much as predicted
+                    angle = np.abs((m.yaw - m.path.heading(m.s) + math.pi) % (2 * math.pi) - math.pi)
+                pad = None
+                if envelope:
+                    # the envelope already runs from hard braking to full acceleration
+                    lim = limits_for(o.vtype, cfg.limits)
+                    pad = noise_pad(cfg.times, float(m.v[0]), lim.max_decel, cfg.sensor_margin, cfg.speed_noise)
+                sets = path_sets(line, lo, hi, margin, strip, e, o.length, o.width,
+                                 cfg.lane_heading_slack if angle is not None else cfg.heading_slack,
+                                 fallback=disc, max_radius=cfg.path_max_radius, angle=angle,
+                                 along_pad=pad, s_floor=float(m.s[0]) - cfg.sensor_margin)
             else:
                 sets = disc
             kinds.append(ENVELOPE if envelope else PREDICTED)
             for k in range(K):
                 if len(sets[k]):
                     parts[k].append(sets[k])
-        if start > 0:
-            near = kinematic_fan(x, y, yaw, v, o.length, o.width, lim, times, cfg.fan_arcs,
-                                 grow=cfg.sensor_margin, upto=start)
-            for k in range(start):
-                parts[k].append(near[k])
-            kinds.append(NEAR)
-        sets = [np.vstack(pk) if pk else EMPTY for pk in parts]
-        n = len(modes)
-        main = ENVELOPE if ENVELOPE in kinds else PREDICTED
-        reason = f"high-risk: {n} destination{'s' if n != 1 else ''}"
-        if failure in ("intent", "speed"):
-            reason += f", {failure} failure"
-        if pol.margin_policy:
-            reason += f", {pol.margin_policy} margins"
-        return Occupancy(o.id, main, label, reason, sets, vtype=o.vtype, kinds=kinds)
+        return parts, kinds
 
     @staticmethod
     def _offsets(m) -> np.ndarray:
