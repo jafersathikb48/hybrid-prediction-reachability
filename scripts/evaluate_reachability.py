@@ -44,7 +44,7 @@ from hpr.reachability.evaluation import (CANDIDATE_ACCELS, EVAL_POLICIES, POLICY
 MAPS = ["sample_grid", "sample_area", "four_way_intersection", "straight_road"]
 COLOURS = {"worst_case": "#9aa5b1", "constant_velocity": "#f2a541", "hybrid_full_worst": "#b9c9dc",
            "hybrid_fixed": "#6fb07f", "hybrid_pooled": "#3b8bc2", "hybrid": "#1d3f72"}
-SHORT = {"worst_case": "worst case", "constant_velocity": "constant\nvelocity",
+SHORT = {"worst_case": "worst\ncase", "constant_velocity": "constant\nvelocity",
          "hybrid_full_worst": "hybrid,\nfull worst\ncase", "hybrid_fixed": "hybrid,\nfixed\nmargins",
          "hybrid_pooled": "hybrid,\npooled\nmargin", "hybrid": "hybrid\n(used)"}
 
@@ -191,9 +191,17 @@ def plot(res: dict, out: str) -> list[str]:
     ax = axes[1]
     xs = [P[p]["false_alarms"] for p in pols]
     ys = [P[p]["conflicts_caught"] for p in pols]
-    for p, x, y in zip(pols, xs, ys):
+    span_x = max(max(xs) - min(xs), 1e-9)
+    span_y = max(max(ys) - min(ys), 1e-9)
+    placed = []
+    for p, x, y in sorted(zip(pols, xs, ys), key=lambda q: -q[2]):
         ax.scatter(x, y, s=60, color=COLOURS[p], zorder=3, edgecolor="black", lw=0.5)
-        ax.annotate(SHORT[p].replace("\n", " "), (x, y), textcoords="offset points", xytext=(6, -3), fontsize=7)
+        # policies that score almost the same stack their labels instead of printing over each other
+        nx, ny = (x - min(xs)) / span_x, (y - min(ys)) / span_y
+        same = sum(abs(nx - qx) < 0.03 and abs(ny - qy) < 0.03 for qx, qy in placed)
+        placed.append((nx, ny))
+        ax.annotate(SHORT[p].replace("\n", " "), (x, y), textcoords="offset points",
+                    xytext=(6, -3 + 9 * same), fontsize=7)
     ax.set_xlabel("false alarms (safe candidates rejected)")
     ax.set_ylabel("conflicts caught")
     ax.set_title("Safety against conservatism (up and left is better)", fontsize=9.5)

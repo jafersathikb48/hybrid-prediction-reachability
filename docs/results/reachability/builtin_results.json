@@ -10,1036 +10,1016 @@
  "test_runs": 40,
  "neural": null,
  "results": {
-  "steps": 29827,
-  "candidates": 149135,
-  "true_conflicts": 11379,
-  "conflict_steps": 8629,
+  "steps": 29917,
+  "candidates": 149585,
+  "true_conflicts": 11356,
+  "conflict_steps": 8688,
   "policies": {
    "worst_case": {
     "label": "Worst case along lanes",
-    "conflicts_caught": 0.998330257491871,
-    "conflicts_caught_in_time": 0.9940240794445909,
-    "false_alarms": 0.71085107000784,
-    "steps_with_safe_choice": 0.41153987997451974,
-    "chosen_in_conflict": 0.004727260535756194,
-    "chosen_progress_m": 14.03831012447349,
-    "chosen_accel": -3.737620276930298,
-    "containment": 0.9854748960857386,
-    "near_points_contained": 0.9966153280578395,
+    "conflicts_caught": 0.9998238816484678,
+    "conflicts_caught_in_time": 0.9993835857696372,
+    "false_alarms": 0.7088454665808188,
+    "steps_with_safe_choice": 0.41762208777618076,
+    "chosen_in_conflict": 0.0011364775879934485,
+    "chosen_progress_m": 13.989716256077552,
+    "chosen_accel": -3.7171507838352777,
+    "containment": 0.985517116224069,
+    "near_points_contained": 0.9960850790980146,
     "containment_by_kind": {
      "lane": {
-      "intervals": 5334651,
-      "contained": 0.9852809490255314,
-      "near_points_contained": 0.9964129860915744
+      "intervals": 5797637,
+      "contained": 0.9852458855219808,
+      "near_points_contained": 0.9958187320695037
      },
      "stopped": {
-      "intervals": 160016,
-      "contained": 0.9918445655434457,
-      "near_points_contained": 0.9991841571914397
+      "intervals": 187967,
+      "contained": 0.9929508903158533,
+      "near_points_contained": 0.9999932122550472
      },
      "static": {
-      "intervals": 162160,
-      "contained": 0.9855698075974346,
-      "near_points_contained": 0.999778917580474
+      "intervals": 164000,
+      "contained": 0.9865853658536585,
+      "near_points_contained": 0.999770705310465
      }
     },
     "occupied_share": {
-     "1 s": 0.058264365668268044,
-     "2 s": 0.23155282554828724,
-     "3 s": 0.4241128354529666,
-     "4 s": 0.6039635117706558
+     "1 s": 0.0715747929197698,
+     "2 s": 0.2621944928735412,
+     "3 s": 0.4639959361262957,
+     "4 s": 0.6518087633231794
     },
     "occupied_m2": {
-     "1 s": 3.216103809682249,
-     "2 s": 41.71036433205789,
-     "3 s": 125.93561803360505,
-     "4 s": 256.3882881384129
+     "1 s": 3.3793103448275863,
+     "2 s": 41.710875331564985,
+     "3 s": 126.7441976127321,
+     "4 s": 260.90666445623344
     },
-    "build_ms_mean": 23.72231286753979,
-    "build_ms_p99": 117.43557000027053,
-    "check_ms_mean": 10.101507412751461,
-    "sets_per_step": 9.933181345760552
+    "build_ms_mean": 6.916406849853532,
+    "build_ms_p99": 22.97788632018637,
+    "check_ms_mean": 5.775284809275031,
+    "sets_per_step": 10.773038740515426
    },
    "constant_velocity": {
     "label": "Constant velocity, fixed margin",
-    "conflicts_caught": 0.9396256261534406,
-    "conflicts_caught_in_time": 0.8771421038755602,
-    "false_alarms": 0.47250210517146257,
-    "steps_with_safe_choice": 0.6180306433768062,
-    "chosen_in_conflict": 0.02189291581453046,
-    "chosen_progress_m": 22.04014274993372,
-    "chosen_accel": -2.1193046568545277,
-    "containment": 0.705007948802394,
-    "near_points_contained": 0.775935809645336,
+    "conflicts_caught": 0.9530644593166608,
+    "conflicts_caught_in_time": 0.8960021134202184,
+    "false_alarms": 0.46800599005997295,
+    "steps_with_safe_choice": 0.6190126015309022,
+    "chosen_in_conflict": 0.018451047899187754,
+    "chosen_progress_m": 22.136723059062902,
+    "chosen_accel": -2.1011130795200055,
+    "containment": 0.7092887607071935,
+    "near_points_contained": 0.7781887536588031,
     "containment_by_kind": {
      "constant_velocity": {
-      "intervals": 5334651,
-      "contained": 0.6886221797827075,
-      "near_points_contained": 0.7608716661748431
+      "intervals": 5797637,
+      "contained": 0.692991127247187,
+      "near_points_contained": 0.7646606882333727
      },
      "stopped": {
-      "intervals": 160016,
-      "contained": 0.9669595540445955,
-      "near_points_contained": 0.9688841846724606
+      "intervals": 187967,
+      "contained": 0.9700319736975107,
+      "near_points_contained": 0.9715978125360599
      },
      "static": {
-      "intervals": 162160,
-      "contained": 0.9855698075974346,
-      "near_points_contained": 0.999778917580474
+      "intervals": 164000,
+      "contained": 0.9865853658536585,
+      "near_points_contained": 0.999770705310465
      }
     },
     "occupied_share": {
-     "1 s": 0.04853856864718895,
-     "2 s": 0.10826658391678465,
-     "3 s": 0.14743795170597793,
-     "4 s": 0.18364386158864174
+     "1 s": 0.06009628045633144,
+     "2 s": 0.12855241753535093,
+     "3 s": 0.16572362867021628,
+     "4 s": 0.2037266591978861
     },
     "occupied_m2": {
-     "1 s": 2.6792546997171853,
-     "2 s": 19.50241224421893,
-     "3 s": 43.78006987190152,
-     "4 s": 77.95857594410248
+     "1 s": 2.837367374005305,
+     "2 s": 20.450596816976127,
+     "3 s": 45.26873342175066,
+     "4 s": 81.54791114058355
     },
-    "build_ms_mean": 4.604961960648429,
-    "build_ms_p99": 19.351702001040348,
-    "check_ms_mean": 7.390679421333679,
-    "sets_per_step": 9.933181345760552
+    "build_ms_mean": 2.2950517673237965,
+    "build_ms_p99": 6.750855680293172,
+    "check_ms_mean": 3.7767202307700196,
+    "sets_per_step": 10.773038740515426
    },
    "hybrid_full_worst": {
     "label": "Hybrid, low-risk worst case over 4 s",
-    "conflicts_caught": 0.9964847526144652,
-    "conflicts_caught_in_time": 0.9862026540117761,
-    "false_alarms": 0.5731075234472546,
-    "steps_with_safe_choice": 0.5732390116337547,
-    "chosen_in_conflict": 0.0042914138196935665,
-    "chosen_progress_m": 18.003341209826857,
-    "chosen_accel": -2.7627652797800653,
-    "containment": 0.9693282117342461,
-    "near_points_contained": 0.9881414606662253,
+    "conflicts_caught": 0.9995597041211695,
+    "conflicts_caught_in_time": 0.9984149348362099,
+    "false_alarms": 0.5737652735677752,
+    "steps_with_safe_choice": 0.5779657051174917,
+    "chosen_in_conflict": 0.0012033292108165926,
+    "chosen_progress_m": 17.7840466175052,
+    "chosen_accel": -2.7602533676505,
+    "containment": 0.9693942894534348,
+    "near_points_contained": 0.9900661367002405,
     "containment_by_kind": {
      "lane": {
-      "intervals": 4821501,
-      "contained": 0.9693201349538245,
-      "near_points_contained": 0.9884388987960145
+      "intervals": 5259601,
+      "contained": 0.9690852975349271,
+      "near_points_contained": 0.991085592113806
      },
      "predicted": {
-      "intervals": 466755,
-      "contained": 0.9552934623089201,
-      "near_points_contained": 0.9845931561983576
+      "intervals": 498426,
+      "contained": 0.9577951390978802,
+      "near_points_contained": 0.9863009694481631
      },
      "stopped": {
-      "intervals": 160016,
-      "contained": 0.9918445655434457,
-      "near_points_contained": 0.9991841571914397
+      "intervals": 187967,
+      "contained": 0.9929508903158533,
+      "near_points_contained": 0.9999932122550472
      },
      "envelope": {
-      "intervals": 39490,
-      "contained": 0.9740440617877943,
-      "near_points_contained": 0.9988130769464022
-     },
-     "free": {
-      "intervals": 6905,
-      "contained": 0.9934829833454019,
-      "near_points_contained": 0.9995593095850165
+      "intervals": 34116,
+      "contained": 0.9701020049243757,
+      "near_points_contained": 0.9987166156679838
      },
      "static": {
-      "intervals": 162160,
-      "contained": 0.9855698075974346,
-      "near_points_contained": 0.999778917580474
+      "intervals": 164000,
+      "contained": 0.9865853658536585,
+      "near_points_contained": 0.999770705310465
+     },
+     "free": {
+      "intervals": 5494,
+      "contained": 0.9939934473971606,
+      "near_points_contained": 0.9990167158308751
      }
     },
     "occupied_share": {
-     "1 s": 0.05483758190224172,
-     "2 s": 0.16128930965726218,
-     "3 s": 0.30786598689002187,
-     "4 s": 0.47226721353812534
+     "1 s": 0.06147623010397025,
+     "2 s": 0.18365077694397522,
+     "3 s": 0.3407524114077353,
+     "4 s": 0.5148774381392383
     },
     "occupied_m2": {
-     "1 s": 3.0269505905839296,
-     "2 s": 29.053568457827318,
-     "3 s": 91.41740143071037,
-     "4 s": 200.48194975877558
+     "1 s": 2.9025198938992043,
+     "2 s": 29.215848806366047,
+     "3 s": 93.07924403183024,
+     "4 s": 206.09565649867375
     },
-    "build_ms_mean": 16.217786026078066,
-    "build_ms_p99": 80.02626000103179,
-    "check_ms_mean": 9.094158011202728,
-    "sets_per_step": 9.933181345760552
+    "build_ms_mean": 5.8817720379072655,
+    "build_ms_p99": 19.740688840101942,
+    "check_ms_mean": 5.071871390647354,
+    "sets_per_step": 10.773038740515426
    },
    "hybrid_fixed": {
     "label": "Hybrid, fixed margins",
-    "conflicts_caught": 0.9901573073205027,
-    "conflicts_caught_in_time": 0.9767114860708322,
-    "false_alarms": 0.4600307790586254,
-    "steps_with_safe_choice": 0.6995004526100513,
-    "chosen_in_conflict": 0.005297213933684246,
-    "chosen_progress_m": 19.858310463678347,
-    "chosen_accel": -2.0742615750829785,
-    "containment": 0.9419824930124255,
-    "near_points_contained": 0.9526965090367584,
+    "conflicts_caught": 0.9964776329693554,
+    "conflicts_caught_in_time": 0.991546319126453,
+    "false_alarms": 0.4585434315519898,
+    "steps_with_safe_choice": 0.7044155496874687,
+    "chosen_in_conflict": 0.002038974496105893,
+    "chosen_progress_m": 19.51762699732035,
+    "chosen_accel": -2.0792358859511313,
+    "containment": 0.9430860913971046,
+    "near_points_contained": 0.9562984719792376,
     "containment_by_kind": {
      "lane": {
-      "intervals": 4821501,
-      "contained": 0.9436432762328578,
-      "near_points_contained": 0.968644888387385
+      "intervals": 5259601,
+      "contained": 0.9444075700799357,
+      "near_points_contained": 0.9716823064474054
      },
      "predicted": {
-      "intervals": 466755,
-      "contained": 0.897644374457692,
-      "near_points_contained": 0.9215118238780571
+      "intervals": 498426,
+      "contained": 0.9022964291589926,
+      "near_points_contained": 0.9276313187706912
      },
      "stopped": {
-      "intervals": 160016,
-      "contained": 0.9669595540445955,
-      "near_points_contained": 0.9688841846724606
+      "intervals": 187967,
+      "contained": 0.9700319736975107,
+      "near_points_contained": 0.9715978125360599
      },
      "envelope": {
-      "intervals": 39490,
-      "contained": 0.9740693846543429,
-      "near_points_contained": 0.9988130769464022
-     },
-     "free": {
-      "intervals": 6905,
-      "contained": 0.9934829833454019,
-      "near_points_contained": 0.9995593095850165
+      "intervals": 34116,
+      "contained": 0.9695157697268144,
+      "near_points_contained": 0.9987166156679838
      },
      "static": {
-      "intervals": 162160,
-      "contained": 0.9855698075974346,
-      "near_points_contained": 0.999778917580474
+      "intervals": 164000,
+      "contained": 0.9865853658536585,
+      "near_points_contained": 0.999770705310465
+     },
+     "free": {
+      "intervals": 5494,
+      "contained": 0.9939934473971606,
+      "near_points_contained": 0.9990167158308751
      }
     },
     "occupied_share": {
-     "1 s": 0.057456645308289984,
-     "2 s": 0.13711175205327764,
-     "3 s": 0.22799092386128075,
-     "4 s": 0.3393501734315622
+     "1 s": 0.06650795490057691,
+     "2 s": 0.15686858907891157,
+     "3 s": 0.25362128411368895,
+     "4 s": 0.37221365130182504
     },
     "occupied_m2": {
-     "1 s": 3.171518882049576,
-     "2 s": 24.69838629179837,
-     "3 s": 67.69938446182,
-     "4 s": 144.05739477624354
+     "1 s": 3.1400862068965516,
+     "2 s": 24.95523872679045,
+     "3 s": 69.27868037135279,
+     "4 s": 148.99005305039788
     },
-    "build_ms_mean": 12.723726043510805,
-    "build_ms_p99": 53.25686600033772,
-    "check_ms_mean": 8.242304465749438,
-    "sets_per_step": 9.933181345760552
+    "build_ms_mean": 5.760990138310619,
+    "build_ms_p99": 18.12771859975328,
+    "check_ms_mean": 4.451545528798108,
+    "sets_per_step": 10.773038740515426
    },
    "hybrid_pooled": {
     "label": "Hybrid, one pooled margin",
-    "conflicts_caught": 0.9934089111521224,
-    "conflicts_caught_in_time": 0.9844450303190087,
-    "false_alarms": 0.4685966491477685,
-    "steps_with_safe_choice": 0.6952090387903578,
-    "chosen_in_conflict": 0.004056727126429074,
-    "chosen_progress_m": 19.54606166909466,
-    "chosen_accel": -2.1447178730680254,
-    "containment": 0.9466973269643919,
-    "near_points_contained": 0.9759320801260577,
+    "conflicts_caught": 0.9994716449454033,
+    "conflicts_caught_in_time": 0.9985910531877422,
+    "false_alarms": 0.46785406824906495,
+    "steps_with_safe_choice": 0.699234548918675,
+    "chosen_in_conflict": 0.0009024969081124444,
+    "chosen_progress_m": 19.232683279012353,
+    "chosen_accel": -2.152154293545476,
+    "containment": 0.9474865373445185,
+    "near_points_contained": 0.9791078022009607,
     "containment_by_kind": {
      "lane": {
-      "intervals": 4821501,
-      "contained": 0.9436432762328578,
-      "near_points_contained": 0.968644888387385
+      "intervals": 5259601,
+      "contained": 0.9444075700799357,
+      "near_points_contained": 0.9716823064474054
      },
      "predicted": {
-      "intervals": 466755,
-      "contained": 0.9548135531488683,
-      "near_points_contained": 0.985079630570997
+      "intervals": 498426,
+      "contained": 0.9565913495684415,
+      "near_points_contained": 0.9895795756656853
      },
      "stopped": {
-      "intervals": 160016,
-      "contained": 0.9669595540445955,
-      "near_points_contained": 0.9688841846724606
+      "intervals": 187967,
+      "contained": 0.9700319736975107,
+      "near_points_contained": 0.9715978125360599
      },
      "envelope": {
-      "intervals": 39490,
-      "contained": 0.9737401873892124,
-      "near_points_contained": 0.9988130769464022
-     },
-     "free": {
-      "intervals": 6905,
-      "contained": 0.9934829833454019,
-      "near_points_contained": 0.9995593095850165
+      "intervals": 34116,
+      "contained": 0.9694864579669363,
+      "near_points_contained": 0.9987166156679838
      },
      "static": {
-      "intervals": 162160,
-      "contained": 0.9855698075974346,
-      "near_points_contained": 0.999778917580474
+      "intervals": 164000,
+      "contained": 0.9865853658536585,
+      "near_points_contained": 0.999770705310465
+     },
+     "free": {
+      "intervals": 5494,
+      "contained": 0.9939934473971606,
+      "near_points_contained": 0.9990167158308751
      }
     },
     "occupied_share": {
-     "1 s": 0.0542528888058397,
-     "2 s": 0.14424338809048182,
-     "3 s": 0.24796851364222086,
-     "4 s": 0.36569076550900625
+     "1 s": 0.06134982250265983,
+     "2 s": 0.16496472983858781,
+     "3 s": 0.27605391551439623,
+     "4 s": 0.40016980776518485
     },
     "occupied_m2": {
-     "1 s": 2.9946764265513224,
-     "2 s": 25.98303110963234,
-     "3 s": 73.63150890034936,
-     "4 s": 155.23922808184994
+     "1 s": 2.896551724137931,
+     "2 s": 26.24320291777188,
+     "3 s": 75.40633289124668,
+     "4 s": 160.18037135278516
     },
-    "build_ms_mean": 12.773435873543864,
-    "build_ms_p99": 53.64990399953962,
-    "check_ms_mean": 8.265204653500883,
-    "sets_per_step": 9.933181345760552
+    "build_ms_mean": 5.713215583114133,
+    "build_ms_p99": 18.029072600438667,
+    "check_ms_mean": 4.448440897683626,
+    "sets_per_step": 10.773038740515426
    },
    "hybrid": {
     "label": "Hybrid, per-destination margins (used)",
-    "conflicts_caught": 0.993321029967484,
-    "conflicts_caught_in_time": 0.9843571491343703,
-    "false_alarms": 0.4681320595836116,
-    "steps_with_safe_choice": 0.6962483655748147,
-    "chosen_in_conflict": 0.00409025379689543,
-    "chosen_progress_m": 19.526565731931544,
-    "chosen_accel": -2.1411472826633586,
-    "containment": 0.9467390464654478,
-    "near_points_contained": 0.9757542619747538,
+    "conflicts_caught": 0.9992955265938711,
+    "conflicts_caught_in_time": 0.9983268756604439,
+    "false_alarms": 0.4681289743830889,
+    "steps_with_safe_choice": 0.6996690844670255,
+    "chosen_in_conflict": 0.0009693485309355884,
+    "chosen_progress_m": 19.181099615681845,
+    "chosen_accel": -2.1565330748403917,
+    "containment": 0.9475875194565374,
+    "near_points_contained": 0.9779006203425717,
     "containment_by_kind": {
      "lane": {
-      "intervals": 4821501,
-      "contained": 0.9436432762328578,
-      "near_points_contained": 0.968644888387385
+      "intervals": 5259601,
+      "contained": 0.9444075700799357,
+      "near_points_contained": 0.9716823064474054
      },
      "predicted": {
-      "intervals": 466755,
-      "contained": 0.9552934623089201,
-      "near_points_contained": 0.9845931561983576
+      "intervals": 498426,
+      "contained": 0.9577951390978802,
+      "near_points_contained": 0.9863009694481631
      },
      "stopped": {
-      "intervals": 160016,
-      "contained": 0.9669595540445955,
-      "near_points_contained": 0.9688841846724606
+      "intervals": 187967,
+      "contained": 0.9700319736975107,
+      "near_points_contained": 0.9715978125360599
      },
      "envelope": {
-      "intervals": 39490,
-      "contained": 0.9740440617877943,
-      "near_points_contained": 0.9988130769464022
-     },
-     "free": {
-      "intervals": 6905,
-      "contained": 0.9934829833454019,
-      "near_points_contained": 0.9995593095850165
+      "intervals": 34116,
+      "contained": 0.9701020049243757,
+      "near_points_contained": 0.9987166156679838
      },
      "static": {
-      "intervals": 162160,
-      "contained": 0.9855698075974346,
-      "near_points_contained": 0.999778917580474
+      "intervals": 164000,
+      "contained": 0.9865853658536585,
+      "near_points_contained": 0.999770705310465
+     },
+     "free": {
+      "intervals": 5494,
+      "contained": 0.9939934473971606,
+      "near_points_contained": 0.9990167158308751
      }
     },
     "occupied_share": {
-     "1 s": 0.05483758190224172,
-     "2 s": 0.14570905843379225,
-     "3 s": 0.24801501484677013,
-     "4 s": 0.3647157395755894
+     "1 s": 0.06142004894783228,
+     "2 s": 0.16568482679636054,
+     "3 s": 0.2753790308729378,
+     "4 s": 0.398899562848546
     },
     "occupied_m2": {
-     "1 s": 3.0269505905839296,
-     "2 s": 26.247047080352687,
-     "3 s": 73.64531691898186,
-     "4 s": 154.82532024621528
+     "1 s": 2.899867374005305,
+     "2 s": 26.357758620689655,
+     "3 s": 75.22198275862068,
+     "4 s": 159.67191644562334
     },
-    "build_ms_mean": 12.729604402054344,
-    "build_ms_p99": 52.88870599946672,
-    "check_ms_mean": 8.262584078187556,
-    "sets_per_step": 9.933181345760552
+    "build_ms_mean": 5.688418798571614,
+    "build_ms_p99": 18.161991760025558,
+    "check_ms_mean": 4.425746989103191,
+    "sets_per_step": 10.773038740515426
    }
   },
   "reach_area_m2": {
-   "1 s": 55.198469472633505,
-   "2 s": 180.1332556978872,
-   "3 s": 296.93894526701047,
-   "4 s": 424.5095657960406
+   "1 s": 47.21369363395225,
+   "2 s": 159.0837201591512,
+   "3 s": 273.1579907161804,
+   "4 s": 400.28100132625997
   }
  },
  "per_map": {
   "sample_grid": {
-   "steps": 9602,
-   "candidates": 48010,
-   "true_conflicts": 4339,
-   "conflict_steps": 3244,
-   "policies": {
-    "worst_case": {
-     "label": "Worst case along lanes",
-     "conflicts_caught": 0.9986171929015902,
-     "conflicts_caught_in_time": 0.9951601751555658,
-     "false_alarms": 0.8251700212955966,
-     "steps_with_safe_choice": 0.2871276817329723,
-     "chosen_in_conflict": 0.0019787544261612162,
-     "chosen_progress_m": 10.448408820093992,
-     "chosen_accel": -4.532701520516559,
-     "containment": 0.984830958868603,
-     "near_points_contained": 0.9975933710387093,
-     "containment_by_kind": {
-      "lane": {
-       "intervals": 1804910,
-       "contained": 0.9846202857760221,
-       "near_points_contained": 0.9974239719377369
-      },
-      "stopped": {
-       "intervals": 40387,
-       "contained": 0.9923490232005349,
-       "near_points_contained": 0.999956571147318
-      },
-      "static": {
-       "intervals": 14280,
-       "contained": 0.9901960784313726,
-       "near_points_contained": 1.0
-      }
-     },
-     "occupied_share": {
-      "1 s": 0.05596689666761188,
-      "2 s": 0.26554308320735903,
-      "3 s": 0.5052978810452272,
-      "4 s": 0.7126117854256773
-     },
-     "occupied_m2": {
-      "1 s": 2.7640041493775933,
-      "2 s": 42.821576763485474,
-      "3 s": 132.60321576763485,
-      "4 s": 275.3438796680498
-     },
-     "build_ms_mean": 20.3749861591371,
-     "build_ms_p99": 53.02980499960539,
-     "check_ms_mean": 8.290707571352188,
-     "sets_per_step": 10.019787544261613
-    },
-    "constant_velocity": {
-     "label": "Constant velocity, fixed margin",
-     "conflicts_caught": 0.9161097026964738,
-     "conflicts_caught_in_time": 0.8421295229315511,
-     "false_alarms": 0.47944860433697417,
-     "steps_with_safe_choice": 0.6343470110393667,
-     "chosen_in_conflict": 0.03613830451989169,
-     "chosen_progress_m": 20.780776671983478,
-     "chosen_accel": -2.2241720474901063,
-     "containment": 0.60923371282824,
-     "near_points_contained": 0.710431846048813,
-     "containment_by_kind": {
-      "constant_velocity": {
-       "intervals": 1804910,
-       "contained": 0.59861987578328,
-       "near_points_contained": 0.6926701627047511
-      },
-      "stopped": {
-       "intervals": 40387,
-       "contained": 0.9488696857899819,
-       "near_points_contained": 0.9560138103751529
-      },
-      "static": {
-       "intervals": 14280,
-       "contained": 0.9901960784313726,
-       "near_points_contained": 1.0
-      }
-     },
-     "occupied_share": {
-      "1 s": 0.04545406807607885,
-      "2 s": 0.11728796114631244,
-      "3 s": 0.16139316186948693,
-      "4 s": 0.1939676812259549
-     },
-     "occupied_m2": {
-      "1 s": 2.2448132780082988,
-      "2 s": 18.91390041493776,
-      "3 s": 42.35373443983403,
-      "4 s": 74.94657676348548
-     },
-     "build_ms_mean": 3.885394532402818,
-     "build_ms_p99": 9.508278999655886,
-     "check_ms_mean": 6.221787596332296,
-     "sets_per_step": 10.019787544261613
-    },
-    "hybrid_full_worst": {
-     "label": "Hybrid, low-risk worst case over 4 s",
-     "conflicts_caught": 0.9965429822539755,
-     "conflicts_caught_in_time": 0.9896289467619267,
-     "false_alarms": 0.6790547502919557,
-     "steps_with_safe_choice": 0.5019787544261612,
-     "chosen_in_conflict": 0.0027077692147469278,
-     "chosen_progress_m": 13.859362254928888,
-     "chosen_accel": -3.4601645490522808,
-     "containment": 0.9637621889279121,
-     "near_points_contained": 0.9903926641199935,
-     "containment_by_kind": {
-      "lane": {
-       "intervals": 1636351,
-       "contained": 0.9648150060714358,
-       "near_points_contained": 0.9933570073731799
-      },
-      "predicted": {
-       "intervals": 153650,
-       "contained": 0.9424145785876993,
-       "near_points_contained": 0.9844419184347492
-      },
-      "stopped": {
-       "intervals": 40387,
-       "contained": 0.9923490232005349,
-       "near_points_contained": 0.999956571147318
-      },
-      "envelope": {
-       "intervals": 14189,
-       "contained": 0.9639861864824865,
-       "near_points_contained": 0.9985423657718121
-      },
-      "free": {
-       "intervals": 720,
-       "contained": 0.9944444444444445,
-       "near_points_contained": 1.0
-      },
-      "static": {
-       "intervals": 14280,
-       "contained": 0.9901960784313726,
-       "near_points_contained": 1.0
-      }
-     },
-     "occupied_share": {
-      "1 s": 0.05412898957119002,
-      "2 s": 0.17617316908430092,
-      "3 s": 0.3447545937698263,
-      "4 s": 0.526411026721113
-     },
-     "occupied_m2": {
-      "1 s": 2.6732365145228214,
-      "2 s": 28.4097510373444,
-      "3 s": 90.47251037344398,
-      "4 s": 203.39834024896265
-     },
-     "build_ms_mean": 12.099459206403132,
-     "build_ms_p99": 29.710907001026495,
-     "check_ms_mean": 7.200649979182447,
-     "sets_per_step": 10.019787544261613
-    },
-    "hybrid_fixed": {
-     "label": "Hybrid, fixed margins",
-     "conflicts_caught": 0.9893984789121918,
-     "conflicts_caught_in_time": 0.9778750864254436,
-     "false_alarms": 0.5282681871264684,
-     "steps_with_safe_choice": 0.6703811705894606,
-     "chosen_in_conflict": 0.004894813580504062,
-     "chosen_progress_m": 16.344481538018243,
-     "chosen_accel": -2.567954592793168,
-     "containment": 0.9229104253279106,
-     "near_points_contained": 0.9375253734955715,
-     "containment_by_kind": {
-      "lane": {
-       "intervals": 1636351,
-       "contained": 0.9278492206134259,
-       "near_points_contained": 0.9692922032544674
-      },
-      "predicted": {
-       "intervals": 153650,
-       "contained": 0.8531077123332249,
-       "near_points_contained": 0.8900305657118052
-      },
-      "stopped": {
-       "intervals": 40387,
-       "contained": 0.9488696857899819,
-       "near_points_contained": 0.9560138103751529
-      },
-      "envelope": {
-       "intervals": 14189,
-       "contained": 0.9639861864824865,
-       "near_points_contained": 0.9985423657718121
-      },
-      "free": {
-       "intervals": 720,
-       "contained": 0.9944444444444445,
-       "near_points_contained": 1.0
-      },
-      "static": {
-       "intervals": 14280,
-       "contained": 0.9901960784313726,
-       "near_points_contained": 1.0
-      }
-     },
-     "occupied_share": {
-      "1 s": 0.05581986409989813,
-      "2 s": 0.1473288089800907,
-      "3 s": 0.24034058230244862,
-      "4 s": 0.34573946847724824
-     },
-     "occupied_m2": {
-      "1 s": 2.7567427385892116,
-      "2 s": 23.758298755186722,
-      "3 s": 63.071576763485474,
-      "4 s": 133.58921161825725
-     },
-     "build_ms_mean": 10.74595506143593,
-     "build_ms_p99": 25.98812000109318,
-     "check_ms_mean": 6.8450794626086635,
-     "sets_per_step": 10.019787544261613
-    },
-    "hybrid_pooled": {
-     "label": "Hybrid, one pooled margin",
-     "conflicts_caught": 0.9933164323576861,
-     "conflicts_caught_in_time": 0.987785203964047,
-     "false_alarms": 0.5387327975086442,
-     "steps_with_safe_choice": 0.6631951676734014,
-     "chosen_in_conflict": 0.003124349093938763,
-     "chosen_progress_m": 15.941213205275467,
-     "chosen_accel": -2.659029368881483,
-     "containment": 0.9305965819108324,
-     "near_points_contained": 0.978544012311711,
-     "containment_by_kind": {
-      "lane": {
-       "intervals": 1636351,
-       "contained": 0.9278492206134259,
-       "near_points_contained": 0.9692922032544674
-      },
-      "predicted": {
-       "intervals": 153650,
-       "contained": 0.9461503416856492,
-       "near_points_contained": 0.9905237342975928
-      },
-      "stopped": {
-       "intervals": 40387,
-       "contained": 0.9488696857899819,
-       "near_points_contained": 0.9560138103751529
-      },
-      "envelope": {
-       "intervals": 14189,
-       "contained": 0.9637747550919726,
-       "near_points_contained": 0.9985423657718121
-      },
-      "free": {
-       "intervals": 720,
-       "contained": 0.9944444444444445,
-       "near_points_contained": 1.0
-      },
-      "static": {
-       "intervals": 14280,
-       "contained": 0.9901960784313726,
-       "near_points_contained": 1.0
-      }
-     },
-     "occupied_share": {
-      "1 s": 0.05439154772782171,
-      "2 s": 0.15757293107330095,
-      "3 s": 0.2702700031820886,
-      "4 s": 0.3861943153536997
-     },
-     "occupied_m2": {
-      "1 s": 2.6862033195020745,
-      "2 s": 25.41026970954357,
-      "3 s": 70.92582987551867,
-      "4 s": 149.2204356846473
-     },
-     "build_ms_mean": 10.82179747968963,
-     "build_ms_p99": 25.862339999821415,
-     "check_ms_mean": 6.865315850866147,
-     "sets_per_step": 10.019787544261613
-    },
-    "hybrid": {
-     "label": "Hybrid, per-destination margins (used)",
-     "conflicts_caught": 0.9935469002074211,
-     "conflicts_caught_in_time": 0.988015671813782,
-     "false_alarms": 0.536763527283552,
-     "steps_with_safe_choice": 0.6655905019787545,
-     "chosen_in_conflict": 0.003020204124140804,
-     "chosen_progress_m": 15.959460793926633,
-     "chosen_accel": -2.644813580504062,
-     "containment": 0.930289522832343,
-     "near_points_contained": 0.9760615768214688,
-     "containment_by_kind": {
-      "lane": {
-       "intervals": 1636351,
-       "contained": 0.9278492206134259,
-       "near_points_contained": 0.9692922032544674
-      },
-      "predicted": {
-       "intervals": 153650,
-       "contained": 0.9424145785876993,
-       "near_points_contained": 0.9844419184347492
-      },
-      "stopped": {
-       "intervals": 40387,
-       "contained": 0.9488696857899819,
-       "near_points_contained": 0.9560138103751529
-      },
-      "envelope": {
-       "intervals": 14189,
-       "contained": 0.9639861864824865,
-       "near_points_contained": 0.9985423657718121
-      },
-      "free": {
-       "intervals": 720,
-       "contained": 0.9944444444444445,
-       "near_points_contained": 1.0
-      },
-      "static": {
-       "intervals": 14280,
-       "contained": 0.9901960784313726,
-       "near_points_contained": 1.0
-      }
-     },
-     "occupied_share": {
-      "1 s": 0.05412898957119002,
-      "2 s": 0.1573670837219774,
-      "3 s": 0.26748122864195967,
-      "4 s": 0.38223031220719667
-     },
-     "occupied_m2": {
-      "1 s": 2.6732365145228214,
-      "2 s": 25.377074688796682,
-      "3 s": 70.19398340248962,
-      "4 s": 147.68879668049792
-     },
-     "build_ms_mean": 10.783195240583987,
-     "build_ms_p99": 26.05479300027582,
-     "check_ms_mean": 6.898693188923312,
-     "sets_per_step": 10.019787544261613
-    }
-   },
-   "reach_area_m2": {
-    "1 s": 49.386410788381745,
-    "2 s": 161.2603734439834,
-    "3 s": 262.4258298755187,
-    "4 s": 386.3869294605809
-   }
-  },
-  "sample_area": {
-   "steps": 11063,
-   "candidates": 55315,
-   "true_conflicts": 5303,
-   "conflict_steps": 4090,
+   "steps": 9663,
+   "candidates": 48315,
+   "true_conflicts": 4140,
+   "conflict_steps": 3092,
    "policies": {
     "worst_case": {
      "label": "Worst case along lanes",
      "conflicts_caught": 1.0,
-     "conflicts_caught_in_time": 0.9973599849141995,
-     "false_alarms": 0.8360593457570183,
-     "steps_with_safe_choice": 0.2348368435324957,
-     "chosen_in_conflict": 0.010033444816053512,
-     "chosen_progress_m": 10.841237112981908,
-     "chosen_accel": -4.684669619452228,
-     "containment": 0.986598577380482,
-     "near_points_contained": 0.9975457156651817,
+     "conflicts_caught_in_time": 1.0,
+     "false_alarms": 0.8177475947934352,
+     "steps_with_safe_choice": 0.29918244851495396,
+     "chosen_in_conflict": 0.0,
+     "chosen_progress_m": 10.830593119496378,
+     "chosen_accel": -4.474593811445721,
+     "containment": 0.9840572079610292,
+     "near_points_contained": 0.9978471205931516,
      "containment_by_kind": {
       "lane": {
-       "intervals": 2739388,
-       "contained": 0.9864506232779,
-       "near_points_contained": 0.9974476590057467
+       "intervals": 1904290,
+       "contained": 0.9838701038182209,
+       "near_points_contained": 0.9977278550043555
       },
       "stopped": {
-       "intervals": 107979,
-       "contained": 0.9915168690208281,
-       "near_points_contained": 0.9987947186763819
+       "intervals": 38939,
+       "contained": 0.9927322221936875,
+       "near_points_contained": 1.0
       },
       "static": {
-       "intervals": 24940,
-       "contained": 0.9815557337610264,
+       "intervals": 14960,
+       "contained": 0.9852941176470589,
        "near_points_contained": 1.0
       }
      },
      "occupied_share": {
-      "1 s": 0.07625290015354749,
-      "2 s": 0.27944976826550755,
-      "3 s": 0.46913398169529236,
-      "4 s": 0.6323441549391181
+      "1 s": 0.05634403235700843,
+      "2 s": 0.26293200526574567,
+      "3 s": 0.4982194425201018,
+      "4 s": 0.7037048229973379
      },
      "occupied_m2": {
-      "1 s": 5.084799278304015,
-      "2 s": 59.50654036986919,
-      "3 s": 150.6535859269283,
-      "4 s": 292.64185836716285
+      "1 s": 2.7918598660484286,
+      "2 s": 42.703760947964966,
+      "3 s": 131.90468830499742,
+      "4 s": 275.9211746522411
      },
-     "build_ms_mean": 38.31096170116081,
-     "build_ms_p99": 136.72159800014882,
-     "check_ms_mean": 12.307963536119873,
-     "sets_per_step": 13.507999638434422
+     "build_ms_mean": 7.017045810722761,
+     "build_ms_p99": 15.958770320066824,
+     "check_ms_mean": 5.714803443857057,
+     "sets_per_step": 10.469315947428335
     },
     "constant_velocity": {
      "label": "Constant velocity, fixed margin",
-     "conflicts_caught": 0.9768055817461814,
-     "conflicts_caught_in_time": 0.9509711484065623,
-     "false_alarms": 0.6079141006158522,
-     "steps_with_safe_choice": 0.46669077103859713,
-     "chosen_in_conflict": 0.010304619000271175,
-     "chosen_progress_m": 18.840173622851943,
-     "chosen_accel": -3.0628220193437583,
-     "containment": 0.7389234507314155,
-     "near_points_contained": 0.8218652604421756,
+     "conflicts_caught": 0.9314009661835749,
+     "conflicts_caught_in_time": 0.866183574879227,
+     "false_alarms": 0.46562535370684777,
+     "steps_with_safe_choice": 0.6478319362516817,
+     "chosen_in_conflict": 0.029183483390251473,
+     "chosen_progress_m": 21.422895676664428,
+     "chosen_accel": -2.116630446031253,
+     "containment": 0.603401918813761,
+     "near_points_contained": 0.6900621218531594,
      "containment_by_kind": {
       "constant_velocity": {
-       "intervals": 2739388,
-       "contained": 0.7274157585562907,
-       "near_points_contained": 0.8103091100990494
+       "intervals": 1904290,
+       "contained": 0.5935671562629642,
+       "near_points_contained": 0.6762349542374577
       },
       "stopped": {
-       "intervals": 107979,
-       "contained": 0.9748284388631123,
-       "near_points_contained": 0.9737029529392429
+       "intervals": 38939,
+       "contained": 0.9376460617889519,
+       "near_points_contained": 0.9349347923137568
       },
       "static": {
-       "intervals": 24940,
-       "contained": 0.9815557337610264,
+       "intervals": 14960,
+       "contained": 0.9852941176470589,
        "near_points_contained": 1.0
       }
      },
      "occupied_share": {
-      "1 s": 0.06411114944161475,
-      "2 s": 0.13876320717148352,
-      "3 s": 0.19224859118924414,
-      "4 s": 0.24147395280520623
+      "1 s": 0.047048670680100234,
+      "2 s": 0.11779092451902488,
+      "3 s": 0.15907481065765816,
+      "4 s": 0.19211706799183245
      },
      "occupied_m2": {
-      "1 s": 4.275146594497068,
-      "2 s": 29.548488949030222,
-      "3 s": 61.73703202525936,
-      "4 s": 111.75146594497068
+      "1 s": 2.3312725399278724,
+      "2 s": 19.13086038124678,
+      "3 s": 42.11540443070582,
+      "4 s": 75.32869654817105
      },
-     "build_ms_mean": 6.189501175091769,
-     "build_ms_p99": 24.85024200013866,
-     "check_ms_mean": 8.061802919646128,
-     "sets_per_step": 13.507999638434422
+     "build_ms_mean": 2.2685731427130404,
+     "build_ms_p99": 4.624670920075,
+     "check_ms_mean": 3.9248905092631508,
+     "sets_per_step": 10.469315947428335
     },
     "hybrid_full_worst": {
      "label": "Hybrid, low-risk worst case over 4 s",
-     "conflicts_caught": 0.9986799924570997,
-     "conflicts_caught_in_time": 0.9862342070526118,
-     "false_alarms": 0.7006518435575462,
-     "steps_with_safe_choice": 0.4166139383530688,
-     "chosen_in_conflict": 0.007864051342312212,
-     "chosen_progress_m": 14.85000214988513,
-     "chosen_accel": -3.6832685528337703,
-     "containment": 0.9722101432750747,
-     "near_points_contained": 0.9894089696375246,
+     "conflicts_caught": 1.0,
+     "conflicts_caught_in_time": 0.9992753623188406,
+     "false_alarms": 0.6607583474816072,
+     "steps_with_safe_choice": 0.5326503156369657,
+     "chosen_in_conflict": 0.0,
+     "chosen_progress_m": 14.504344213820767,
+     "chosen_accel": -3.3030114871158025,
+     "containment": 0.961814206902398,
+     "near_points_contained": 0.9918841625109528,
      "containment_by_kind": {
       "lane": {
-       "intervals": 2479818,
-       "contained": 0.9726653326978029,
-       "near_points_contained": 0.9891424200200067
+       "intervals": 1733735,
+       "contained": 0.9624988824705044,
+       "near_points_contained": 0.9937733001318853
       },
       "predicted": {
-       "intervals": 241011,
-       "contained": 0.9571762284708997,
-       "near_points_contained": 0.9872839378297608
+       "intervals": 158856,
+       "contained": 0.9442136274361687,
+       "near_points_contained": 0.9882855188318003
       },
       "stopped": {
-       "intervals": 107979,
-       "contained": 0.9915168690208281,
-       "near_points_contained": 0.9987947186763819
-      },
-      "envelope": {
-       "intervals": 16673,
-       "contained": 0.9803874527679481,
-       "near_points_contained": 0.9989577174011084
-      },
-      "static": {
-       "intervals": 24940,
-       "contained": 0.9815557337610264,
+       "intervals": 38939,
+       "contained": 0.9927322221936875,
        "near_points_contained": 1.0
       },
-      "free": {
-       "intervals": 1886,
-       "contained": 0.9936373276776246,
+      "envelope": {
+       "intervals": 11699,
+       "contained": 0.9664073852466023,
+       "near_points_contained": 0.9982396906472744
+      },
+      "static": {
+       "intervals": 14960,
+       "contained": 0.9852941176470589,
        "near_points_contained": 1.0
       }
      },
      "occupied_share": {
-      "1 s": 0.06913019068298193,
-      "2 s": 0.19237775687789668,
-      "3 s": 0.3472444616741672,
-      "4 s": 0.5150316324611136
+      "1 s": 0.0505006394460214,
+      "2 s": 0.17266253231613507,
+      "3 s": 0.33944236442465614,
+      "4 s": 0.5217748356901277
      },
      "occupied_m2": {
-      "1 s": 4.609833107803338,
-      "2 s": 40.96526838069463,
-      "3 s": 111.51105096977898,
-      "4 s": 238.3509246729815
+      "1 s": 2.502318392581144,
+      "2 s": 28.042761463163316,
+      "3 s": 89.86810922205049,
+      "4 s": 204.58681092220505
      },
-     "build_ms_mean": 25.78345701889785,
-     "build_ms_p99": 94.08265000038195,
-     "check_ms_mean": 10.659381623429713,
-     "sets_per_step": 13.507999638434422
+     "build_ms_mean": 5.555892456488261,
+     "build_ms_p99": 12.69586870022976,
+     "check_ms_mean": 4.872945151305277,
+     "sets_per_step": 10.469315947428335
     },
     "hybrid_fixed": {
      "label": "Hybrid, fixed margins",
-     "conflicts_caught": 0.9949085423345276,
-     "conflicts_caught_in_time": 0.9839713369790685,
-     "false_alarms": 0.5951571622810525,
-     "steps_with_safe_choice": 0.5445177619090663,
-     "chosen_in_conflict": 0.006779354605441562,
-     "chosen_progress_m": 16.51621749716991,
-     "chosen_accel": -3.014462623158275,
-     "containment": 0.9511156015008145,
-     "near_points_contained": 0.9658206668131846,
+     "conflicts_caught": 0.9968599033816425,
+     "conflicts_caught_in_time": 0.9915458937198067,
+     "false_alarms": 0.5088172043010752,
+     "steps_with_safe_choice": 0.6950222498188968,
+     "chosen_in_conflict": 0.0013453378867846425,
+     "chosen_progress_m": 16.803183954012656,
+     "chosen_accel": -2.446082996998862,
+     "containment": 0.9210969931911578,
+     "near_points_contained": 0.935298020747358,
      "containment_by_kind": {
       "lane": {
-       "intervals": 2479818,
-       "contained": 0.9528606534834412,
-       "near_points_contained": 0.9736573595285447
+       "intervals": 1733735,
+       "contained": 0.9260763611509256,
+       "near_points_contained": 0.9694959315529612
       },
       "predicted": {
-       "intervals": 241011,
-       "contained": 0.9170286833381049,
-       "near_points_contained": 0.9488644126279883
+       "intervals": 158856,
+       "contained": 0.8533136929042655,
+       "near_points_contained": 0.8914450190598298
       },
       "stopped": {
-       "intervals": 107979,
-       "contained": 0.9748284388631123,
-       "near_points_contained": 0.9737029529392429
+       "intervals": 38939,
+       "contained": 0.9376460617889519,
+       "near_points_contained": 0.9349347923137568
       },
       "envelope": {
-       "intervals": 16673,
-       "contained": 0.9803874527679481,
-       "near_points_contained": 0.9989577174011084
+       "intervals": 11699,
+       "contained": 0.9664073852466023,
+       "near_points_contained": 0.9982396906472744
       },
       "static": {
-       "intervals": 24940,
-       "contained": 0.9815557337610264,
-       "near_points_contained": 1.0
-      },
-      "free": {
-       "intervals": 1886,
-       "contained": 0.9936373276776246,
+       "intervals": 14960,
+       "contained": 0.9852941176470589,
        "near_points_contained": 1.0
       }
      },
      "occupied_share": {
-      "1 s": 0.0729113821303192,
-      "2 s": 0.1655778958338629,
-      "3 s": 0.26404877884339867,
-      "4 s": 0.38271817918661055
+      "1 s": 0.05162356904457407,
+      "2 s": 0.14414820219194593,
+      "3 s": 0.23707685002841108,
+      "4 s": 0.3437538597381028
      },
      "occupied_m2": {
-      "1 s": 4.861975642760487,
-      "2 s": 35.258457374830854,
-      "3 s": 84.79431664411366,
-      "4 s": 177.11772665764548
+      "1 s": 2.5579598145285933,
+      "2 s": 23.411643482740857,
+      "3 s": 62.76661514683153,
+      "4 s": 134.7851622874807
      },
-     "build_ms_mean": 18.353740612845655,
-     "build_ms_p99": 63.63795800043584,
-     "check_ms_mean": 9.180040522458548,
-     "sets_per_step": 13.507999638434422
+     "build_ms_mean": 5.7018188995070975,
+     "build_ms_p99": 12.826901159969559,
+     "check_ms_mean": 4.509779764774658,
+     "sets_per_step": 10.469315947428335
     },
     "hybrid_pooled": {
      "label": "Hybrid, one pooled margin",
-     "conflicts_caught": 0.9950971148406562,
-     "conflicts_caught_in_time": 0.9839713369790685,
-     "false_alarms": 0.597656562425018,
-     "steps_with_safe_choice": 0.5433426737774564,
-     "chosen_in_conflict": 0.006688963210702341,
-     "chosen_progress_m": 16.416811368623115,
-     "chosen_accel": -3.0365633191720147,
-     "containment": 0.9541062288954488,
-     "near_points_contained": 0.977196459482896,
+     "conflicts_caught": 1.0,
+     "conflicts_caught_in_time": 0.9992753623188406,
+     "false_alarms": 0.5183701188455009,
+     "steps_with_safe_choice": 0.6887095105039843,
+     "chosen_in_conflict": 0.0,
+     "chosen_progress_m": 16.48709189456932,
+     "chosen_accel": -2.5270102452654455,
+     "containment": 0.928545712390377,
+     "near_points_contained": 0.9794838360648915,
      "containment_by_kind": {
       "lane": {
-       "intervals": 2479818,
-       "contained": 0.9528606534834412,
-       "near_points_contained": 0.9736573595285447
+       "intervals": 1733735,
+       "contained": 0.9260763611509256,
+       "near_points_contained": 0.9694959315529612
       },
       "predicted": {
-       "intervals": 241011,
-       "contained": 0.9526992543908784,
-       "near_points_contained": 0.9821176999883712
+       "intervals": 158856,
+       "contained": 0.9451326987963942,
+       "near_points_contained": 0.9942304217256245
       },
       "stopped": {
-       "intervals": 107979,
-       "contained": 0.9748284388631123,
-       "near_points_contained": 0.9737029529392429
+       "intervals": 38939,
+       "contained": 0.9376460617889519,
+       "near_points_contained": 0.9349347923137568
       },
       "envelope": {
-       "intervals": 16673,
-       "contained": 0.9799676123073232,
-       "near_points_contained": 0.9989577174011084
+       "intervals": 11699,
+       "contained": 0.9664073852466023,
+       "near_points_contained": 0.9982396906472744
       },
       "static": {
-       "intervals": 24940,
-       "contained": 0.9815557337610264,
-       "near_points_contained": 1.0
-      },
-      "free": {
-       "intervals": 1886,
-       "contained": 0.9936373276776246,
+       "intervals": 14960,
+       "contained": 0.9852941176470589,
        "near_points_contained": 1.0
       }
      },
      "occupied_share": {
-      "1 s": 0.06705357927988258,
-      "2 s": 0.17208722028757106,
-      "3 s": 0.2827734609831055,
-      "4 s": 0.40614793523995546
+      "1 s": 0.049814404691350324,
+      "2 s": 0.1557709083411315,
+      "3 s": 0.2678542239104545,
+      "4 s": 0.38372694997253837
      },
      "occupied_m2": {
-      "1 s": 4.471357690572846,
-      "2 s": 36.64456472710871,
-      "3 s": 90.80739738385205,
-      "4 s": 187.96075778078483
+      "1 s": 2.4683153013910357,
+      "2 s": 25.299330242143224,
+      "3 s": 70.91499227202473,
+      "4 s": 150.4585265327151
      },
-     "build_ms_mean": 18.43425540993659,
-     "build_ms_p99": 64.65754600012588,
-     "check_ms_mean": 9.21280458283638,
-     "sets_per_step": 13.507999638434422
+     "build_ms_mean": 5.643757306326614,
+     "build_ms_p99": 12.670477799692877,
+     "check_ms_mean": 4.511633127809958,
+     "sets_per_step": 10.469315947428335
     },
     "hybrid": {
      "label": "Hybrid, per-destination margins (used)",
-     "conflicts_caught": 0.9950971148406562,
-     "conflicts_caught_in_time": 0.984159909485197,
-     "false_alarms": 0.5982564184595697,
-     "steps_with_safe_choice": 0.5424387598300642,
-     "chosen_in_conflict": 0.006688963210702341,
-     "chosen_progress_m": 16.395263136041567,
-     "chosen_accel": -3.0407665190273887,
-     "containment": 0.9544843221842233,
-     "near_points_contained": 0.9789638050667819,
+     "conflicts_caught": 1.0,
+     "conflicts_caught_in_time": 0.9992753623188406,
+     "false_alarms": 0.5170797962648557,
+     "steps_with_safe_choice": 0.6907792610990375,
+     "chosen_in_conflict": 0.0,
+     "chosen_progress_m": 16.484762952094734,
+     "chosen_accel": -2.5176963675877055,
+     "containment": 0.9284711537037538,
+     "near_points_contained": 0.9769282165456366,
      "containment_by_kind": {
       "lane": {
-       "intervals": 2479818,
-       "contained": 0.9528606534834412,
-       "near_points_contained": 0.9736573595285447
+       "intervals": 1733735,
+       "contained": 0.9260763611509256,
+       "near_points_contained": 0.9694959315529612
       },
       "predicted": {
-       "intervals": 241011,
-       "contained": 0.9571762284708997,
-       "near_points_contained": 0.9872839378297608
+       "intervals": 158856,
+       "contained": 0.9442136274361687,
+       "near_points_contained": 0.9882855188318003
       },
       "stopped": {
-       "intervals": 107979,
-       "contained": 0.9748284388631123,
-       "near_points_contained": 0.9737029529392429
+       "intervals": 38939,
+       "contained": 0.9376460617889519,
+       "near_points_contained": 0.9349347923137568
       },
       "envelope": {
-       "intervals": 16673,
-       "contained": 0.9803874527679481,
-       "near_points_contained": 0.9989577174011084
+       "intervals": 11699,
+       "contained": 0.9664073852466023,
+       "near_points_contained": 0.9982396906472744
       },
       "static": {
-       "intervals": 24940,
-       "contained": 0.9815557337610264,
-       "near_points_contained": 1.0
-      },
-      "free": {
-       "intervals": 1886,
-       "contained": 0.9936373276776246,
+       "intervals": 14960,
+       "contained": 0.9852941176470589,
        "near_points_contained": 1.0
       }
      },
      "occupied_share": {
-      "1 s": 0.06913019068298193,
-      "2 s": 0.17511417266126095,
-      "3 s": 0.28461629220111584,
-      "4 s": 0.4069452038639263
+      "1 s": 0.05046944695717271,
+      "2 s": 0.1552792272676807,
+      "3 s": 0.26487300635941186,
+      "4 s": 0.37930024097905296
      },
      "occupied_m2": {
-      "1 s": 4.609833107803338,
-      "2 s": 37.28912945421741,
-      "3 s": 91.39918809201623,
-      "4 s": 188.3297248534055
+      "1 s": 2.500772797527048,
+      "2 s": 25.219474497681606,
+      "3 s": 70.12570839773312,
+      "4 s": 148.72282328696548
      },
-     "build_ms_mean": 18.356865678382007,
-     "build_ms_p99": 63.193959999953215,
-     "check_ms_mean": 9.16989866220985,
-     "sets_per_step": 13.507999638434422
+     "build_ms_mean": 5.614444076061973,
+     "build_ms_p99": 12.636390740299221,
+     "check_ms_mean": 4.491178603848213,
+     "sets_per_step": 10.469315947428335
     }
    },
    "reach_area_m2": {
-    "1 s": 66.68335588633288,
-    "2 s": 212.94181326116373,
-    "3 s": 321.1312584573748,
-    "4 s": 462.7889039242219
+    "1 s": 49.55023183925812,
+    "2 s": 162.41370427614632,
+    "3 s": 264.7521895929933,
+    "4 s": 392.0978876867594
+   }
+  },
+  "sample_area": {
+   "steps": 11092,
+   "candidates": 55460,
+   "true_conflicts": 5479,
+   "conflict_steps": 4301,
+   "policies": {
+    "worst_case": {
+     "label": "Worst case along lanes",
+     "conflicts_caught": 0.9998174849425078,
+     "conflicts_caught_in_time": 0.9989049096550465,
+     "false_alarms": 0.8310558012044577,
+     "steps_with_safe_choice": 0.2450414713306888,
+     "chosen_in_conflict": 0.0030652722683014787,
+     "chosen_progress_m": 10.572488799762432,
+     "chosen_accel": -4.637802019473495,
+     "containment": 0.9869879595765189,
+     "near_points_contained": 0.9965961976705646,
+     "containment_by_kind": {
+      "lane": {
+       "intervals": 3064501,
+       "contained": 0.9866833132049884,
+       "near_points_contained": 0.9963572935380391
+      },
+      "stopped": {
+       "intervals": 137250,
+       "contained": 0.9929908925318761,
+       "near_points_contained": 0.9999906066830319
+      },
+      "static": {
+       "intervals": 23800,
+       "contained": 0.9915966386554622,
+       "near_points_contained": 1.0
+      }
+     },
+     "occupied_share": {
+      "1 s": 0.1219160525472605,
+      "2 s": 0.3823530265345983,
+      "3 s": 0.5970872073534341,
+      "4 s": 0.7704784091911769
+     },
+     "occupied_m2": {
+      "1 s": 5.472359550561798,
+      "2 s": 59.21213483146067,
+      "3 s": 152.10561797752808,
+      "4 s": 302.1878651685393
+     },
+     "build_ms_mean": 10.03897001469647,
+     "build_ms_p99": 26.191603550241783,
+     "check_ms_mean": 7.067414050488515,
+     "sets_per_step": 15.09664623151821
+    },
+    "constant_velocity": {
+     "label": "Constant velocity, fixed margin",
+     "conflicts_caught": 0.9874064610330352,
+     "conflicts_caught_in_time": 0.9633144734440592,
+     "false_alarms": 0.6029091054600748,
+     "steps_with_safe_choice": 0.46141363144608727,
+     "chosen_in_conflict": 0.00856473133790119,
+     "chosen_progress_m": 18.680486828351274,
+     "chosen_accel": -3.0723494410385865,
+     "containment": 0.7482250319402793,
+     "near_points_contained": 0.8305647727561398,
+     "containment_by_kind": {
+      "constant_velocity": {
+       "intervals": 3064501,
+       "contained": 0.7359371068895066,
+       "near_points_contained": 0.8198067828333336
+      },
+      "stopped": {
+       "intervals": 137250,
+       "contained": 0.9803861566484517,
+       "near_points_contained": 0.9829448674916086
+      },
+      "static": {
+       "intervals": 23800,
+       "contained": 0.9915966386554622,
+       "near_points_contained": 1.0
+      }
+     },
+     "occupied_share": {
+      "1 s": 0.10281159884652355,
+      "2 s": 0.2051258238553091,
+      "3 s": 0.25703322100880366,
+      "4 s": 0.30619150806210416
+     },
+     "occupied_m2": {
+      "1 s": 4.614831460674157,
+      "2 s": 31.76629213483146,
+      "3 s": 65.478202247191,
+      "4 s": 120.09078651685394
+     },
+     "build_ms_mean": 3.0317339718730585,
+     "build_ms_p99": 7.864297749802063,
+     "check_ms_mean": 4.098304223942111,
+     "sets_per_step": 15.09664623151821
+    },
+    "hybrid_full_worst": {
+     "label": "Hybrid, low-risk worst case over 4 s",
+     "conflicts_caught": 0.9998174849425078,
+     "conflicts_caught_in_time": 0.9985398795400621,
+     "false_alarms": 0.7148316360216882,
+     "steps_with_safe_choice": 0.4023620627479264,
+     "chosen_in_conflict": 0.0029751172015867293,
+     "chosen_progress_m": 13.819105062659926,
+     "chosen_accel": -3.7939956725567976,
+     "containment": 0.9732954152639347,
+     "near_points_contained": 0.9918074316384197,
+     "containment_by_kind": {
+      "lane": {
+       "intervals": 2783894,
+       "contained": 0.9733833256582327,
+       "near_points_contained": 0.9929430418846011
+      },
+      "predicted": {
+       "intervals": 265998,
+       "contained": 0.9607327874645674,
+       "near_points_contained": 0.9879964030539796
+      },
+      "stopped": {
+       "intervals": 137250,
+       "contained": 0.9929908925318761,
+       "near_points_contained": 0.9999906066830319
+      },
+      "envelope": {
+       "intervals": 13569,
+       "contained": 0.9682364212543297,
+       "near_points_contained": 0.998988260611219
+      },
+      "free": {
+       "intervals": 1040,
+       "contained": 0.9990384615384615,
+       "near_points_contained": 1.0
+      },
+      "static": {
+       "intervals": 23800,
+       "contained": 0.9915966386554622,
+       "near_points_contained": 1.0
+      }
+     },
+     "occupied_share": {
+      "1 s": 0.09857617750720923,
+      "2 s": 0.26765901749722115,
+      "3 s": 0.452917203295637,
+      "4 s": 0.6381123068125955
+     },
+     "occupied_m2": {
+      "1 s": 4.424719101123595,
+      "2 s": 41.450337078651685,
+      "3 s": 115.37887640449438,
+      "4 s": 250.27280898876404
+     },
+     "build_ms_mean": 8.535693740804186,
+     "build_ms_p99": 22.68093031018907,
+     "check_ms_mean": 6.005406130721679,
+     "sets_per_step": 15.09664623151821
+    },
+    "hybrid_fixed": {
+     "label": "Hybrid, fixed margins",
+     "conflicts_caught": 0.999269939770031,
+     "conflicts_caught_in_time": 0.9974447891951086,
+     "false_alarms": 0.6069106260378944,
+     "steps_with_safe_choice": 0.5338983050847458,
+     "chosen_in_conflict": 0.0023440317345834838,
+     "chosen_progress_m": 15.302029821835633,
+     "chosen_accel": -3.1231518211323475,
+     "containment": 0.9536541198697525,
+     "near_points_contained": 0.9715096324385543,
+     "containment_by_kind": {
+      "lane": {
+       "intervals": 2783894,
+       "contained": 0.9547044535460043,
+       "near_points_contained": 0.977609379075546
+      },
+      "predicted": {
+       "intervals": 265998,
+       "contained": 0.9246310122632501,
+       "near_points_contained": 0.9576744787469024
+      },
+      "stopped": {
+       "intervals": 137250,
+       "contained": 0.9803861566484517,
+       "near_points_contained": 0.9829448674916086
+      },
+      "envelope": {
+       "intervals": 13569,
+       "contained": 0.9666887758862113,
+       "near_points_contained": 0.998988260611219
+      },
+      "free": {
+       "intervals": 1040,
+       "contained": 0.9990384615384615,
+       "near_points_contained": 1.0
+      },
+      "static": {
+       "intervals": 23800,
+       "contained": 0.9915966386554622,
+       "near_points_contained": 1.0
+      }
+     },
+     "occupied_share": {
+      "1 s": 0.11026113425184236,
+      "2 s": 0.23310860814524811,
+      "3 s": 0.3475097475344472,
+      "4 s": 0.478254492283963
+     },
+     "occupied_m2": {
+      "1 s": 4.9492134831460675,
+      "2 s": 36.099775280898875,
+      "3 s": 88.5267415730337,
+      "4 s": 187.5752808988764
+     },
+     "build_ms_mean": 8.04733735971118,
+     "build_ms_p99": 20.952745300373863,
+     "check_ms_mean": 4.974539641003612,
+     "sets_per_step": 15.09664623151821
+    },
+    "hybrid_pooled": {
+     "label": "Hybrid, one pooled margin",
+     "conflicts_caught": 0.9996349698850155,
+     "conflicts_caught_in_time": 0.9983573644825698,
+     "false_alarms": 0.611532382305276,
+     "steps_with_safe_choice": 0.5300216372160116,
+     "chosen_in_conflict": 0.002163721601153985,
+     "chosen_progress_m": 15.19722819496149,
+     "chosen_accel": -3.160521096285611,
+     "containment": 0.9563107202459363,
+     "near_points_contained": 0.9817558435407066,
+     "containment_by_kind": {
+      "lane": {
+       "intervals": 2783894,
+       "contained": 0.9547044535460043,
+       "near_points_contained": 0.977609379075546
+      },
+      "predicted": {
+       "intervals": 265998,
+       "contained": 0.9568380213385063,
+       "near_points_contained": 0.9879196461625392
+      },
+      "stopped": {
+       "intervals": 137250,
+       "contained": 0.9803861566484517,
+       "near_points_contained": 0.9829448674916086
+      },
+      "envelope": {
+       "intervals": 13569,
+       "contained": 0.9668361706831748,
+       "near_points_contained": 0.998988260611219
+      },
+      "free": {
+       "intervals": 1040,
+       "contained": 0.9990384615384615,
+       "near_points_contained": 1.0
+      },
+      "static": {
+       "intervals": 23800,
+       "contained": 0.9915966386554622,
+       "near_points_contained": 1.0
+      }
+     },
+     "occupied_share": {
+      "1 s": 0.09786526754245434,
+      "2 s": 0.24073552757212635,
+      "3 s": 0.37154602071240805,
+      "4 s": 0.5055697331043025
+     },
+     "occupied_m2": {
+      "1 s": 4.392808988764045,
+      "2 s": 37.28089887640449,
+      "3 s": 94.64988764044944,
+      "4 s": 198.2885393258427
+     },
+     "build_ms_mean": 7.985963538316568,
+     "build_ms_p99": 20.59990773012032,
+     "check_ms_mean": 4.963002952219787,
+     "sets_per_step": 15.09664623151821
+    },
+    "hybrid": {
+     "label": "Hybrid, per-destination margins (used)",
+     "conflicts_caught": 0.9996349698850155,
+     "conflicts_caught_in_time": 0.9983573644825698,
+     "false_alarms": 0.6131329905364038,
+     "steps_with_safe_choice": 0.5285791561485755,
+     "chosen_in_conflict": 0.002163721601153985,
+     "chosen_progress_m": 15.127696540043635,
+     "chosen_accel": -3.1758474576271185,
+     "containment": 0.9566377961470769,
+     "near_points_contained": 0.9817818466142698,
+     "containment_by_kind": {
+      "lane": {
+       "intervals": 2783894,
+       "contained": 0.9547044535460043,
+       "near_points_contained": 0.977609379075546
+      },
+      "predicted": {
+       "intervals": 265998,
+       "contained": 0.9607327874645674,
+       "near_points_contained": 0.9879964030539796
+      },
+      "stopped": {
+       "intervals": 137250,
+       "contained": 0.9803861566484517,
+       "near_points_contained": 0.9829448674916086
+      },
+      "envelope": {
+       "intervals": 13569,
+       "contained": 0.9682364212543297,
+       "near_points_contained": 0.998988260611219
+      },
+      "free": {
+       "intervals": 1040,
+       "contained": 0.9990384615384615,
+       "near_points_contained": 1.0
+      },
+      "static": {
+       "intervals": 23800,
+       "contained": 0.9915966386554622,
+       "near_points_contained": 1.0
+      }
+     },
+     "occupied_share": {
+      "1 s": 0.09845602371034924,
+      "2 s": 0.24220693097754006,
+      "3 s": 0.37199414265803354,
+      "4 s": 0.5063730214298073
+     },
+     "occupied_m2": {
+      "1 s": 4.4193258426966295,
+      "2 s": 37.50876404494382,
+      "3 s": 94.76404494382022,
+      "4 s": 198.603595505618
+     },
+     "build_ms_mean": 7.9565107215928075,
+     "build_ms_p99": 20.84161861036592,
+     "check_ms_mean": 4.924729145513429,
+     "sets_per_step": 15.09664623151821
+    }
+   },
+   "reach_area_m2": {
+    "1 s": 44.88629213483146,
+    "2 s": 154.86247191011236,
+    "3 s": 254.74606741573032,
+    "4 s": 392.2080898876404
    }
   },
   "four_way_intersection": {
@@ -1050,333 +1030,333 @@
    "policies": {
     "worst_case": {
      "label": "Worst case along lanes",
-     "conflicts_caught": 0.9924021040327294,
-     "conflicts_caught_in_time": 0.9807130333138515,
-     "false_alarms": 0.43994989300067855,
-     "steps_with_safe_choice": 0.7750359367513177,
-     "chosen_in_conflict": 0.002635361763296598,
-     "chosen_progress_m": 12.64335861879485,
-     "chosen_accel": -1.9071633924293243,
-     "containment": 0.975873167242818,
-     "near_points_contained": 0.9822925141984536,
+     "conflicts_caught": 0.9994155464640561,
+     "conflicts_caught_in_time": 0.9994155464640561,
+     "false_alarms": 0.44548254084242395,
+     "steps_with_safe_choice": 0.7709631049353138,
+     "chosen_in_conflict": 0.0,
+     "chosen_progress_m": 12.4386915063342,
+     "chosen_accel": -1.956516530905606,
+     "containment": 0.9760873979233424,
+     "near_points_contained": 0.9819515971985969,
      "containment_by_kind": {
       "lane": {
-       "intervals": 338480,
-       "contained": 0.9736468919877097,
-       "near_points_contained": 0.9813644291749183
+       "intervals": 346119,
+       "contained": 0.9738644801354448,
+       "near_points_contained": 0.9810157040498186
       },
       "static": {
-       "intervals": 69320,
-       "contained": 0.9838430467397576,
+       "intervals": 70580,
+       "contained": 0.984131482006234,
        "near_points_contained": 1.0
       },
       "stopped": {
-       "intervals": 11650,
-       "contained": 0.9931330472103004,
+       "intervals": 11778,
+       "contained": 0.9932076753268806,
        "near_points_contained": 1.0
       }
      },
      "occupied_share": {
-      "1 s": 0.03177045843778699,
-      "2 s": 0.19057012454552488,
-      "3 s": 0.43930428973612634,
-      "4 s": 0.6338257600034182
+      "1 s": 0.03236615453349549,
+      "2 s": 0.19379335241484233,
+      "3 s": 0.4434795056544353,
+      "4 s": 0.6372866329124741
      },
      "occupied_m2": {
-      "1 s": 1.5041128084606346,
-      "2 s": 17.3689776733255,
-      "3 s": 64.91069330199765,
-      "4 s": 139.45358401880142
+      "1 s": 1.5323149236192715,
+      "2 s": 17.662749706227967,
+      "3 s": 65.52761457109283,
+      "4 s": 140.2150411280846
      },
-     "build_ms_mean": 12.04306801630965,
-     "build_ms_p99": 22.320544999220136,
-     "check_ms_mean": 10.09209012936193,
-     "sets_per_step": 5.563488260661236
+     "build_ms_mean": 3.474107457120013,
+     "build_ms_p99": 6.74770282996177,
+     "check_ms_mean": 5.2538288071382375,
+     "sets_per_step": 5.755150934355534
     },
     "constant_velocity": {
      "label": "Constant velocity, fixed margin",
-     "conflicts_caught": 0.8901227352425483,
-     "conflicts_caught_in_time": 0.7434248977206313,
-     "false_alarms": 0.3033561250587191,
-     "steps_with_safe_choice": 0.832774317201725,
-     "chosen_in_conflict": 0.04312410158121706,
-     "chosen_progress_m": 17.85469071912508,
-     "chosen_accel": -1.1087685673215142,
-     "containment": 0.7448945047085469,
-     "near_points_contained": 0.65511485015972,
+     "conflicts_caught": 0.9018118059614261,
+     "conflicts_caught_in_time": 0.7592051431911163,
+     "false_alarms": 0.3098282791377421,
+     "steps_with_safe_choice": 0.8277431720172497,
+     "chosen_in_conflict": 0.039051269765213226,
+     "chosen_progress_m": 17.674614451826606,
+     "chosen_accel": -1.160158121705798,
+     "containment": 0.7442663200125095,
+     "near_points_contained": 0.6545972494320159,
      "containment_by_kind": {
       "constant_velocity": {
-       "intervals": 338480,
-       "contained": 0.6886669818009927,
-       "near_points_contained": 0.6375786412230806
+       "intervals": 346119,
+       "contained": 0.688133272082723,
+       "near_points_contained": 0.6372130041707456
       },
       "static": {
-       "intervals": 69320,
-       "contained": 0.9838430467397576,
+       "intervals": 70580,
+       "contained": 0.984131482006234,
        "near_points_contained": 1.0
       },
       "stopped": {
-       "intervals": 11650,
-       "contained": 0.9567381974248927,
+       "intervals": 11778,
+       "contained": 0.956444218033622,
        "near_points_contained": 0.9852176925742002
       }
      },
      "occupied_share": {
-      "1 s": 0.03345826404229442,
-      "2 s": 0.10110621180474975,
-      "3 s": 0.1685037616707226,
-      "4 s": 0.223749706253071
+      "1 s": 0.03373129141949415,
+      "2 s": 0.1025373249787267,
+      "3 s": 0.17129519174182056,
+      "4 s": 0.22784614069943815
      },
      "occupied_m2": {
-      "1 s": 1.5840188014101058,
-      "2 s": 9.215041128084607,
-      "3 s": 24.89776733254994,
-      "4 s": 49.229142185663925
+      "1 s": 1.5969447708578144,
+      "2 s": 9.345475910693303,
+      "3 s": 25.310223266745005,
+      "4 s": 50.130434782608695
      },
-     "build_ms_mean": 3.5018006468779124,
-     "build_ms_p99": 7.6034760004767845,
-     "check_ms_mean": 7.621182606612983,
-     "sets_per_step": 5.563488260661236
+     "build_ms_mean": 1.562234949445909,
+     "build_ms_p99": 3.241669949920805,
+     "check_ms_mean": 3.4916843926685552,
+     "sets_per_step": 5.755150934355534
     },
     "hybrid_full_worst": {
      "label": "Hybrid, low-risk worst case over 4 s",
-     "conflicts_caught": 0.9912331969608417,
-     "conflicts_caught_in_time": 0.9789596727060199,
-     "false_alarms": 0.47032726133931835,
-     "steps_with_safe_choice": 0.7458073790129373,
-     "chosen_in_conflict": 0.0028749401054144704,
-     "chosen_progress_m": 12.47476362207587,
-     "chosen_accel": -2.121705797795879,
-     "containment": 0.9767505066158064,
-     "near_points_contained": 0.9787854861141728,
+     "conflicts_caught": 0.9994155464640561,
+     "conflicts_caught_in_time": 0.9976621858562245,
+     "false_alarms": 0.4716843259042747,
+     "steps_with_safe_choice": 0.7510781025395304,
+     "chosen_in_conflict": 0.0,
+     "chosen_progress_m": 12.43783657873226,
+     "chosen_accel": -2.1195495927168184,
+     "containment": 0.9769322507392462,
+     "near_points_contained": 0.9786258109170255,
      "containment_by_kind": {
       "lane": {
-       "intervals": 299328,
-       "contained": 0.9745563395338892,
-       "near_points_contained": 0.9768709119336842
+       "intervals": 305862,
+       "contained": 0.9747598590213887,
+       "near_points_contained": 0.9762725724020443
       },
       "static": {
-       "intervals": 69320,
-       "contained": 0.9838430467397576,
+       "intervals": 70580,
+       "contained": 0.984131482006234,
        "near_points_contained": 1.0
       },
       "predicted": {
-       "intervals": 29333,
-       "contained": 0.9749769883748679,
-       "near_points_contained": 0.9747607244305332
+       "intervals": 30143,
+       "contained": 0.9751186013336429,
+       "near_points_contained": 0.975006467624606
       },
       "envelope": {
-       "intervals": 5780,
-       "contained": 0.9688581314878892,
+       "intervals": 5920,
+       "contained": 0.9680743243243243,
        "near_points_contained": 1.0
       },
       "stopped": {
-       "intervals": 11650,
-       "contained": 0.9931330472103004,
+       "intervals": 11778,
+       "contained": 0.9932076753268806,
        "near_points_contained": 1.0
       },
       "free": {
-       "intervals": 4039,
-       "contained": 0.9945531072047537,
-       "near_points_contained": 0.999204665959703
+       "intervals": 4194,
+       "contained": 0.9940391034811635,
+       "near_points_contained": 0.9988468930172966
       }
      },
      "occupied_share": {
-      "1 s": 0.04169872669959542,
-      "2 s": 0.1965395425595008,
-      "3 s": 0.44180146649488633,
-      "4 s": 0.6377459462923797
+      "1 s": 0.041326416639777604,
+      "2 s": 0.19924705396972744,
+      "3 s": 0.44575400423088546,
+      "4 s": 0.6419278343908222
      },
      "occupied_m2": {
-      "1 s": 1.9741480611045827,
-      "2 s": 17.91304347826087,
-      "3 s": 65.27967097532314,
-      "4 s": 140.31609870740306
+      "1 s": 1.9565217391304348,
+      "2 s": 18.159811985898944,
+      "3 s": 65.86368977673325,
+      "4 s": 141.23619271445358
      },
-     "build_ms_mean": 12.341321202672694,
-     "build_ms_p99": 23.56686100054501,
-     "check_ms_mean": 9.975161236221346,
-     "sets_per_step": 5.563488260661236
+     "build_ms_mean": 3.7392167446041076,
+     "build_ms_p99": 8.905775209641419,
+     "check_ms_mean": 5.137306023714018,
+     "sets_per_step": 5.755150934355534
     },
     "hybrid_fixed": {
      "label": "Hybrid, fixed margins",
-     "conflicts_caught": 0.9789596727060199,
-     "conflicts_caught_in_time": 0.9532437171244886,
-     "false_alarms": 0.3197452894201159,
-     "steps_with_safe_choice": 0.8907522759942501,
-     "chosen_in_conflict": 0.007906085289889795,
-     "chosen_progress_m": 14.637743299958547,
-     "chosen_accel": -1.2724005749880212,
-     "containment": 0.9515174633448563,
-     "near_points_contained": 0.9102240890745054,
+     "conflicts_caught": 0.9883109292811222,
+     "conflicts_caught_in_time": 0.9742840444184687,
+     "false_alarms": 0.3165614071715643,
+     "steps_with_safe_choice": 0.900335409678965,
+     "chosen_in_conflict": 0.004551988500239578,
+     "chosen_progress_m": 14.629607152604265,
+     "chosen_accel": -1.2551509343555343,
+     "containment": 0.9515516585487669,
+     "near_points_contained": 0.9100649515698259,
      "containment_by_kind": {
       "lane": {
-       "intervals": 299328,
-       "contained": 0.9492062219371392,
-       "near_points_contained": 0.9335778848911546
+       "intervals": 305862,
+       "contained": 0.9493170122473534,
+       "near_points_contained": 0.9337013060760931
       },
       "static": {
-       "intervals": 69320,
-       "contained": 0.9838430467397576,
+       "intervals": 70580,
+       "contained": 0.984131482006234,
        "near_points_contained": 1.0
       },
       "predicted": {
-       "intervals": 29333,
-       "contained": 0.8872600825009375,
-       "near_points_contained": 0.8635043693799642
+       "intervals": 30143,
+       "contained": 0.8868393988654082,
+       "near_points_contained": 0.8634607711162462
       },
       "envelope": {
-       "intervals": 5780,
-       "contained": 0.9690311418685121,
+       "intervals": 5920,
+       "contained": 0.9682432432432433,
        "near_points_contained": 1.0
       },
       "stopped": {
-       "intervals": 11650,
-       "contained": 0.9567381974248927,
+       "intervals": 11778,
+       "contained": 0.956444218033622,
        "near_points_contained": 0.9852176925742002
       },
       "free": {
-       "intervals": 4039,
-       "contained": 0.9945531072047537,
-       "near_points_contained": 0.999204665959703
+       "intervals": 4194,
+       "contained": 0.9940391034811635,
+       "near_points_contained": 0.9988468930172966
       }
      },
      "occupied_share": {
-      "1 s": 0.04328724962148477,
-      "2 s": 0.1624635775250767,
-      "3 s": 0.30557808846686074,
-      "4 s": 0.43024311564015466
+      "1 s": 0.042964580902976,
+      "2 s": 0.16448776462700807,
+      "3 s": 0.30980102113852176,
+      "4 s": 0.4366414578393044
      },
      "occupied_m2": {
-      "1 s": 2.0493537015276146,
-      "2 s": 14.807285546415981,
-      "3 s": 45.151586368977675,
-      "4 s": 94.66157461809635
+      "1 s": 2.0340775558166864,
+      "2 s": 14.991774383078731,
+      "3 s": 45.77555816686252,
+      "4 s": 96.06933019976498
      },
-     "build_ms_mean": 9.377351485381062,
-     "build_ms_p99": 19.61278000004312,
-     "check_ms_mean": 8.695027791079134,
-     "sets_per_step": 5.563488260661236
+     "build_ms_mean": 3.553733242691467,
+     "build_ms_p99": 8.42751002972363,
+     "check_ms_mean": 4.283679598712194,
+     "sets_per_step": 5.755150934355534
     },
     "hybrid_pooled": {
      "label": "Hybrid, one pooled margin",
-     "conflicts_caught": 0.9900642898889538,
-     "conflicts_caught_in_time": 0.9789596727060199,
-     "false_alarms": 0.34813925570228094,
-     "steps_with_safe_choice": 0.8802108289410637,
-     "chosen_in_conflict": 0.0033540967896502154,
-     "chosen_progress_m": 13.733661130963242,
-     "chosen_accel": -1.486823191183517,
-     "containment": 0.9584932649898676,
-     "near_points_contained": 0.9676591890147856,
+     "conflicts_caught": 0.9994155464640561,
+     "conflicts_caught_in_time": 0.9994155464640561,
+     "false_alarms": 0.34672999634636464,
+     "steps_with_safe_choice": 0.8888356492573072,
+     "chosen_in_conflict": 0.0,
+     "chosen_progress_m": 13.734779563867907,
+     "chosen_accel": -1.4695735505510301,
+     "containment": 0.9586022120207153,
+     "near_points_contained": 0.9679465371545659,
      "containment_by_kind": {
       "lane": {
-       "intervals": 299328,
-       "contained": 0.9492062219371392,
-       "near_points_contained": 0.9335778848911546
+       "intervals": 305862,
+       "contained": 0.9493170122473534,
+       "near_points_contained": 0.9337013060760931
       },
       "static": {
-       "intervals": 69320,
-       "contained": 0.9838430467397576,
+       "intervals": 70580,
+       "contained": 0.984131482006234,
        "near_points_contained": 1.0
       },
       "predicted": {
-       "intervals": 29333,
-       "contained": 0.9871134899260219,
-       "near_points_contained": 0.9931383546525303
+       "intervals": 30143,
+       "contained": 0.9871611982881597,
+       "near_points_contained": 0.9932692855796088
       },
       "envelope": {
-       "intervals": 5780,
-       "contained": 0.9685121107266436,
+       "intervals": 5920,
+       "contained": 0.9677364864864865,
        "near_points_contained": 1.0
       },
       "stopped": {
-       "intervals": 11650,
-       "contained": 0.9567381974248927,
+       "intervals": 11778,
+       "contained": 0.956444218033622,
        "near_points_contained": 0.9852176925742002
       },
       "free": {
-       "intervals": 4039,
-       "contained": 0.9945531072047537,
-       "near_points_contained": 0.999204665959703
+       "intervals": 4194,
+       "contained": 0.9940391034811635,
+       "near_points_contained": 0.9988468930172966
       }
      },
      "occupied_share": {
-      "1 s": 0.042617091513812703,
-      "2 s": 0.17052164719837035,
-      "3 s": 0.3343990074915303,
-      "4 s": 0.473749706253071
+      "1 s": 0.04229442279530393,
+      "2 s": 0.17254583430030168,
+      "3 s": 0.3388684767221772,
+      "4 s": 0.4798169155504283
      },
      "occupied_m2": {
-      "1 s": 2.017626321974148,
-      "2 s": 15.54171562867215,
-      "3 s": 49.410105757931845,
-      "4 s": 104.23384253819036
+      "1 s": 2.00235017626322,
+      "2 s": 15.7262044653349,
+      "3 s": 50.070505287896594,
+      "4 s": 105.56874265569918
      },
-     "build_ms_mean": 9.379722520379413,
-     "build_ms_p99": 19.26075199984549,
-     "check_ms_mean": 8.69413543365134,
-     "sets_per_step": 5.563488260661236
+     "build_ms_mean": 3.523142357447278,
+     "build_ms_p99": 8.55948382004498,
+     "check_ms_mean": 4.293655402725336,
+     "sets_per_step": 5.755150934355534
     },
     "hybrid": {
      "label": "Hybrid, per-destination margins (used)",
-     "conflicts_caught": 0.988895382817066,
-     "conflicts_caught_in_time": 0.9772063120981882,
-     "false_alarms": 0.34260660786053554,
-     "steps_with_safe_choice": 0.8878773358888357,
-     "chosen_in_conflict": 0.003833253473885961,
-     "chosen_progress_m": 13.850124662631663,
-     "chosen_accel": -1.4383085769046478,
-     "containment": 0.9576493026582429,
-     "near_points_contained": 0.9595168718111095,
+     "conflicts_caught": 0.9982466393921683,
+     "conflicts_caught_in_time": 0.9976621858562245,
+     "false_alarms": 0.34239782869669605,
+     "steps_with_safe_choice": 0.8943459511260182,
+     "chosen_in_conflict": 0.0004791566842357451,
+     "chosen_progress_m": 13.792782459805528,
+     "chosen_accel": -1.4367513176808817,
+     "containment": 0.9577596930523692,
+     "near_points_contained": 0.9598031509918703,
      "containment_by_kind": {
       "lane": {
-       "intervals": 299328,
-       "contained": 0.9492062219371392,
-       "near_points_contained": 0.9335778848911546
+       "intervals": 305862,
+       "contained": 0.9493170122473534,
+       "near_points_contained": 0.9337013060760931
       },
       "static": {
-       "intervals": 69320,
-       "contained": 0.9838430467397576,
+       "intervals": 70580,
+       "contained": 0.984131482006234,
        "near_points_contained": 1.0
       },
       "predicted": {
-       "intervals": 29333,
-       "contained": 0.9749769883748679,
-       "near_points_contained": 0.9747607244305332
+       "intervals": 30143,
+       "contained": 0.9751186013336429,
+       "near_points_contained": 0.975006467624606
       },
       "envelope": {
-       "intervals": 5780,
-       "contained": 0.9688581314878892,
+       "intervals": 5920,
+       "contained": 0.9680743243243243,
        "near_points_contained": 1.0
       },
       "stopped": {
-       "intervals": 11650,
-       "contained": 0.9567381974248927,
+       "intervals": 11778,
+       "contained": 0.956444218033622,
        "near_points_contained": 0.9852176925742002
       },
       "free": {
-       "intervals": 4039,
-       "contained": 0.9945531072047537,
-       "near_points_contained": 0.999204665959703
+       "intervals": 4194,
+       "contained": 0.9940391034811635,
+       "near_points_contained": 0.9988468930172966
       }
      },
      "occupied_share": {
-      "1 s": 0.04169872669959542,
-      "2 s": 0.17052164719837035,
-      "3 s": 0.32864118592037667,
-      "4 s": 0.4643604862312803
+      "1 s": 0.041326416639777604,
+      "2 s": 0.17264897759211986,
+      "3 s": 0.3329595520987419,
+      "4 s": 0.46999508641500565
      },
      "occupied_m2": {
-      "1 s": 1.9741480611045827,
-      "2 s": 15.54171562867215,
-      "3 s": 48.5593419506463,
-      "4 s": 102.1680376028202
+      "1 s": 1.9565217391304348,
+      "2 s": 15.73560517038778,
+      "3 s": 49.19741480611046,
+      "4 s": 103.40775558166862
      },
-     "build_ms_mean": 9.370538404409764,
-     "build_ms_p99": 19.274665000066296,
-     "check_ms_mean": 8.706816794451651,
-     "sets_per_step": 5.563488260661236
+     "build_ms_mean": 3.500241537372927,
+     "build_ms_p99": 8.540088590025334,
+     "check_ms_mean": 4.273801750358381,
+     "sets_per_step": 5.755150934355534
     }
    },
    "reach_area_m2": {
@@ -1396,113 +1376,113 @@
      "label": "Worst case along lanes",
      "conflicts_caught": 1.0,
      "conflicts_caught_in_time": 1.0,
-     "false_alarms": 0.4674480211929036,
-     "steps_with_safe_choice": 0.7387730553327987,
+     "false_alarms": 0.4731074897647909,
+     "steps_with_safe_choice": 0.7351643945469126,
      "chosen_in_conflict": 0.0,
-     "chosen_progress_m": 29.20711097360861,
-     "chosen_accel": -1.6383319967923016,
-     "containment": 0.9894261641605324,
-     "near_points_contained": 0.9999314342134134,
+     "chosen_progress_m": 29.00665112369181,
+     "chosen_accel": -1.675821972734563,
+     "containment": 0.9895271005811455,
+     "near_points_contained": 0.9999330897801331,
      "containment_by_kind": {
       "lane": {
-       "intervals": 451873,
-       "contained": 0.9895435221843305,
+       "intervals": 482727,
+       "contained": 0.9897084687618467,
        "near_points_contained": 1.0
       },
       "static": {
-       "intervals": 53620,
-       "contained": 0.9884371503170459,
-       "near_points_contained": 0.999617180920297
+       "intervals": 54660,
+       "contained": 0.9879253567508233,
+       "near_points_contained": 0.9996245400615754
       }
      },
      "occupied_share": {
-      "1 s": 0.02992467237643174,
-      "2 s": 0.09654526881381713,
-      "3 s": 0.2540537968013815,
-      "4 s": 0.40911725360299495
+      "1 s": 0.03064699205448354,
+      "2 s": 0.09870531957501001,
+      "3 s": 0.2590237346828237,
+      "4 s": 0.41536794859266696
      },
      "occupied_m2": {
-      "1 s": 1.4285714285714286,
-      "2 s": 21.13694581280788,
-      "3 s": 110.44532019704434,
-      "4 s": 239.23645320197045
+      "1 s": 1.4630541871921183,
+      "2 s": 21.60985221674877,
+      "3 s": 112.60591133004927,
+      "4 s": 242.89162561576356
      },
-     "build_ms_mean": 7.58277337611397,
-     "build_ms_p99": 13.992528000308084,
-     "check_ms_mean": 8.701464053721592,
-     "sets_per_step": 5.494386527666399
+     "build_ms_mean": 2.6582297772698262,
+     "build_ms_p99": 5.75311560971386,
+     "check_ms_mean": 3.4554554675374374,
+     "sets_per_step": 5.945870088211708
     },
     "constant_velocity": {
      "label": "Constant velocity, fixed margin",
      "conflicts_caught": 0.5384615384615384,
      "conflicts_caught_in_time": 0.46153846153846156,
-     "false_alarms": 0.31857590109978323,
-     "steps_with_safe_choice": 0.7425821972734563,
+     "false_alarms": 0.32323191779722243,
+     "steps_with_safe_choice": 0.7389735364875701,
      "chosen_in_conflict": 0.0024057738572574178,
-     "chosen_progress_m": 35.06415403902339,
-     "chosen_accel": -0.6704089815557338,
-     "containment": 0.8315248678023237,
-     "near_points_contained": 0.7414155635193447,
+     "chosen_progress_m": 34.939274701760205,
+     "chosen_accel": -0.6986768243785084,
+     "containment": 0.8335352362450152,
+     "near_points_contained": 0.7422930578416548,
      "containment_by_kind": {
       "constant_velocity": {
-       "intervals": 451873,
-       "contained": 0.8129053959851551,
-       "near_points_contained": 0.6850794888214494
+       "intervals": 482727,
+       "contained": 0.816053380067823,
+       "near_points_contained": 0.6864897139445258
       },
       "static": {
-       "intervals": 53620,
-       "contained": 0.9884371503170459,
-       "near_points_contained": 0.999617180920297
+       "intervals": 54660,
+       "contained": 0.9879253567508233,
+       "near_points_contained": 0.9996245400615754
       }
      },
      "occupied_share": {
-      "1 s": 0.019626457537921783,
-      "2 s": 0.03335478383742018,
-      "3 s": 0.053132783233201815,
-      "4 s": 0.058067440112950564
+      "1 s": 0.019874109998968114,
+      "2 s": 0.034164802872867515,
+      "3 s": 0.05458773084828885,
+      "4 s": 0.060352060707558455
      },
      "occupied_m2": {
-      "1 s": 0.9369458128078818,
-      "2 s": 7.302463054187192,
-      "3 s": 23.098522167487683,
-      "4 s": 33.95566502463054
+      "1 s": 0.948768472906404,
+      "2 s": 7.479802955665025,
+      "3 s": 23.73103448275862,
+      "4 s": 35.29162561576355
      },
-     "build_ms_mean": 3.398892281479591,
-     "build_ms_p99": 5.532230000026175,
-     "check_ms_mean": 7.95943237772438,
-     "sets_per_step": 5.494386527666399
+     "build_ms_mean": 1.3213872393718358,
+     "build_ms_p99": 2.6021266699353878,
+     "check_ms_mean": 3.0130796002350464,
+     "sets_per_step": 5.945870088211708
     },
     "hybrid_full_worst": {
      "label": "Hybrid, low-risk worst case over 4 s",
      "conflicts_caught": 0.8846153846153846,
      "conflicts_caught_in_time": 0.8846153846153846,
-     "false_alarms": 0.21040378903427792,
-     "steps_with_safe_choice": 0.9133921411387329,
+     "false_alarms": 0.2150196676567392,
+     "steps_with_safe_choice": 0.9113873295910184,
      "chosen_in_conflict": 0.0006014434643143544,
-     "chosen_progress_m": 37.600806886719056,
-     "chosen_accel": 0.0849037690457097,
-     "containment": 0.9672695764333037,
-     "near_points_contained": 0.9602958385138595,
+     "chosen_progress_m": 37.42838838875314,
+     "chosen_accel": 0.05382919005613472,
+     "containment": 0.967589465320151,
+     "near_points_contained": 0.9597958792225925,
      "containment_by_kind": {
       "lane": {
-       "intervals": 406004,
-       "contained": 0.9631850917724949,
-       "near_points_contained": 0.9500532980855327
+       "intervals": 436110,
+       "contained": 0.963853156313774,
+       "near_points_contained": 0.9499590709519518
       },
       "predicted": {
-       "intervals": 42761,
-       "contained": 0.9774560931690092,
-       "near_points_contained": 0.95
+       "intervals": 43429,
+       "contained": 0.9774574593013885,
+       "near_points_contained": 0.9484262486509439
       },
       "static": {
-       "intervals": 53620,
-       "contained": 0.9884371503170459,
-       "near_points_contained": 0.999617180920297
+       "intervals": 54660,
+       "contained": 0.9879253567508233,
+       "near_points_contained": 0.9996245400615754
       },
       "envelope": {
-       "intervals": 2848,
-       "contained": 0.9975421348314607,
-       "near_points_contained": 0.9951311449662321
+       "intervals": 2928,
+       "contained": 0.9976092896174863,
+       "near_points_contained": 0.9952123552123552
       },
       "free": {
        "intervals": 260,
@@ -1512,52 +1492,52 @@
      },
      "occupied_share": {
       "1 s": 0.023547621504488702,
-      "2 s": 0.06211495970155299,
-      "3 s": 0.16386517485433527,
-      "4 s": 0.2781845690390104
+      "2 s": 0.06353249301358582,
+      "3 s": 0.16827534317047135,
+      "4 s": 0.2847638046009159
      },
      "occupied_m2": {
       "1 s": 1.1241379310344828,
-      "2 s": 13.599014778325124,
-      "3 s": 71.23743842364532,
-      "4 s": 162.671921182266
+      "2 s": 13.90935960591133,
+      "3 s": 73.15467980295567,
+      "4 s": 166.5192118226601
      },
-     "build_ms_mean": 6.173583961492577,
-     "build_ms_p99": 12.45711100045811,
-     "check_ms_mean": 8.530422614282902,
-     "sets_per_step": 5.494386527666399
+     "build_ms_mean": 2.4043663965613518,
+     "build_ms_p99": 5.703945859941087,
+     "check_ms_mean": 3.3265491684015274,
+     "sets_per_step": 5.945870088211708
     },
     "hybrid_fixed": {
      "label": "Hybrid, fixed margins",
      "conflicts_caught": 0.8846153846153846,
-     "conflicts_caught_in_time": 0.8461538461538461,
-     "false_alarms": 0.17704904872762303,
-     "steps_with_safe_choice": 0.9392542101042503,
+     "conflicts_caught_in_time": 0.8846153846153846,
+     "false_alarms": 0.18094244200048165,
+     "steps_with_safe_choice": 0.93785084202085,
      "chosen_in_conflict": 0.0006014434643143544,
-     "chosen_progress_m": 38.403620642916046,
-     "chosen_accel": 0.2903969526864475,
-     "containment": 0.9523356406517993,
-     "near_points_contained": 0.925464418927814,
+     "chosen_progress_m": 38.24089520698427,
+     "chosen_accel": 0.2632317562149158,
+     "containment": 0.953030125403108,
+     "near_points_contained": 0.925149767375469,
      "containment_by_kind": {
       "lane": {
-       "intervals": 406004,
-       "contained": 0.9468995379355868,
-       "near_points_contained": 0.9163433249477678
+       "intervals": 436110,
+       "contained": 0.9481094219348329,
+       "near_points_contained": 0.9170008516549392
       },
       "predicted": {
-       "intervals": 42761,
-       "contained": 0.9555436028156498,
-       "near_points_contained": 0.8841178584261589
+       "intervals": 43429,
+       "contained": 0.955398466462502,
+       "near_points_contained": 0.8815307584791493
       },
       "static": {
-       "intervals": 53620,
-       "contained": 0.9884371503170459,
-       "near_points_contained": 0.999617180920297
+       "intervals": 54660,
+       "contained": 0.9879253567508233,
+       "near_points_contained": 0.9996245400615754
       },
       "envelope": {
-       "intervals": 2848,
-       "contained": 0.9975421348314607,
-       "near_points_contained": 0.9951311449662321
+       "intervals": 2928,
+       "contained": 0.9976092896174863,
+       "near_points_contained": 0.9952123552123552
       },
       "free": {
        "intervals": 260,
@@ -1566,53 +1546,53 @@
       }
      },
      "occupied_share": {
-      "1 s": 0.025301826436900217,
-      "2 s": 0.05349275707979138,
-      "3 s": 0.13354243483896994,
-      "4 s": 0.22769041032190238
+      "1 s": 0.025446290372510578,
+      "2 s": 0.054037269875842085,
+      "3 s": 0.13627556073273156,
+      "4 s": 0.23247193926548437
      },
      "occupied_m2": {
-      "1 s": 1.2078817733990148,
-      "2 s": 11.711330049261084,
-      "3 s": 58.0551724137931,
-      "4 s": 133.1448275862069
+      "1 s": 1.2147783251231528,
+      "2 s": 11.830541871921183,
+      "3 s": 59.24334975369458,
+      "4 s": 135.9408866995074
      },
-     "build_ms_mean": 6.844310084201463,
-     "build_ms_p99": 13.56879999964804,
-     "check_ms_mean": 8.473321571775637,
-     "sets_per_step": 5.494386527666399
+     "build_ms_mean": 2.638435724336627,
+     "build_ms_p99": 6.052159630053212,
+     "check_ms_mean": 3.3162015587407243,
+     "sets_per_step": 5.945870088211708
     },
     "hybrid_pooled": {
      "label": "Hybrid, one pooled margin",
      "conflicts_caught": 0.8846153846153846,
      "conflicts_caught_in_time": 0.8846153846153846,
-     "false_alarms": 0.17921650477643092,
-     "steps_with_safe_choice": 0.9388532477947072,
+     "false_alarms": 0.1831901741992454,
+     "steps_with_safe_choice": 0.9372493985565357,
      "chosen_in_conflict": 0.0006014434643143544,
-     "chosen_progress_m": 38.289768740038745,
-     "chosen_accel": 0.27285485164394546,
-     "containment": 0.9540409066000914,
-     "near_points_contained": 0.9420710524391136,
+     "chosen_progress_m": 38.126060874677556,
+     "chosen_accel": 0.24518845228548516,
+     "containment": 0.9546769832541538,
+     "near_points_contained": 0.9418907043861879,
      "containment_by_kind": {
       "lane": {
-       "intervals": 406004,
-       "contained": 0.9468995379355868,
-       "near_points_contained": 0.9163433249477678
+       "intervals": 436110,
+       "contained": 0.9481094219348329,
+       "near_points_contained": 0.9170008516549392
       },
       "predicted": {
-       "intervals": 42761,
-       "contained": 0.9757021585089217,
-       "near_points_contained": 0.9493891484010061
+       "intervals": 43429,
+       "contained": 0.97577655483663,
+       "near_points_contained": 0.9479308575573681
       },
       "static": {
-       "intervals": 53620,
-       "contained": 0.9884371503170459,
-       "near_points_contained": 0.999617180920297
+       "intervals": 54660,
+       "contained": 0.9879253567508233,
+       "near_points_contained": 0.9996245400615754
       },
       "envelope": {
-       "intervals": 2848,
-       "contained": 0.9975421348314607,
-       "near_points_contained": 0.9951311449662321
+       "intervals": 2928,
+       "contained": 0.9976092896174863,
+       "near_points_contained": 0.9952123552123552
       },
       "free": {
        "intervals": 260,
@@ -1621,53 +1601,53 @@
       }
      },
      "occupied_share": {
-      "1 s": 0.02460014446393561,
-      "2 s": 0.05726834580612644,
-      "3 s": 0.14161036865471735,
-      "4 s": 0.23593256662634324
+      "1 s": 0.024827159219894746,
+      "2 s": 0.05787135997695946,
+      "3 s": 0.14503924052641,
+      "4 s": 0.24116057378347322
      },
      "occupied_m2": {
-      "1 s": 1.174384236453202,
-      "2 s": 12.537931034482758,
-      "3 s": 61.56256157635468,
-      "4 s": 137.96453201970442
+      "1 s": 1.1852216748768474,
+      "2 s": 12.669950738916256,
+      "3 s": 63.05320197044335,
+      "4 s": 141.0216748768473
      },
-     "build_ms_mean": 6.815004611070732,
-     "build_ms_p99": 13.34638899945276,
-     "check_ms_mean": 8.499382117075882,
-     "sets_per_step": 5.494386527666399
+     "build_ms_mean": 2.626451479951712,
+     "build_ms_p99": 6.303286600168581,
+     "check_ms_mean": 3.3112969175974296,
+     "sets_per_step": 5.945870088211708
     },
     "hybrid": {
      "label": "Hybrid, per-destination margins (used)",
      "conflicts_caught": 0.8846153846153846,
      "conflicts_caught_in_time": 0.8846153846153846,
-     "false_alarms": 0.18315003612426747,
-     "steps_with_safe_choice": 0.936046511627907,
+     "false_alarms": 0.18712370554708196,
+     "steps_with_safe_choice": 0.9344426623897354,
      "chosen_in_conflict": 0.0006014434643143544,
-     "chosen_progress_m": 38.088395574816815,
-     "chosen_accel": 0.2355653568564555,
-     "containment": 0.9541892766071933,
-     "near_points_contained": 0.9422264682220435,
+     "chosen_progress_m": 37.92726719865076,
+     "chosen_accel": 0.20749799518845227,
+     "containment": 0.9548128257661611,
+     "near_points_contained": 0.942015603463273,
      "containment_by_kind": {
       "lane": {
-       "intervals": 406004,
-       "contained": 0.9468995379355868,
-       "near_points_contained": 0.9163433249477678
+       "intervals": 436110,
+       "contained": 0.9481094219348329,
+       "near_points_contained": 0.9170008516549392
       },
       "predicted": {
-       "intervals": 42761,
-       "contained": 0.9774560931690092,
-       "near_points_contained": 0.95
+       "intervals": 43429,
+       "contained": 0.9774574593013885,
+       "near_points_contained": 0.9484262486509439
       },
       "static": {
-       "intervals": 53620,
-       "contained": 0.9884371503170459,
-       "near_points_contained": 0.999617180920297
+       "intervals": 54660,
+       "contained": 0.9879253567508233,
+       "near_points_contained": 0.9996245400615754
       },
       "envelope": {
-       "intervals": 2848,
-       "contained": 0.9975421348314607,
-       "near_points_contained": 0.9951311449662321
+       "intervals": 2928,
+       "contained": 0.9976092896174863,
+       "near_points_contained": 0.9952123552123552
       },
       "free": {
        "intervals": 260,
@@ -1676,21 +1656,21 @@
       }
      },
      "occupied_share": {
-      "1 s": 0.023547621504488702,
-      "2 s": 0.058267369283178154,
-      "3 s": 0.1436636124853542,
-      "4 s": 0.23829974356987133
+      "1 s": 0.023526983799401508,
+      "2 s": 0.05936089498103205,
+      "3 s": 0.14709928317767812,
+      "4 s": 0.2435867195476586
      },
      "occupied_m2": {
-      "1 s": 1.1241379310344828,
-      "2 s": 12.75665024630542,
-      "3 s": 62.4551724137931,
-      "4 s": 139.34876847290641
+      "1 s": 1.1231527093596059,
+      "2 s": 12.996059113300493,
+      "3 s": 63.9487684729064,
+      "4 s": 142.44039408866996
      },
-     "build_ms_mean": 6.806543203697055,
-     "build_ms_p99": 13.116741000430924,
-     "check_ms_mean": 8.504009843622665,
-     "sets_per_step": 5.494386527666399
+     "build_ms_mean": 2.619171409177643,
+     "build_ms_p99": 6.2264288603546465,
+     "check_ms_mean": 3.316533607855666,
+     "sets_per_step": 5.945870088211708
     }
    },
    "reach_area_m2": {
@@ -1701,5 +1681,5 @@
    }
   }
  },
- "seconds": 2246.3807892799377
+ "seconds": 1788.2326338291168
 }
