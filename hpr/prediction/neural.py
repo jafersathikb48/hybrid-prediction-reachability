@@ -165,7 +165,8 @@ class NetworkWeights:
 
 
 def _silu(x: np.ndarray) -> np.ndarray:
-    return x / (1.0 + np.exp(-x))
+    # x * sigmoid(x), written with tanh so large inputs do not overflow
+    return x * (0.5 + 0.5 * np.tanh(0.5 * x))
 
 
 def load_weights(path: str) -> NetworkWeights:

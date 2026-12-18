@@ -41,6 +41,7 @@ from hpr.env.generator import ScenarioConfig  # noqa: E402
 from hpr.env.lane_map import MOVE_TYPES  # noqa: E402
 from hpr.env.map_loader import load_map  # noqa: E402
 from hpr.env.sensors import REALISTIC  # noqa: E402
+from hpr.prediction import PredictionConfig  # noqa: E402
 from hpr.prediction.evaluation import (Scores, cached_run, coverage_curves, replay, resolve_map,  # noqa: E402
                                        run_jobs, summary)
 
@@ -49,6 +50,14 @@ POLICIES = ("fixed", "pooled", "by_destination", "personal")
 POLICY_LABELS = {"fixed": "Fixed margin", "pooled": "Pooled conformal", "by_destination": "Per destination",
                  "personal": "Per destination + personal", "full": "Full (+ adaptive level)"}
 MODEL_STAT, MODEL_NEURAL = "statistical", "statistical + neural"
+
+
+def default_workers(maps: list[str]) -> int:
+    """All cores for the small built-in maps; at most 4 processes for real-road maps, which need
+    about 1 GB of memory each (8 used up a 16 GB laptop)."""
+    cores = os.cpu_count() or 1
+    small = all(m in MAPS for m in maps)
+    return cores if small else min(cores, 4)
 
 
 def seed_range(text: str) -> list[int]:
@@ -66,7 +75,7 @@ def _record_job(job):
 
 
 def _replay_job(job):
-    map_name, calib, test, cache, neural = job
+    map_name, calib, test, cache, neural, every = job
     cfg = ScenarioConfig(sensor=REALISTIC)
     model = None
     if neural:
@@ -74,7 +83,8 @@ def _replay_job(job):
         model = NeuralTrajectoryModel(neural, load_map(resolve_map(map_name)))
     runs = (cached_run(map_name, s, cfg, cache) for s in list(calib) + list(test))
     t0 = time.time()
-    sc, memory = replay(runs, model=model, policies=POLICIES, warmup=len(calib))
+    sc, memory = replay(runs, config=PredictionConfig(background_every=every), model=model, policies=POLICIES,
+                        warmup=len(calib))
     return map_name, MODEL_NEURAL if neural else MODEL_STAT, sc, memory.stats(), time.time() - t0
 
 
@@ -148,7 +158,8 @@ def report(results: dict, per_map: dict, args, seconds: float) -> str:
     lines.append(f"| True hard brakes (below -3.5 m/s²) caught as speed failures within 1 s | "
                  f"{fmt(f['hard_brakes_caught'], '{:.1%}')} of {f['hard_brakes']} |")
     for k, r in f["response"].items():
-        lines.append(f"| Coverage in the 1.2 s after a {k} failure: with its response / without | "
+        article = "an" if k[0] in "aeiou" else "a"
+        lines.append(f"| Coverage in the 1.2 s after {article} {k} failure: with its response / without | "
                      f"{fmt(r['coverage_with'], '{:.1%}')} / {fmt(r['coverage_without'], '{:.1%}')} |")
     lines.append("")
 
@@ -176,7 +187,19 @@ def report(results: dict, per_map: dict, args, seconds: float) -> str:
     return "\n".join(lines)
 
 
-def plot(results: dict, scores: dict, out: str) -> list[str]:
+def curves(scores: dict) -> dict:
+    """Coverage and mean margin per horizon step, per model and policy (kept in results.json)."""
+    out = {}
+    for model, sc in scores.items():
+        out[model] = {}
+        for pol in sc.policies:
+            if (pol, "all") in sc.cov_hit:
+                cov, mg = coverage_curves(sc, pol)
+                out[model][pol] = {"coverage": [float(c) for c in cov], "margin": [float(m) for m in mg]}
+    return out
+
+
+def plot(results: dict, curve: dict, out: str) -> list[str]:
     import matplotlib
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
@@ -195,11 +218,14 @@ def plot(results: dict, scores: dict, out: str) -> list[str]:
         vals = [s["coverage_by_move"][pol].get(mv, np.nan) for mv in MOVE_TYPES]
         ax.bar(np.arange(len(MOVE_TYPES)) + (i - (len(pols) - 1) / 2) * width, vals, width,
                label=POLICY_LABELS[pol], color=colours[pol])
+    lowest = min(v for pol in pols for v in s["coverage_by_move"][pol].values() if v == v)
+    bottom = max(0.0, min(0.7, np.floor((lowest - 0.03) * 20) / 20))
     ax.axhline(0.95, color="#c0392b", lw=1, ls="--")
-    ax.text(len(MOVE_TYPES) - 0.5, 0.952, "target 95 %", color="#c0392b", fontsize=7, ha="right", va="bottom")
+    ax.text(1.005, 0.95, "target\n95 %", color="#c0392b", fontsize=7, ha="left", va="center",
+            transform=ax.get_yaxis_transform())
     ax.set_xticks(range(len(MOVE_TYPES)))
     ax.set_xticklabels([m.replace("_", " ") for m in MOVE_TYPES], fontsize=8)
-    ax.set_ylim(0.7, 1.0)
+    ax.set_ylim(bottom, 1.0)
     ax.set_ylabel("coverage")
     ax.set_title("Coverage of the true position, by move type", fontsize=10)
     ax.legend(fontsize=7, ncol=5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.1))
@@ -218,16 +244,18 @@ def plot(results: dict, scores: dict, out: str) -> list[str]:
     fig.savefig(paths[-1], dpi=150)
     plt.close(fig)
 
+    if not curve:           # results saved before the curves were kept: the first figure only
+        return paths
+
     # 2. coverage and margin over the horizon
-    sc = scores[MODEL_STAT]
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.4))
     for pol in pols:
-        cov, mg = coverage_curves(sc, pol)
+        cov, mg = np.array(curve[MODEL_STAT][pol]["coverage"]), np.array(curve[MODEL_STAT][pol]["margin"])
         t = 0.2 * np.arange(1, len(cov) + 1)
         axes[0].plot(t, cov, color=colours[pol], label=POLICY_LABELS[pol], lw=1.6)
         axes[1].plot(t, mg, color=colours[pol], lw=1.6)
     axes[0].axhline(0.95, color="#c0392b", lw=1, ls="--")
-    axes[0].set_ylim(0.7, 1.0)
+    axes[0].set_ylim(bottom, 1.0)
     axes[0].set_title("Coverage over the horizon", fontsize=10)
     axes[1].set_title("Mean margin over the horizon (m)", fontsize=10)
     for ax in axes:
@@ -260,8 +288,8 @@ def plot(results: dict, scores: dict, out: str) -> list[str]:
     ax.spines[["top", "right"]].set_visible(False)
     ax = axes[1]
     for model, col in ((MODEL_STAT, "#3b8bc2"), (MODEL_NEURAL, "#1d3f72")):
-        if model in scores:
-            cov, mg = coverage_curves(scores[model], "full")
+        if model in curve:
+            mg = np.array(curve[model]["full"]["margin"])
             tt = 0.2 * np.arange(1, len(mg) + 1)
             ax.plot(tt, mg, color=col, lw=1.8,
                     label=f"{model} (coverage {results[model]['coverage']['full']:.1%})")
@@ -283,12 +311,23 @@ def main() -> None:
     ap.add_argument("--calib-seeds", default="60-79", help="scenarios that only teach the memory")
     ap.add_argument("--test-seeds", default="100-139", help="scored scenarios")
     ap.add_argument("--neural", default=None, help="weights from train_neural_predictor.py, to compare")
+    ap.add_argument("--background-every", type=int, default=1,
+                    help="predict vehicles that are not high-risk every n-th step (PredictionConfig)")
     ap.add_argument("--cache", default=os.path.join("outputs", "prediction_runs"))
-    ap.add_argument("--workers", type=int, default=None, help="parallel processes (default: all cores)")
+    ap.add_argument("--workers", type=int, default=None,
+                    help="parallel processes (default: all cores on built-in maps, at most 4 on real roads)")
     ap.add_argument("--out", default=os.path.join("outputs", "prediction_eval"))
+    ap.add_argument("--replot", action="store_true", help="only redraw the figures from OUT/results.json")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
+    if args.replot:
+        with open(os.path.join(args.out, "results.json")) as fh:
+            saved = json.load(fh)
+        figs = plot(saved["results"], saved.get("curves", {}), args.out)
+        print("redrew", ", ".join(os.path.basename(f) for f in figs))
+        return
     t0 = time.time()
+    workers = args.workers or default_workers(args.maps)
 
     calib, test = seed_range(args.calib_seeds), seed_range(args.test_seeds)
     if set(calib) & set(test):
@@ -302,13 +341,13 @@ def main() -> None:
         if any(trained.get(m, set()) & (set(calib) | set(test)) for m in args.maps):
             print("warning: the network was trained on some of these scenarios")
     jobs = [(m, s, args.cache) for m in args.maps for s in calib + test]
-    print(f"recording {len(jobs)} scenarios (cached in {args.cache}) ...")
-    run_jobs(_record_job, jobs, args.workers)
+    print(f"recording {len(jobs)} scenarios with {workers} processes (cached in {args.cache}) ...")
+    run_jobs(_record_job, jobs, workers)
     print(f"  done in {time.time() - t0:.0f} s; replaying ...")
 
     models = [None] + ([args.neural] if args.neural else [])
-    out = run_jobs(_replay_job, [(m, calib, test, args.cache, nn) for nn in models for m in args.maps],
-                   args.workers)
+    out = run_jobs(_replay_job, [(m, calib, test, args.cache, nn, args.background_every)
+                                 for nn in models for m in args.maps], workers)
     scores: dict[str, Scores] = {}
     per_map = {}
     memory_stats = {}
@@ -319,16 +358,18 @@ def main() -> None:
             scores[model] = Scores(policies=sc.policies)
         scores[model].merge(sc)
     results = {m: summary(sc) for m, sc in scores.items()}
+    curve = curves(scores)
     seconds = time.time() - t0
 
     with open(os.path.join(args.out, "results.json"), "w") as fh:
         json.dump({"maps": args.maps, "calibration_seeds": args.calib_seeds, "test_seeds": args.test_seeds,
-                   "results": results, "per_map": {f"{k[0]} / {k[1]}": v for k, v in per_map.items()},
+                   "background_every": args.background_every, "results": results, "curves": curve,
+                   "per_map": {f"{k[0]} / {k[1]}": v for k, v in per_map.items()},
                    "memory": memory_stats, "seconds": seconds}, fh, indent=1, default=float)
     text = report(results, per_map, args, seconds)
     with open(os.path.join(args.out, "results.md"), "w", encoding="utf-8") as fh:
         fh.write(text)
-    figs = plot(results, scores, args.out)
+    figs = plot(results, curve, args.out)
     print(text)
     print("wrote", os.path.join(args.out, "results.md"), "and", ", ".join(os.path.basename(f) for f in figs))
 

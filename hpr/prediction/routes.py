@@ -46,12 +46,12 @@ class PathSampler:
         self.v_curve_cache: dict = {}
 
     def xy(self, s: np.ndarray) -> np.ndarray:
-        s = np.clip(s, 0.0, self.length)
+        s = np.minimum(np.maximum(s, 0.0), self.length)
         return np.column_stack([np.interp(s, self._s, self._x), np.interp(s, self._s, self._y)])
 
     def heading(self, s: np.ndarray) -> np.ndarray:
-        i = np.clip(np.searchsorted(self._s, np.clip(s, 0.0, self.length), side="right") - 1, 0, self._last)
-        return self._head[i]
+        i = np.searchsorted(self._s, np.minimum(np.maximum(s, 0.0), self.length), side="right") - 1
+        return self._head[np.minimum(np.maximum(i, 0), self._last)]
 
     def pose(self, s: np.ndarray, d: np.ndarray | float = 0.0) -> tuple[np.ndarray, np.ndarray]:
         """Points shifted sideways by ``d`` (+ = left) and the path heading there."""
@@ -92,6 +92,16 @@ class PathSampler:
         return s, v
 
 
+    def curve_speed_list(self, lat_accel: float, decel: float, step: float = 1.0) -> tuple[list, list]:
+        """``curve_speed`` as plain Python lists (quicker to index one value at a time)."""
+        key = ("list", lat_accel, decel, step)
+        hit = self.v_curve_cache.get(key)
+        if hit is None:
+            s, v = self.curve_speed(lat_accel, decel, step)
+            hit = self.v_curve_cache[key] = (s.tolist(), v.tolist())
+        return hit
+
+
 class RouteIndex:
     """Lane matching, destination candidates and extended reference paths for one map."""
 
@@ -102,6 +112,7 @@ class RouteIndex:
         self.match_heading = match_heading
         self.match_margin = match_margin
         self._paths: dict[str, PathSampler] = {}
+        self._boxes: dict[str, tuple[float, float, float, float]] = {}
         self._through: dict[str, list[Destination]] = {}
         for d in lane_map.destinations.values():
             if d.move in LANE_CHANGES:
@@ -110,6 +121,12 @@ class RouteIndex:
                 self._through.setdefault(lid, []).append(d)
 
     # ------------------------------------------------------------ lanes
+    def _box(self, lane: Lane) -> tuple[float, float, float, float]:
+        p = lane.centerline.points
+        box = (float(p[:, 0].min()), float(p[:, 0].max()), float(p[:, 1].min()), float(p[:, 1].max()))
+        self._boxes[lane.id] = box
+        return box
+
     def match(self, x: float, y: float, yaw: float, previous: str | None = None,
               hysteresis: float = 0.4) -> LaneMatch | None:
         """Lane the vehicle is on: the closest lane pointing its way, with a preference for
@@ -120,7 +137,12 @@ class RouteIndex:
         if previous is not None and previous in self.map.lanes:
             prev_lane = self.map.lanes[previous]
             prev_related = {previous, *prev_lane.successors}
+        boxes = self._boxes
         for lane in self.map.lanes_near(x, y):
+            x0, x1, y0, y1 = boxes.get(lane.id) or self._box(lane)
+            reach = lane.width / 2.0 + self.match_margin
+            if x < x0 - reach or x > x1 + reach or y < y0 - reach or y > y1 + reach:
+                continue            # the centreline is further than that everywhere
             s, d = lane.centerline.project(x, y)
             if abs(d) > lane.width / 2.0 + self.match_margin:
                 continue
