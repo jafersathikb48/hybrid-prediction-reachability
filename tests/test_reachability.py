@@ -66,6 +66,34 @@ def test_vehicle_behind_in_ego_lane_is_rear_and_left_out_of_the_check():
     assert res.check(stop, ignore=("follower",), include_rear=True).safe[0]
 
 
+def test_a_vehicle_the_sensor_misses_for_a_moment_keeps_its_sets_moved_on_in_time():
+    m = straight_road()
+    y0 = m.lane("E_0").centerline.point_at(0.0)[1]
+    y1 = m.lane("E_1").centerline.point_at(0.0)[1]
+    ego = VehicleState(30.0, y1, 0.0, 10.0)
+    builder = Reachability(m)
+    first = builder.update(world(ego, [vehicle("side", 50.0, y0, v=10.0)])).get("side")
+    # the next step the detection drops out: the sets built 0.2 s ago carry on, one interval on
+    lost = builder.update(world(ego, [], t=0.2)).get("side")
+    assert lost is not None and lost.reason.startswith("not seen for 0.2 s")
+    assert len(lost.sets) == len(first.sets)
+    for k in range(len(first.sets) - 1):
+        assert np.array_equal(lost.sets[k], first.sets[k + 1])
+    # the last interval had no set yet: the final one, stretched on along the lane
+    tail, end = lost.sets[-1], first.sets[-1]
+    assert np.allclose(tail[:, [0, 1, 3, 4]], end[:, [0, 1, 3, 4]])
+    assert np.all(tail[:, 2] > end[:, 2] + 4.0)        # 0.2 s at 10 m/s plus 4 s of speeding up
+    assert builder.update(world(ego, [], t=0.4)).get("side") is not None
+    assert builder.update(world(ego, [], t=0.6)).get("side") is not None
+    assert builder.update(world(ego, [], t=0.8)).get("side") is None        # gone after 0.6 s
+    # seen again, it gets fresh sets; a vehicle screening leaves out is not carried on
+    back = builder.update(world(ego, [vehicle("side", 66.0, y0, v=10.0)], t=1.0)).get("side")
+    assert back is not None and not back.reason.startswith("not seen")
+    off = Reachability(m, ReachabilityConfig(coast=0.0))
+    off.update(world(ego, [vehicle("side", 50.0, y0, v=10.0)]))
+    assert off.update(world(ego, [], t=0.2)).get("side") is None
+
+
 def test_constant_velocity_and_worst_case_policies():
     m = straight_road()
     y0 = m.lane("E_0").centerline.point_at(0.0)[1]

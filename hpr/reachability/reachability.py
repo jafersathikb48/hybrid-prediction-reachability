@@ -133,6 +133,8 @@ class ReachabilityConfig:
     cover: float = 1.1                   # capsule radius / half width when covering a box
     stopped_pull_away: bool = True       # stopped vehicles may drive off along their lane
     rear_yield: bool = True              # vehicles behind the ego in its lane keep their distance
+    coast: float = 0.6                   # s a vehicle the sensor briefly loses keeps its last sets,
+                                         # moved on in time (0: drop it at once)
     rear_heading: float = math.radians(30.0)
     limits: dict = field(default_factory=lambda: dict(DEFAULT_LIMITS))
     ego_limits: MotionLimits | None = None   # default: from the ego's VehicleParams
@@ -395,9 +397,11 @@ class Reachability:
                                speed_noise=cfg.speed_noise)
         self._static: dict[str, list] = {}       # id -> [n, sum x, sum y, sum cos, sum sin, last seen]
         self._line_cache: dict[int, object] = {}
+        self._last: dict[str, tuple] = {}        # id -> (time, occupancy, speed, limits) when last seen
 
     def reset(self) -> None:
         self._static.clear()
+        self._last.clear()
 
     # ------------------------------------------------------------ limits
     def ego_limits(self) -> MotionLimits:
@@ -444,11 +448,54 @@ class Reachability:
             occ.rear = rear
             occs.append(occ)
         self._forget_static(seen_static, state.time)
+        occs += self._coast(state, occs)
         ego_reach = self._ego_reach(state, times, ego_lane)
         h, r = body_cover(ego.length, ego.width, cfg.cover)
         res = ReachabilityResult(state.time, times, occs, ego_reach, (h, r), policy=pol.name)
         res.compute_time = time.perf_counter() - t0
         return res
+
+    def _coast(self, state: WorldState, occs: list[Occupancy]) -> list[Occupancy]:
+        """Sets for vehicles the sensor missed this step. A detection can drop out for a step
+        while the vehicle is still metres away, so for up to ``coast`` seconds the sets it had
+        when last seen are kept, moved on in time: the set for the interval that has now begun
+        is the one built for it then. The last intervals, which those sets did not reach, take
+        the final set stretched the way the vehicle goes by how far it could still get."""
+        cfg = self.config
+        now = state.time
+        fresh = {o.id for o in occs}
+        present = {o.id for o in state.obstacles}
+        kept: dict[str, tuple] = {}
+        out = []
+        for oid, rec in self._last.items():
+            if oid in fresh or oid in present:
+                continue
+            t, occ, v, lim = rec
+            shift = int(round((now - t) / cfg.dt))
+            if shift < 1 or now - t > cfg.coast + 1e-6:
+                continue
+            K = len(occ.sets)
+            sets = occ.sets[shift:]
+            last = occ.sets[-1]
+            axis = last[:, 2:4] - last[:, 0:2]
+            length = np.hypot(axis[:, 0], axis[:, 1])
+            along = length > 1e-6
+            axis[along] /= length[along, None]
+            for j in range(1, min(shift, K) + 1):
+                # capsules run the way the vehicle goes: stretch each by how far it could still go
+                d = j * cfg.dt * (v + lim.max_accel * cfg.horizon)
+                tail = last.copy()
+                tail[along, 2:4] += axis[along] * d
+                tail[~along, 4] += d
+                sets.append(tail)
+            out.append(Occupancy(occ.id, occ.kind, occ.label, f"not seen for {now - t:.1f} s: {occ.reason}",
+                                 sets[:K], rear=occ.rear, vtype=occ.vtype, kinds=list(occ.kinds)))
+            kept[oid] = rec
+        speed = {o.id: o.v for o in state.obstacles}
+        for occ in occs:
+            kept[occ.id] = (now, occ, speed.get(occ.id, 0.0), limits_for(occ.vtype, cfg.limits))
+        self._last = kept
+        return out
 
     # ----------------------------------------------------------- per kind
     def _static_occupancy(self, o, now: float, K: int) -> Occupancy:
