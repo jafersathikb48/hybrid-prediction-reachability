@@ -14,5 +14,9 @@ Entry point: ``Reachability.update(state, screening, prediction)``, then
 """
 
 from .geometry import body_cover, capsule_gap, segment_distance, swept_capsules
+from .sets import DEFAULT_LIMITS, LaneReach, MotionLimits, kinematic_fan, limits_for
 
-__all__ = ["body_cover", "capsule_gap", "segment_distance", "swept_capsules"]
+__all__ = [
+    "MotionLimits", "DEFAULT_LIMITS", "limits_for", "LaneReach", "kinematic_fan", "body_cover", "capsule_gap",
+    "segment_distance", "swept_capsules",
+]
