@@ -1,0 +1,6260 @@
+{
+ "maps": [
+  "sample_grid",
+  "sample_area",
+  "four_way_intersection",
+  "straight_road"
+ ],
+ "seeds": "100-119",
+ "warmup": 6,
+ "level": null,
+ "policy": "hybrid",
+ "duration": 90.0,
+ "seconds": 649.8997800350189,
+ "summary": {
+  "totals": {
+   "planner": {
+    "drives": 80,
+    "goal_rate": 0.825,
+    "collision_rate": 0.0,
+    "timeout_rate": 0.175,
+    "completion": 0.957553463476701,
+    "collisions_by_kind": {},
+    "min_gap_p5": 0.7488637939044339,
+    "off_road_time": 0.053125,
+    "mean_speed": 7.064153403334745,
+    "stopped_share": 0.13863966799778743,
+    "longest_stop": 67.29999999999832,
+    "hard_brakes_per_km": 7.808523926930715,
+    "rms_jerk": 2.995121216338485,
+    "lat_accel_p95": 1.0384061106283486,
+    "cross_track_rms": 0.06667296172244128,
+    "speed_error_rms": 0.006291409914112702,
+    "status": {
+     "clear": 0.5759302431086926,
+     "fail-safe": 0.4119392766890124,
+     "fail-safe (hard)": 0.0023188170574395097,
+     "fallback": 0.009811663144855527
+    },
+    "compute_ms": {
+     "screening": [
+      3.9723260020387885,
+      21.72450931014737
+     ],
+     "prediction": [
+      12.396554416064394,
+      115.36126160999629
+     ],
+     "reachability": [
+      4.737387857652617,
+      29.414504379919883
+     ],
+     "planning": [
+      29.51886988554504,
+      114.79458598018482
+     ],
+     "total": [
+      50.625138161300846,
+      282.12922582006286
+     ]
+    }
+   },
+   "reference": {
+    "drives": 80,
+    "goal_rate": 0.8875,
+    "collision_rate": 0.0,
+    "timeout_rate": 0.1125,
+    "completion": 0.9673249495020737,
+    "collisions_by_kind": {},
+    "min_gap_p5": 0.4101493820792526,
+    "off_road_time": 0.006875000000000001,
+    "mean_speed": 7.499168676604574,
+    "stopped_share": 0.11395736165627493,
+    "longest_stop": 28.750000000000274,
+    "hard_brakes_per_km": 4.957742978484945,
+    "rms_jerk": 4.0886127693987095,
+    "lat_accel_p95": 1.1700320468079488
+   }
+  },
+  "per_map": {
+   "sample_grid": {
+    "planner": {
+     "drives": 20,
+     "goal_rate": 0.8,
+     "collision_rate": 0.0,
+     "timeout_rate": 0.2,
+     "completion": 0.942156049610319,
+     "collisions_by_kind": {},
+     "min_gap_p5": 0.3188974345560563,
+     "off_road_time": 0.2125,
+     "mean_speed": 5.460393989005058,
+     "stopped_share": 0.23103669580905803,
+     "longest_stop": 67.29999999999832,
+     "hard_brakes_per_km": 12.051261224603913,
+     "rms_jerk": 3.185684156227925,
+     "lat_accel_p95": 1.1614355586850058,
+     "cross_track_rms": 0.08485952842355673,
+     "speed_error_rms": 0.00685399150909121,
+     "status": {
+      "clear": 0.6750719097411746,
+      "fail-safe": 0.30345299238602125,
+      "fail-safe (hard)": 0.0036692660397221973,
+      "fallback": 0.017805831833082007
+     },
+     "compute_ms": {
+      "screening": [
+       3.7028068156423046,
+       9.754957470045154
+      ],
+      "prediction": [
+       10.427271950915324,
+       30.98022902035154
+      ],
+      "reachability": [
+       4.516212761911184,
+       12.171880599817085
+      ],
+      "planning": [
+       24.19096516276133,
+       61.614824599837426
+      ],
+      "total": [
+       42.83725669123015,
+       86.57866756004294
+      ]
+     }
+    },
+    "reference": {
+     "drives": 20,
+     "goal_rate": 0.9,
+     "collision_rate": 0.0,
+     "timeout_rate": 0.1,
+     "completion": 0.981983527652449,
+     "collisions_by_kind": {},
+     "min_gap_p5": 0.2961561408912437,
+     "off_road_time": 0.027500000000000004,
+     "mean_speed": 6.244208654596907,
+     "stopped_share": 0.15958611261584893,
+     "longest_stop": 23.800000000000203,
+     "hard_brakes_per_km": 5.228533013759882,
+     "rms_jerk": 4.939442035809453,
+     "lat_accel_p95": 1.9284859917502728
+    }
+   },
+   "sample_area": {
+    "planner": {
+     "drives": 20,
+     "goal_rate": 0.5,
+     "collision_rate": 0.0,
+     "timeout_rate": 0.5,
+     "completion": 0.8880578042964846,
+     "collisions_by_kind": {},
+     "min_gap_p5": 0.9108209802802147,
+     "off_road_time": 0.0,
+     "mean_speed": 5.908026258691918,
+     "stopped_share": 0.2699367464594612,
+     "longest_stop": 40.59999999999983,
+     "hard_brakes_per_km": 8.861067980316063,
+     "rms_jerk": 3.041915609882568,
+     "lat_accel_p95": 0.15507151105270306,
+     "cross_track_rms": 0.013610219262110049,
+     "speed_error_rms": 0.005450986871986061,
+     "status": {
+      "clear": 0.5548476851600855,
+      "fail-safe": 0.43029139406719585,
+      "fail-safe (hard)": 0.002069588420146593,
+      "fallback": 0.012791332352571965
+     },
+     "compute_ms": {
+      "screening": [
+       6.674745971876564,
+       21.72450931014737
+      ],
+      "prediction": [
+       25.73592743826608,
+       115.36126160999629
+      ],
+      "reachability": [
+       8.225074395045166,
+       29.414504379919883
+      ],
+      "planning": [
+       30.57674841073624,
+       114.79458598018482
+      ],
+      "total": [
+       71.21249621592405,
+       282.12922582006286
+      ]
+     }
+    },
+    "reference": {
+     "drives": 20,
+     "goal_rate": 0.65,
+     "collision_rate": 0.0,
+     "timeout_rate": 0.35,
+     "completion": 0.8873162703558457,
+     "collisions_by_kind": {},
+     "min_gap_p5": 0.7332181252079816,
+     "off_road_time": 0.0,
+     "mean_speed": 6.030071520619224,
+     "stopped_share": 0.2555065482003944,
+     "longest_stop": 28.750000000000274,
+     "hard_brakes_per_km": 7.596179212213099,
+     "rms_jerk": 5.235041764699599,
+     "lat_accel_p95": 0.0004942594854943417
+    }
+   },
+   "four_way_intersection": {
+    "planner": {
+     "drives": 20,
+     "goal_rate": 1.0,
+     "collision_rate": 0.0,
+     "timeout_rate": 0.0,
+     "completion": 1.0,
+     "collisions_by_kind": {},
+     "min_gap_p5": 1.4098871554958883,
+     "off_road_time": 0.0,
+     "mean_speed": 5.815056659963548,
+     "stopped_share": 0.05358522972263048,
+     "longest_stop": 13.450000000000056,
+     "hard_brakes_per_km": 4.6107707830074345,
+     "rms_jerk": 2.772805049156976,
+     "lat_accel_p95": 2.170317450101419,
+     "cross_track_rms": 0.11708846872755521,
+     "speed_error_rms": 0.00626552126300977,
+     "status": {
+      "clear": 0.5540511442203206,
+      "fail-safe": 0.43758582977355376,
+      "fail-safe (hard)": 0.0035364137698892474,
+      "fallback": 0.004826612236236394
+     },
+     "compute_ms": {
+      "screening": [
+       2.699658635374024,
+       9.082715990152774
+      ],
+      "prediction": [
+       7.516938191372901,
+       30.115768419882418
+      ],
+      "reachability": [
+       3.2309081535512307,
+       9.415661999928492
+      ],
+      "planning": [
+       27.626747666346006,
+       95.82528442980221
+      ],
+      "total": [
+       41.07425264664416,
+       120.3216611597418
+      ]
+     }
+    },
+    "reference": {
+     "drives": 20,
+     "goal_rate": 1.0,
+     "collision_rate": 0.0,
+     "timeout_rate": 0.0,
+     "completion": 1.0,
+     "collisions_by_kind": {},
+     "min_gap_p5": 1.3698330128000118,
+     "off_road_time": 0.0,
+     "mean_speed": 6.692118098215758,
+     "stopped_share": 0.04073678580885638,
+     "longest_stop": 7.79999999999998,
+     "hard_brakes_per_km": 3.44947595377719,
+     "rms_jerk": 3.8185183608104345,
+     "lat_accel_p95": 2.751147935996028
+    }
+   },
+   "straight_road": {
+    "planner": {
+     "drives": 20,
+     "goal_rate": 1.0,
+     "collision_rate": 0.0,
+     "timeout_rate": 0.0,
+     "completion": 1.0,
+     "collisions_by_kind": {},
+     "min_gap_p5": 0.8342475395342885,
+     "off_road_time": 0.0,
+     "mean_speed": 11.073136705678449,
+     "stopped_share": 0.0,
+     "longest_stop": 0.0,
+     "hard_brakes_per_km": 2.4479498208315835,
+     "rms_jerk": 2.980080050086474,
+     "lat_accel_p95": 0.6667999226742672,
+     "cross_track_rms": 0.0511336304765431,
+     "speed_error_rms": 0.006595140012363765,
+     "status": {
+      "clear": 0.5197502333131891,
+      "fail-safe": 0.47642689052927906,
+      "fail-safe (hard)": 0.0,
+      "fallback": 0.003822876157531745
+     },
+     "compute_ms": {
+      "screening": [
+       2.812092585262258,
+       9.75974827998925
+      ],
+      "prediction": [
+       5.906080083703268,
+       21.461113849977654
+      ],
+      "reachability": [
+       2.9773561201028897,
+       10.566735350062116
+      ],
+      "planning": [
+       35.6810183023366,
+       102.47453444007988
+      ],
+      "total": [
+       47.376547091405016,
+       121.39355032008096
+      ]
+     }
+    },
+    "reference": {
+     "drives": 20,
+     "goal_rate": 1.0,
+     "collision_rate": 0.0,
+     "timeout_rate": 0.0,
+     "completion": 1.0,
+     "collisions_by_kind": {},
+     "min_gap_p5": 0.8999999999999986,
+     "off_road_time": 0.0,
+     "mean_speed": 11.030276432986406,
+     "stopped_share": 0.0,
+     "longest_stop": 0.0,
+     "hard_brakes_per_km": 1.2231987881736393,
+     "rms_jerk": 2.36144891627535,
+     "lat_accel_p95": 0.0
+    }
+   }
+  }
+ },
+ "drives": [
+  {
+   "map": "sample_grid",
+   "seed": 100,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 89.15,
+   "route_length": 339.7941520646342,
+   "progress": 334.9255994848894,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0489331387672536,
+   "off_road_time": 0.0,
+   "mean_speed": 3.7000729132601085,
+   "stopped_share": 0.3892316320807628,
+   "longest_stop": 22.85000000000019,
+   "hard_brakes": 2,
+   "rms_jerk": 2.871571586500006,
+   "lat_accel_p95": 1.9686298770281845,
+   "cross_track_rms": 0.08274529816505219,
+   "speed_error_rms": 0.005872698957413861,
+   "status": {
+    "clear": 0.6883408071748879,
+    "fail-safe": 0.3004484304932735,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.011210762331838564
+   },
+   "compute_ms": {
+    "screening": [
+     3.5914129147948946,
+     6.303988800186744
+    ],
+    "prediction": [
+     11.131695040356771,
+     24.01982129988483
+    ],
+    "reachability": [
+     4.541873798210457,
+     8.292589250049788
+    ],
+    "planning": [
+     19.12499802913755,
+     44.2217932499034
+    ],
+    "total": [
+     38.38997978249967,
+     73.96306574996747
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 100,
+   "driver": "reference",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 340.3060591201323,
+   "progress": 230.17439320617908,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3975525384111904,
+   "off_road_time": 0.0,
+   "mean_speed": 2.4922938937408285,
+   "stopped_share": 0.5355555555555556,
+   "longest_stop": 11.500000000000028,
+   "hard_brakes": 5,
+   "rms_jerk": 5.26909148627369,
+   "lat_accel_p95": 1.639383422874622,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 0.676374654630891
+  },
+  {
+   "map": "sample_grid",
+   "seed": 101,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 337.33245988603744,
+   "progress": 89.91578798437442,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0032679138243168,
+   "off_road_time": 0.0,
+   "mean_speed": 0.9446366232834245,
+   "stopped_share": 0.8283333333333334,
+   "longest_stop": 67.29999999999832,
+   "hard_brakes": 3,
+   "rms_jerk": 1.6207668807744888,
+   "lat_accel_p95": 0.0010614508139117338,
+   "cross_track_rms": 0.001879351032134779,
+   "speed_error_rms": 0.0022631559221265134,
+   "status": {
+    "clear": 0.8844444444444445,
+    "fail-safe": 0.10888888888888888,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.006666666666666667
+   },
+   "compute_ms": {
+    "screening": [
+     4.167385671110726,
+     8.08537987001273
+    ],
+    "prediction": [
+     11.224086213329024,
+     21.82426682981258
+    ],
+    "reachability": [
+     4.662452831109679,
+     7.524522939843335
+    ],
+    "planning": [
+     16.040266668892905,
+     39.39656061990718
+    ],
+    "total": [
+     36.09419138444233,
+     59.15168148018434
+    ]
+   },
+   "completion": 0.2665494687785192
+  },
+  {
+   "map": "sample_grid",
+   "seed": 101,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 53.45,
+   "route_length": 338.1412118240264,
+   "progress": 333.21959962381095,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9999999999999716,
+   "off_road_time": 0.0,
+   "mean_speed": 6.12157257854828,
+   "stopped_share": 0.1253507951356408,
+   "longest_stop": 6.549999999999985,
+   "hard_brakes": 0,
+   "rms_jerk": 4.000151302935721,
+   "lat_accel_p95": 1.8492756942140067,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 102,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 41.25,
+   "route_length": 341.49748191836414,
+   "progress": 336.5781294351673,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.59999999999998,
+   "off_road_time": 0.0,
+   "mean_speed": 8.036288077895065,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 2.6489050762048962,
+   "lat_accel_p95": 2.012772051213572,
+   "cross_track_rms": 0.09381101507216517,
+   "speed_error_rms": 0.007615206019340369,
+   "status": {
+    "clear": 0.5700483091787439,
+    "fail-safe": 0.4251207729468599,
+    "fail-safe (hard)": 0.004830917874396135,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     3.0724992125830184,
+     5.956019259911044
+    ],
+    "prediction": [
+     9.281006927541904,
+     20.50554886011014
+    ],
+    "reachability": [
+     4.29763223670913,
+     8.099907820087537
+    ],
+    "planning": [
+     21.986750613514275,
+     46.94050985976901
+    ],
+    "total": [
+     38.63788899034833,
+     69.19088463990192
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 102,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 40.35,
+   "route_length": 341.7530295600661,
+   "progress": 336.80409061407147,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3999999999999773,
+   "off_road_time": 0.0,
+   "mean_speed": 8.21950818068172,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.38725669939405,
+   "lat_accel_p95": 1.6120416433336169,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 103,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 69.1,
+   "route_length": 337.33245988603676,
+   "progress": 332.5496329874071,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0922167710436632,
+   "off_road_time": 0.0,
+   "mean_speed": 4.74243891816817,
+   "stopped_share": 0.17872648335745298,
+   "longest_stop": 6.949999999999983,
+   "hard_brakes": 2,
+   "rms_jerk": 2.8150689067758217,
+   "lat_accel_p95": 0.7078668748594128,
+   "cross_track_rms": 0.06422004981944941,
+   "speed_error_rms": 0.0066161558849845755,
+   "status": {
+    "clear": 0.5635838150289018,
+    "fail-safe": 0.4277456647398844,
+    "fail-safe (hard)": 0.002890173410404624,
+    "fallback": 0.005780346820809248
+   },
+   "compute_ms": {
+    "screening": [
+     3.7717917427663434,
+     7.676582449903435
+    ],
+    "prediction": [
+     9.803756858386778,
+     18.313922299876143
+    ],
+    "reachability": [
+     4.565754820799477,
+     9.794964949992393
+    ],
+    "planning": [
+     22.890089670528074,
+     55.41623289968814
+    ],
+    "total": [
+     41.03139309248067,
+     74.96456034987204
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 103,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 86.0,
+   "route_length": 338.1412118240264,
+   "progress": 333.2367124078638,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0000061669123772,
+   "off_road_time": 0.0,
+   "mean_speed": 3.808515877865355,
+   "stopped_share": 0.3546511627906977,
+   "longest_stop": 19.550000000000143,
+   "hard_brakes": 3,
+   "rms_jerk": 5.416380804630062,
+   "lat_accel_p95": 0.3751199679975559,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 104,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 71.35,
+   "route_length": 343.01546153084337,
+   "progress": 338.0710069078722,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9999999999999996,
+   "off_road_time": 0.0,
+   "mean_speed": 4.667282619715802,
+   "stopped_share": 0.3994393833216538,
+   "longest_stop": 27.20000000000025,
+   "hard_brakes": 3,
+   "rms_jerk": 2.734302406701587,
+   "lat_accel_p95": 0.6207677082259654,
+   "cross_track_rms": 0.08030624512351978,
+   "speed_error_rms": 0.006489818204238892,
+   "status": {
+    "clear": 0.865546218487395,
+    "fail-safe": 0.12605042016806722,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.008403361344537815
+   },
+   "compute_ms": {
+    "screening": [
+     4.395884008418438,
+     7.580769599899213
+    ],
+    "prediction": [
+     10.896413008383668,
+     18.83970875991508
+    ],
+    "reachability": [
+     4.584422022428695,
+     7.6683383198906085
+    ],
+    "planning": [
+     24.077937750689035,
+     42.60215571992376
+    ],
+    "total": [
+     43.95465678991984,
+     66.41954000004262
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 104,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 53.95,
+   "route_length": 343.3020197067108,
+   "progress": 338.4453131484032,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9999999999999997,
+   "off_road_time": 0.0,
+   "mean_speed": 6.153182033576964,
+   "stopped_share": 0.30583873957367935,
+   "longest_stop": 6.749999999999984,
+   "hard_brakes": 3,
+   "rms_jerk": 7.282509479452422,
+   "lat_accel_p95": 2.097526277526679,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 105,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 337.33245988603744,
+   "progress": 307.8337809559805,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.30557323419478166,
+   "off_road_time": 0.0,
+   "mean_speed": 3.3642434712107487,
+   "stopped_share": 0.4811111111111111,
+   "longest_stop": 35.70000000000011,
+   "hard_brakes": 8,
+   "rms_jerk": 3.2098006053552632,
+   "lat_accel_p95": 0.33688061834424615,
+   "cross_track_rms": 0.04970487874020792,
+   "speed_error_rms": 0.004866976577488728,
+   "status": {
+    "clear": 0.7533333333333333,
+    "fail-safe": 0.2,
+    "fail-safe (hard)": 0.0022222222222222222,
+    "fallback": 0.044444444444444446
+   },
+   "compute_ms": {
+    "screening": [
+     3.7327373866759848,
+     8.814432890017086
+    ],
+    "prediction": [
+     9.60500160887932,
+     16.86748909972721
+    ],
+    "reachability": [
+     4.281810282221461,
+     7.392153580135526
+    ],
+    "planning": [
+     32.79062574444247,
+     58.04393387974868
+    ],
+    "total": [
+     50.41017502221924,
+     86.57866756004294
+    ]
+   },
+   "completion": 0.912553096906172
+  },
+  {
+   "map": "sample_grid",
+   "seed": 105,
+   "driver": "reference",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 338.1412118240264,
+   "progress": 325.7300424362068,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.33010006247891965,
+   "off_road_time": 0.0,
+   "mean_speed": 3.553831499917512,
+   "stopped_share": 0.49277777777777776,
+   "longest_stop": 23.800000000000203,
+   "hard_brakes": 4,
+   "rms_jerk": 5.275584629098251,
+   "lat_accel_p95": 0.3697516975709921,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 0.9632958984180888
+  },
+  {
+   "map": "sample_grid",
+   "seed": 106,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 337.33245988603676,
+   "progress": 238.54958425208488,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.3195987082592813,
+   "off_road_time": 0.0,
+   "mean_speed": 2.5928130186500846,
+   "stopped_share": 0.6622222222222223,
+   "longest_stop": 37.6,
+   "hard_brakes": 11,
+   "rms_jerk": 3.955301767186335,
+   "lat_accel_p95": 0.16175195179339666,
+   "cross_track_rms": 0.03869630379822484,
+   "speed_error_rms": 0.004114836595629601,
+   "status": {
+    "clear": 0.8533333333333334,
+    "fail-safe": 0.09333333333333334,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.05333333333333334
+   },
+   "compute_ms": {
+    "screening": [
+     3.841636017770927,
+     7.191660269813838
+    ],
+    "prediction": [
+     9.454802682224303,
+     17.381612110061717
+    ],
+    "reachability": [
+     4.701235906664402,
+     7.843366880169923
+    ],
+    "planning": [
+     36.57702383111226,
+     55.87045097004193
+    ],
+    "total": [
+     54.574698437771886,
+     81.85984692999682
+    ]
+   },
+   "completion": 0.7071646302068756
+  },
+  {
+   "map": "sample_grid",
+   "seed": 106,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 41.7,
+   "route_length": 338.1412118240264,
+   "progress": 333.2566325151388,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.2980318348304083,
+   "off_road_time": 0.0,
+   "mean_speed": 7.842507063195713,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 5.080123305702684,
+   "lat_accel_p95": 2.599426282787666,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 107,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 61.3,
+   "route_length": 343.015651098936,
+   "progress": 338.2228082690259,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3999962905936194,
+   "off_road_time": 0.0,
+   "mean_speed": 5.438751980948421,
+   "stopped_share": 0.2030995106035889,
+   "longest_stop": 8.84999999999999,
+   "hard_brakes": 2,
+   "rms_jerk": 2.763493236216861,
+   "lat_accel_p95": 0.719028678164086,
+   "cross_track_rms": 0.0706433666556531,
+   "speed_error_rms": 0.006675017582526827,
+   "status": {
+    "clear": 0.6026058631921825,
+    "fail-safe": 0.39087947882736157,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.006514657980456026
+   },
+   "compute_ms": {
+    "screening": [
+     3.564461260565791,
+     7.065726000018912
+    ],
+    "prediction": [
+     8.955375052131496,
+     19.14899745994262
+    ],
+    "reachability": [
+     4.06649560586585,
+     7.393433919878588
+    ],
+    "planning": [
+     21.318826954399963,
+     53.69695737995243
+    ],
+    "total": [
+     37.9051588729631,
+     75.81406393982434
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 107,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 44.25,
+   "route_length": 343.3020197067108,
+   "progress": 338.77059018937285,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4,
+   "off_road_time": 0.0,
+   "mean_speed": 7.535919657241511,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 4.236320239849521,
+   "lat_accel_p95": 1.8466887228584383,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 108,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 42.1,
+   "route_length": 318.79738537742423,
+   "progress": 313.95930872112126,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.727276579788814,
+   "off_road_time": 0.0,
+   "mean_speed": 7.333390627759023,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.245943298816549,
+   "lat_accel_p95": 1.5586550590680044,
+   "cross_track_rms": 0.13157661926494438,
+   "speed_error_rms": 0.008472590708363557,
+   "status": {
+    "clear": 0.7630331753554502,
+    "fail-safe": 0.23696682464454977,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     3.200169042657931,
+     5.106685799819389
+    ],
+    "prediction": [
+     8.984074331761649,
+     21.677712099653952
+    ],
+    "reachability": [
+     4.036368071078933,
+     7.071314399991028
+    ],
+    "planning": [
+     23.02648146918279,
+     46.14067990019066
+    ],
+    "total": [
+     39.2470929146813,
+     78.23177529976425
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 108,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 38.7,
+   "route_length": 319.6628275893951,
+   "progress": 314.86985381170865,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.7503336336477474,
+   "off_road_time": 0.30000000000000004,
+   "mean_speed": 7.942309411455021,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 4,
+   "rms_jerk": 8.968382197254387,
+   "lat_accel_p95": 3.680503320317337,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 109,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 41.4,
+   "route_length": 339.7939343449008,
+   "progress": 335.00981470470737,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9008023804195062,
+   "off_road_time": 0.0,
+   "mean_speed": 7.964220255519246,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 2,
+   "rms_jerk": 3.5955792616237767,
+   "lat_accel_p95": 2.284709338885101,
+   "cross_track_rms": 0.1405032882886774,
+   "speed_error_rms": 0.007273491827168566,
+   "status": {
+    "clear": 0.3285024154589372,
+    "fail-safe": 0.6618357487922706,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.00966183574879227
+   },
+   "compute_ms": {
+    "screening": [
+     3.8374564347810556,
+     6.520241520274794
+    ],
+    "prediction": [
+     12.796001246396623,
+     30.98022902035154
+    ],
+    "reachability": [
+     4.731059874377139,
+     8.437811360026899
+    ],
+    "planning": [
+     23.72253568117907,
+     42.445824940268714
+    ],
+    "total": [
+     45.08705323673389,
+     74.18997412011777
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 109,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 39.9,
+   "route_length": 340.3060627356657,
+   "progress": 335.5291455960862,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0306548823421764,
+   "off_road_time": 0.0,
+   "mean_speed": 8.261617361045385,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.6932179089181387,
+   "lat_accel_p95": 2.3731150680082576,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 110,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 58.05,
+   "route_length": 312.39915119963723,
+   "progress": 307.44833959363825,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3998891919382548,
+   "off_road_time": 2.15,
+   "mean_speed": 5.209465497755387,
+   "stopped_share": 0.18690783807062877,
+   "longest_stop": 10.85000000000002,
+   "hard_brakes": 2,
+   "rms_jerk": 2.7684794703474798,
+   "lat_accel_p95": 1.334266334346627,
+   "cross_track_rms": 0.11414513743939886,
+   "speed_error_rms": 0.006883908233305772,
+   "status": {
+    "clear": 0.4536082474226804,
+    "fail-safe": 0.5395189003436426,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.006872852233676976
+   },
+   "compute_ms": {
+    "screening": [
+     4.323810182139295,
+     8.178646500300605
+    ],
+    "prediction": [
+     13.793304975932443,
+     28.60436880009731
+    ],
+    "reachability": [
+     5.186593426115121,
+     8.818416900066966
+    ],
+    "planning": [
+     23.37960958419652,
+     47.668665499895724
+    ],
+    "total": [
+     46.68331816838338,
+     81.4610582999194
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 110,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 63.25,
+   "route_length": 317.2118177360397,
+   "progress": 312.48008854176476,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3971983628534872,
+   "off_road_time": 0.0,
+   "mean_speed": 4.834061024105364,
+   "stopped_share": 0.1399209486166008,
+   "longest_stop": 6.849999999999984,
+   "hard_brakes": 0,
+   "rms_jerk": 4.1192458840759345,
+   "lat_accel_p95": 1.1961224351575073,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 111,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 58.9,
+   "route_length": 343.015461530843,
+   "progress": 338.098746693487,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.888065331332638,
+   "off_road_time": 0.0,
+   "mean_speed": 5.659026698991201,
+   "stopped_share": 0.0831918505942275,
+   "longest_stop": 4.899999999999991,
+   "hard_brakes": 2,
+   "rms_jerk": 3.3227769218539027,
+   "lat_accel_p95": 0.6596185628097422,
+   "cross_track_rms": 0.0639101511832662,
+   "speed_error_rms": 0.008307833288196098,
+   "status": {
+    "clear": 0.6033898305084746,
+    "fail-safe": 0.3728813559322034,
+    "fail-safe (hard)": 0.003389830508474576,
+    "fallback": 0.020338983050847456
+   },
+   "compute_ms": {
+    "screening": [
+     3.4711608067883097,
+     5.345643179789477
+    ],
+    "prediction": [
+     9.419099067798602,
+     16.039884619995068
+    ],
+    "reachability": [
+     4.296744691508415,
+     7.319410179788975
+    ],
+    "planning": [
+     23.848669650859367,
+     46.698516719907275
+    ],
+    "total": [
+     41.035674216954696,
+     65.81657450000422
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 111,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 42.1,
+   "route_length": 343.3020197067108,
+   "progress": 338.3578711863847,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.99995609244516,
+   "off_road_time": 0.0,
+   "mean_speed": 7.9075981009859175,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 5.406792303121237,
+   "lat_accel_p95": 1.8062040213749488,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 112,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 83.5,
+   "route_length": 318.7973853774239,
+   "progress": 313.84128985865095,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3991812038908051,
+   "off_road_time": 0.0,
+   "mean_speed": 3.7041450543959917,
+   "stopped_share": 0.2592814371257485,
+   "longest_stop": 20.15000000000015,
+   "hard_brakes": 6,
+   "rms_jerk": 3.523203308788849,
+   "lat_accel_p95": 0.8371832738278887,
+   "cross_track_rms": 0.08482141014791374,
+   "speed_error_rms": 0.00625476513149895,
+   "status": {
+    "clear": 0.6052631578947368,
+    "fail-safe": 0.37559808612440193,
+    "fail-safe (hard)": 0.0023923444976076554,
+    "fallback": 0.01674641148325359
+   },
+   "compute_ms": {
+    "screening": [
+     4.16670819377293,
+     7.639044409984308
+    ],
+    "prediction": [
+     13.927276078958133,
+     28.201981919655733
+    ],
+    "reachability": [
+     5.167620978466546,
+     9.694289410244888
+    ],
+    "planning": [
+     19.470654645924935,
+     38.20414001994777
+    ],
+    "total": [
+     42.732259897122546,
+     71.5793794799356
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 112,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 52.7,
+   "route_length": 319.6628275893951,
+   "progress": 314.90500676480383,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.7502415803918705,
+   "off_road_time": 0.0,
+   "mean_speed": 5.863296137843368,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 4.450000040080972,
+   "lat_accel_p95": 1.5994436011869966,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 113,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 343.01546153084337,
+   "progress": 328.21564656046485,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0002839147209954,
+   "off_road_time": 0.0,
+   "mean_speed": 3.5906546237669703,
+   "stopped_share": 0.4577777777777778,
+   "longest_stop": 18.850000000000133,
+   "hard_brakes": 3,
+   "rms_jerk": 2.7480317415011988,
+   "lat_accel_p95": 0.5442545860044116,
+   "cross_track_rms": 0.06025263153798544,
+   "speed_error_rms": 0.0058608533716966215,
+   "status": {
+    "clear": 0.7555555555555555,
+    "fail-safe": 0.23333333333333334,
+    "fail-safe (hard)": 0.0022222222222222222,
+    "fallback": 0.008888888888888889
+   },
+   "compute_ms": {
+    "screening": [
+     4.530098557784691,
+     9.754957470045154
+    ],
+    "prediction": [
+     12.897488708893231,
+     25.17877050004699
+    ],
+    "reachability": [
+     5.337749768883037,
+     9.590665799769338
+    ],
+    "planning": [
+     22.536005804447793,
+     47.60848522021206
+    ],
+    "total": [
+     45.30134284000875,
+     80.24174860988295
+    ]
+   },
+   "completion": 0.956853796314812
+  },
+  {
+   "map": "sample_grid",
+   "seed": 113,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 58.6,
+   "route_length": 343.3020197067108,
+   "progress": 338.422741730799,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.5020334000789433,
+   "off_road_time": 0.0,
+   "mean_speed": 5.664033197233207,
+   "stopped_share": 0.24914675767918087,
+   "longest_stop": 11.700000000000031,
+   "hard_brakes": 0,
+   "rms_jerk": 4.96291158022209,
+   "lat_accel_p95": 1.427529063934317,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 114,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 48.1,
+   "route_length": 337.3124936384296,
+   "progress": 332.3709245015866,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0635871750875274,
+   "off_road_time": 0.0,
+   "mean_speed": 6.799879994108275,
+   "stopped_share": 0.030145530145530147,
+   "longest_stop": 1.4500000000000006,
+   "hard_brakes": 8,
+   "rms_jerk": 6.270494327696761,
+   "lat_accel_p95": 1.793116834366629,
+   "cross_track_rms": 0.11600456619740329,
+   "speed_error_rms": 0.010856205733954447,
+   "status": {
+    "clear": 0.7759336099585062,
+    "fail-safe": 0.13692946058091288,
+    "fail-safe (hard)": 0.012448132780082987,
+    "fallback": 0.07468879668049792
+   },
+   "compute_ms": {
+    "screening": [
+     4.246135053948125,
+     8.93495639993489
+    ],
+    "prediction": [
+     11.666579053931832,
+     26.509576599892164
+    ],
+    "reachability": [
+     5.1727429792353865,
+     12.171880599817085
+    ],
+    "planning": [
+     27.287521398361285,
+     61.614824599837426
+    ],
+    "total": [
+     48.37297848547663,
+     80.10752920017693
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 114,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 59.1,
+   "route_length": 337.8550528823103,
+   "progress": 333.0073419394522,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.2605179560471159,
+   "off_road_time": 0.05,
+   "mean_speed": 5.51935845188992,
+   "stopped_share": 0.3299492385786802,
+   "longest_stop": 9.399999999999999,
+   "hard_brakes": 2,
+   "rms_jerk": 5.209014654926879,
+   "lat_accel_p95": 2.7297879693151197,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 115,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 33.25,
+   "route_length": 330.2280025610347,
+   "progress": 325.41036963059867,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3999999852016458,
+   "off_road_time": 0.75,
+   "mean_speed": 9.62848774851791,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 2.4876382686257212,
+   "lat_accel_p95": 2.0405611277283433,
+   "cross_track_rms": 0.1077325351058778,
+   "speed_error_rms": 0.007657936858761431,
+   "status": {
+    "clear": 0.8982035928143712,
+    "fail-safe": 0.10179640718562874,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     3.0899653652613233,
+     6.635628060093959
+    ],
+    "prediction": [
+     8.788497892238047,
+     20.932609339815826
+    ],
+    "reachability": [
+     4.0488498742463825,
+     9.773994959932681
+    ],
+    "planning": [
+     24.16307627542997,
+     47.318217699867105
+    ],
+    "total": [
+     40.09038940717572,
+     74.38177144011208
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 115,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 34.45,
+   "route_length": 332.98040394134216,
+   "progress": 328.2505794054432,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4000000004868878,
+   "off_road_time": 0.2,
+   "mean_speed": 9.311814185217116,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.691516697595146,
+   "lat_accel_p95": 4.201481618521114,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 116,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 45.9,
+   "route_length": 343.01546153084325,
+   "progress": 338.09325207484517,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3999999999999773,
+   "off_road_time": 0.0,
+   "mean_speed": 7.260881399852872,
+   "stopped_share": 0.02505446623093682,
+   "longest_stop": 1.1500000000000004,
+   "hard_brakes": 6,
+   "rms_jerk": 4.520948265519269,
+   "lat_accel_p95": 1.4579540486742728,
+   "cross_track_rms": 0.08636096733054058,
+   "speed_error_rms": 0.008612595256902396,
+   "status": {
+    "clear": 0.6,
+    "fail-safe": 0.3521739130434783,
+    "fail-safe (hard)": 0.013043478260869565,
+    "fallback": 0.034782608695652174
+   },
+   "compute_ms": {
+    "screening": [
+     3.8164173913134185,
+     6.3199593600120405
+    ],
+    "prediction": [
+     11.006192717387302,
+     21.41825634989801
+    ],
+    "reachability": [
+     4.935109321731153,
+     8.20823675007887
+    ],
+    "planning": [
+     27.14972525219586,
+     49.31910274014172
+    ],
+    "total": [
+     46.907444682627734,
+     76.59964411008787
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 116,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 68.15,
+   "route_length": 343.3020197067108,
+   "progress": 338.4392790215221,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3085697076886333,
+   "off_road_time": 0.0,
+   "mean_speed": 4.886028738222523,
+   "stopped_share": 0.2707263389581805,
+   "longest_stop": 9.299999999999997,
+   "hard_brakes": 3,
+   "rms_jerk": 4.974787901354221,
+   "lat_accel_p95": 1.0945504830429633,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 117,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 50.4,
+   "route_length": 337.3124936384296,
+   "progress": 332.47823982541547,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.115532392648892,
+   "off_road_time": 0.0,
+   "mean_speed": 6.49435195169522,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 2,
+   "rms_jerk": 2.9239451442796063,
+   "lat_accel_p95": 1.8253563572117997,
+   "cross_track_rms": 0.11907084864405629,
+   "speed_error_rms": 0.007916030052616443,
+   "status": {
+    "clear": 0.4444444444444444,
+    "fail-safe": 0.5396825396825397,
+    "fail-safe (hard)": 0.011904761904761904,
+    "fallback": 0.003968253968253968
+   },
+   "compute_ms": {
+    "screening": [
+     3.03503040476648,
+     5.280943880193265
+    ],
+    "prediction": [
+     8.340074087307526,
+     19.706841790002738
+    ],
+    "reachability": [
+     4.005469444430832,
+     7.418235400218698
+    ],
+    "planning": [
+     22.258298202381237,
+     48.01179357000824
+    ],
+    "total": [
+     37.63887213888608,
+     66.60459736991471
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 117,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 49.05,
+   "route_length": 337.8550528823103,
+   "progress": 333.1001136415312,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9998988403794491,
+   "off_road_time": 0.0,
+   "mean_speed": 6.658636007203524,
+   "stopped_share": 0.026503567787971458,
+   "longest_stop": 1.3000000000000005,
+   "hard_brakes": 4,
+   "rms_jerk": 7.428907264932592,
+   "lat_accel_p95": 2.392253591934425,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 118,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 77.6,
+   "route_length": 337.33245988603676,
+   "progress": 332.48498094004407,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.38721401759862556,
+   "off_road_time": 0.0,
+   "mean_speed": 4.215681807897543,
+   "stopped_share": 0.43621134020618557,
+   "longest_stop": 17.700000000000117,
+   "hard_brakes": 9,
+   "rms_jerk": 4.782595967126645,
+   "lat_accel_p95": 0.54010855305345,
+   "cross_track_rms": 0.05405407596580105,
+   "speed_error_rms": 0.00665577686697036,
+   "status": {
+    "clear": 0.7809278350515464,
+    "fail-safe": 0.16237113402061856,
+    "fail-safe (hard)": 0.01288659793814433,
+    "fallback": 0.04381443298969072
+   },
+   "compute_ms": {
+    "screening": [
+     3.438154829897949,
+     6.271025880205343
+    ],
+    "prediction": [
+     8.82656405409757,
+     16.960971310177218
+    ],
+    "reachability": [
+     4.142402288667401,
+     7.06294825013174
+    ],
+    "planning": [
+     29.83398871392356,
+     60.295419650228716
+    ],
+    "total": [
+     46.24110988658648,
+     78.48428821000196
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 118,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 87.6,
+   "route_length": 338.1412118240264,
+   "progress": 333.40079805712963,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.3093998468836494,
+   "off_road_time": 0.0,
+   "mean_speed": 3.740705964973799,
+   "stopped_share": 0.3613013698630137,
+   "longest_stop": 11.200000000000024,
+   "hard_brakes": 5,
+   "rms_jerk": 6.186476977308118,
+   "lat_accel_p95": 0.3687086037723765,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 119,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 38.7,
+   "route_length": 314.12213670616825,
+   "progress": 309.357767064154,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 3.442780557741227,
+   "off_road_time": 1.35,
+   "mean_speed": 7.861166496709702,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 2,
+   "rms_jerk": 1.9048366826634746,
+   "lat_accel_p95": 1.824167887281066,
+   "cross_track_rms": 0.13675182895886262,
+   "speed_error_rms": 0.007813977108640183,
+   "status": {
+    "clear": 0.711340206185567,
+    "fail-safe": 0.28350515463917525,
+    "fail-safe (hard)": 0.005154639175257732,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.763221835048452,
+     6.008575609935178
+    ],
+    "prediction": [
+     7.7481494123702825,
+     15.828417400030037
+    ],
+    "reachability": [
+     3.5618670154741903,
+     8.25099037018844
+    ],
+    "planning": [
+     22.33621731442767,
+     44.766176839661945
+    ],
+    "total": [
+     36.4094555773206,
+     70.41839127982709
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_grid",
+   "seed": 119,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 35.6,
+   "route_length": 317.21181773603973,
+   "progress": 312.37982314271505,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 3.5955108759188192,
+   "off_road_time": 0.0,
+   "mean_speed": 8.567383726995102,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.750169359062935,
+   "lat_accel_p95": 3.3108063492765205,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 100,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 62.75,
+   "route_length": 442.8998251231522,
+   "progress": 437.9045970087483,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4019310705114987,
+   "off_road_time": 0.0,
+   "mean_speed": 6.899579421432462,
+   "stopped_share": 0.09163346613545817,
+   "longest_stop": 3.8499999999999943,
+   "hard_brakes": 7,
+   "rms_jerk": 3.5117024472191214,
+   "lat_accel_p95": 0.05175687999704151,
+   "cross_track_rms": 0.00433500046885145,
+   "speed_error_rms": 0.006009888808882553,
+   "status": {
+    "clear": 0.3980891719745223,
+    "fail-safe": 0.5700636942675159,
+    "fail-safe (hard)": 0.006369426751592357,
+    "fallback": 0.025477707006369428
+   },
+   "compute_ms": {
+    "screening": [
+     6.624664898091993,
+     16.132738879955475
+    ],
+    "prediction": [
+     30.28173109235114,
+     72.16151492983954
+    ],
+    "reachability": [
+     7.935676544598875,
+     17.42066018032347
+    ],
+    "planning": [
+     27.136769541387768,
+     54.02380741014441
+    ],
+    "total": [
+     71.97884207642977,
+     143.3743497598926
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 100,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 62.2,
+   "route_length": 442.8998251966434,
+   "progress": 438.1626623761116,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4000622272584675,
+   "off_road_time": 0.0,
+   "mean_speed": 6.9651327419546245,
+   "stopped_share": 0.04340836012861737,
+   "longest_stop": 1.5000000000000007,
+   "hard_brakes": 1,
+   "rms_jerk": 4.364658427783977,
+   "lat_accel_p95": 0.0007235348009261844,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 101,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.89989176952884,
+   "progress": 227.29005157345162,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0039557825979926,
+   "off_road_time": 0.0,
+   "mean_speed": 2.470737446315179,
+   "stopped_share": 0.6005555555555555,
+   "longest_stop": 40.59999999999983,
+   "hard_brakes": 1,
+   "rms_jerk": 1.615244010030344,
+   "lat_accel_p95": 0.017888569141414738,
+   "cross_track_rms": 0.0017798601508407317,
+   "speed_error_rms": 0.0024624892397742304,
+   "status": {
+    "clear": 0.6666666666666666,
+    "fail-safe": 0.3333333333333333,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     6.762455657775111,
+     13.468546159888316
+    ],
+    "prediction": [
+     21.134070188895244,
+     39.309591989863286
+    ],
+    "reachability": [
+     8.071362753323935,
+     15.529617189840787
+    ],
+    "planning": [
+     22.379020742216905,
+     52.054860459870724
+    ],
+    "total": [
+     58.3469093422112,
+     93.88216549000843
+    ]
+   },
+   "completion": 0.5131860625780559
+  },
+  {
+   "map": "sample_area",
+   "seed": 101,
+   "driver": "reference",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998918307168,
+   "progress": 228.8545687785648,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0000622272585382,
+   "off_road_time": 0.0,
+   "mean_speed": 2.484946095792229,
+   "stopped_share": 0.5872222222222222,
+   "longest_stop": 13.05000000000005,
+   "hard_brakes": 5,
+   "rms_jerk": 6.162414971331684,
+   "lat_accel_p95": 5.7298000678688e-14,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 0.5167185023066941
+  },
+  {
+   "map": "sample_area",
+   "seed": 102,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 52.5,
+   "route_length": 442.8998251231522,
+   "progress": 438.0849631015943,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4000651545096567,
+   "off_road_time": 0.0,
+   "mean_speed": 8.25077209405068,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 2.7563490885403863,
+   "lat_accel_p95": 0.2676116181434603,
+   "cross_track_rms": 0.027587853667398,
+   "speed_error_rms": 0.005739867525252331,
+   "status": {
+    "clear": 0.27756653992395436,
+    "fail-safe": 0.7186311787072244,
+    "fail-safe (hard)": 0.0038022813688212928,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     4.428055771861783,
+     9.334760599813306
+    ],
+    "prediction": [
+     17.86630863878897,
+     39.54876157999933
+    ],
+    "reachability": [
+     5.54307123191206,
+     12.379343519914983
+    ],
+    "planning": [
+     33.08126091635733,
+     74.59050604012188
+    ],
+    "total": [
+     60.91869655892014,
+     127.84067019996654
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 102,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 51.6,
+   "route_length": 442.8998251966434,
+   "progress": 437.9206627272524,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4000585470603018,
+   "off_road_time": 0.0,
+   "mean_speed": 8.391483378140087,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 2,
+   "rms_jerk": 3.735478316883934,
+   "lat_accel_p95": 0.0008567324020266357,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 103,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998251231524,
+   "progress": 434.40067863951066,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3984356228533126,
+   "off_road_time": 0.0,
+   "mean_speed": 4.771445932852928,
+   "stopped_share": 0.3433333333333333,
+   "longest_stop": 28.950000000000276,
+   "hard_brakes": 2,
+   "rms_jerk": 2.773870690069184,
+   "lat_accel_p95": 0.0370142609597488,
+   "cross_track_rms": 0.002553321580204593,
+   "speed_error_rms": 0.004577601136639076,
+   "status": {
+    "clear": 0.6266666666666667,
+    "fail-safe": 0.36666666666666664,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.006666666666666667
+   },
+   "compute_ms": {
+    "screening": [
+     7.208457417778441,
+     17.36396804020387
+    ],
+    "prediction": [
+     29.27465184665986,
+     68.4737073797214
+    ],
+    "reachability": [
+     8.796613864456553,
+     18.275512230052296
+    ],
+    "planning": [
+     29.04919226444185,
+     59.70885213992914
+    ],
+    "total": [
+     74.3289153933367,
+     137.6507843199169
+    ]
+   },
+   "completion": 0.9808102284048577
+  },
+  {
+   "map": "sample_area",
+   "seed": 103,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 89.85,
+   "route_length": 442.89982519664335,
+   "progress": 438.4017838523565,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.399875048886953,
+   "off_road_time": 0.0,
+   "mean_speed": 4.8245114164185905,
+   "stopped_share": 0.3544796883695047,
+   "longest_stop": 28.750000000000274,
+   "hard_brakes": 2,
+   "rms_jerk": 5.439494907052495,
+   "lat_accel_p95": 0.00012496728413898315,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 104,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998251231524,
+   "progress": 221.56458494902776,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9571838256290853,
+   "off_road_time": 0.0,
+   "mean_speed": 2.4075278107545985,
+   "stopped_share": 0.5705555555555556,
+   "longest_stop": 15.650000000000087,
+   "hard_brakes": 5,
+   "rms_jerk": 3.086210877036805,
+   "lat_accel_p95": 0.10621600105485808,
+   "cross_track_rms": 0.030925029875506726,
+   "speed_error_rms": 0.00421265884255602,
+   "status": {
+    "clear": 0.7,
+    "fail-safe": 0.28888888888888886,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.011111111111111112
+   },
+   "compute_ms": {
+    "screening": [
+     8.950237115558492,
+     18.79465447000711
+    ],
+    "prediction": [
+     37.61619785332894,
+     73.0888216401672
+    ],
+    "reachability": [
+     11.25841371110356,
+     23.483605869951134
+    ],
+    "planning": [
+     24.32582920000136,
+     64.75400889003137
+    ],
+    "total": [
+     82.15067787999236,
+     137.68726600986608
+    ]
+   },
+   "completion": 0.5002589126952571
+  },
+  {
+   "map": "sample_area",
+   "seed": 104,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 70.7,
+   "route_length": 442.89982519664335,
+   "progress": 438.33432780103647,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0498351481110164,
+   "off_road_time": 0.0,
+   "mean_speed": 6.1303535008836185,
+   "stopped_share": 0.18811881188118812,
+   "longest_stop": 8.649999999999988,
+   "hard_brakes": 0,
+   "rms_jerk": 4.319429466796262,
+   "lat_accel_p95": 0.0005331467473997884,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 105,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 47.55,
+   "route_length": 442.89989176952884,
+   "progress": 438.006095337401,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.047619127043216,
+   "off_road_time": 0.0,
+   "mean_speed": 9.107827138608297,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 5,
+   "rms_jerk": 5.362331314119446,
+   "lat_accel_p95": 0.2970903506160585,
+   "cross_track_rms": 0.022491932668459443,
+   "speed_error_rms": 0.00973218594559446,
+   "status": {
+    "clear": 0.6260504201680672,
+    "fail-safe": 0.31512605042016806,
+    "fail-safe (hard)": 0.008403361344537815,
+    "fallback": 0.05042016806722689
+   },
+   "compute_ms": {
+    "screening": [
+     4.27640665126634,
+     8.586895389789788
+    ],
+    "prediction": [
+     14.98302539075399,
+     36.58512519009491
+    ],
+    "reachability": [
+     5.6824253823386615,
+     12.385072959887111
+    ],
+    "planning": [
+     32.95796768068368,
+     81.85577160988485
+    ],
+    "total": [
+     57.89982510504267,
+     122.69677475967454
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 105,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 39.3,
+   "route_length": 442.8998918307168,
+   "progress": 438.1420319113701,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0000622272585658,
+   "off_road_time": 0.0,
+   "mean_speed": 11.02345273386243,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 2,
+   "rms_jerk": 6.3572308083122655,
+   "lat_accel_p95": 0.0009953875222840503,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 106,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998251231027,
+   "progress": 428.9210047786299,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9934438909191162,
+   "off_road_time": 0.0,
+   "mean_speed": 4.711019607625344,
+   "stopped_share": 0.28944444444444445,
+   "longest_stop": 21.650000000000173,
+   "hard_brakes": 3,
+   "rms_jerk": 2.3397585803256615,
+   "lat_accel_p95": 0.04120224925098322,
+   "cross_track_rms": 0.0028526794158577028,
+   "speed_error_rms": 0.0040160784903493715,
+   "status": {
+    "clear": 0.4,
+    "fail-safe": 0.5888888888888889,
+    "fail-safe (hard)": 0.006666666666666667,
+    "fallback": 0.0044444444444444444
+   },
+   "compute_ms": {
+    "screening": [
+     7.194972693340686,
+     17.46445010991464
+    ],
+    "prediction": [
+     26.8144733111098,
+     56.42692833006094
+    ],
+    "reachability": [
+     8.800440706665743,
+     18.70775713023704
+    ],
+    "planning": [
+     29.851455697780693,
+     72.34295129001566
+    ],
+    "total": [
+     72.66134240889693,
+     132.88936825996188
+    ]
+   },
+   "completion": 0.9684379637300885
+  },
+  {
+   "map": "sample_area",
+   "seed": 106,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 76.05,
+   "route_length": 442.89982519664335,
+   "progress": 437.9772506338363,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0000622589970556,
+   "off_road_time": 0.0,
+   "mean_speed": 5.692557126508207,
+   "stopped_share": 0.1334648257725181,
+   "longest_stop": 5.799999999999987,
+   "hard_brakes": 4,
+   "rms_jerk": 5.953885762426,
+   "lat_accel_p95": 0.0002765576589106029,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 107,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 48.15,
+   "route_length": 442.8998251231524,
+   "progress": 437.98253339523717,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9250881330854607,
+   "off_road_time": 0.0,
+   "mean_speed": 8.996188512629766,
+   "stopped_share": 0.04257528556593977,
+   "longest_stop": 2.0500000000000007,
+   "hard_brakes": 1,
+   "rms_jerk": 2.9715886686309294,
+   "lat_accel_p95": 0.8956352939052282,
+   "cross_track_rms": 0.046214383254307254,
+   "speed_error_rms": 0.006305623066765439,
+   "status": {
+    "clear": 0.7427385892116183,
+    "fail-safe": 0.25311203319502074,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.004149377593360996
+   },
+   "compute_ms": {
+    "screening": [
+     5.752148759337808,
+     12.450516599983526
+    ],
+    "prediction": [
+     19.697309481322176,
+     46.97133499994378
+    ],
+    "reachability": [
+     6.896892551862589,
+     16.964083799939544
+    ],
+    "planning": [
+     30.061066522820326,
+     57.47051179987465
+    ],
+    "total": [
+     62.4074173153429,
+     113.07745880003495
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 107,
+   "driver": "reference",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.89982519664335,
+   "progress": 226.7206711437474,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0000622272585427,
+   "off_road_time": 0.0,
+   "mean_speed": 2.4604646946992825,
+   "stopped_share": 0.7194444444444444,
+   "longest_stop": 18.450000000000127,
+   "hard_brakes": 11,
+   "rms_jerk": 6.633135785012133,
+   "lat_accel_p95": 7.37901460836338e-14,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 0.5119005658742032
+  },
+  {
+   "map": "sample_area",
+   "seed": 108,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 54.15,
+   "route_length": 442.8998251231522,
+   "progress": 437.9573066273316,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.7499999630684139,
+   "off_road_time": 0.0,
+   "mean_speed": 7.996287030963643,
+   "stopped_share": 0.07202216066481995,
+   "longest_stop": 2.2,
+   "hard_brakes": 2,
+   "rms_jerk": 2.9512641536052238,
+   "lat_accel_p95": 0.04794835255019812,
+   "cross_track_rms": 0.0031941055031925133,
+   "speed_error_rms": 0.00626519404524332,
+   "status": {
+    "clear": 0.6752767527675276,
+    "fail-safe": 0.3173431734317343,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.007380073800738007
+   },
+   "compute_ms": {
+    "screening": [
+     5.1245341623600185,
+     10.728125500054375
+    ],
+    "prediction": [
+     20.60404489298802,
+     45.26757799976628
+    ],
+    "reachability": [
+     6.4048296125480775,
+     12.382697400107647
+    ],
+    "planning": [
+     25.63985204059668,
+     53.86696739988111
+    ],
+    "total": [
+     57.7732607084928,
+     97.29300439994407
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 108,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 52.75,
+   "route_length": 442.8998251966434,
+   "progress": 438.07187803868214,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.7499999999997974,
+   "off_road_time": 0.0,
+   "mean_speed": 8.211489845924104,
+   "stopped_share": 0.0966824644549763,
+   "longest_stop": 3.7999999999999945,
+   "hard_brakes": 5,
+   "rms_jerk": 7.928630731730279,
+   "lat_accel_p95": 0.0009883821291222358,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 109,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998917694938,
+   "progress": 431.219710319841,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.068978428296806,
+   "off_road_time": 0.0,
+   "mean_speed": 4.736144765495313,
+   "stopped_share": 0.30333333333333334,
+   "longest_stop": 26.700000000000244,
+   "hard_brakes": 7,
+   "rms_jerk": 3.9145911734469903,
+   "lat_accel_p95": 0.12385156659020354,
+   "cross_track_rms": 0.0063193761089913635,
+   "speed_error_rms": 0.006840088259347343,
+   "status": {
+    "clear": 0.6244444444444445,
+    "fail-safe": 0.3466666666666667,
+    "fail-safe (hard)": 0.0022222222222222222,
+    "fallback": 0.02666666666666667
+   },
+   "compute_ms": {
+    "screening": [
+     7.423552891124119,
+     18.48742413998934
+    ],
+    "prediction": [
+     29.219916624430578,
+     74.73923484007628
+    ],
+    "reachability": [
+     8.660565424446153,
+     22.747005329938467
+    ],
+    "planning": [
+     33.672466924449004,
+     65.91738705993976
+    ],
+    "total": [
+     78.97650186444986,
+     173.0840761399986
+    ]
+   },
+   "completion": 0.9736279424160895
+  },
+  {
+   "map": "sample_area",
+   "seed": 109,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 57.3,
+   "route_length": 442.89989183071674,
+   "progress": 438.13060514202004,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0500621903761969,
+   "off_road_time": 0.0,
+   "mean_speed": 7.557627922154815,
+   "stopped_share": 0.060209424083769635,
+   "longest_stop": 3.2499999999999964,
+   "hard_brakes": 0,
+   "rms_jerk": 2.933321006892179,
+   "lat_accel_p95": 0.0007885870091653807,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 110,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998251231027,
+   "progress": 421.4689811799938,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3997178964544272,
+   "off_road_time": 0.0,
+   "mean_speed": 4.628582071838052,
+   "stopped_share": 0.2722222222222222,
+   "longest_stop": 14.550000000000072,
+   "hard_brakes": 4,
+   "rms_jerk": 2.829528871057735,
+   "lat_accel_p95": 0.01692572950411203,
+   "cross_track_rms": 0.0017472042825220167,
+   "speed_error_rms": 0.005157039457506882,
+   "status": {
+    "clear": 0.4266666666666667,
+    "fail-safe": 0.5666666666666667,
+    "fail-safe (hard)": 0.0022222222222222222,
+    "fallback": 0.0044444444444444444
+   },
+   "compute_ms": {
+    "screening": [
+     6.794976500010914,
+     21.72450931014737
+    ],
+    "prediction": [
+     29.19688961556858,
+     115.36126160999629
+    ],
+    "reachability": [
+     7.897434519988262,
+     29.414504379919883
+    ],
+    "planning": [
+     31.434378308896257,
+     114.79458598018482
+    ],
+    "total": [
+     75.323678944464,
+     282.12922582006286
+    ]
+   },
+   "completion": 0.9516124353014765
+  },
+  {
+   "map": "sample_area",
+   "seed": 110,
+   "driver": "reference",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998251966434,
+   "progress": 422.13653813064866,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4000581097315032,
+   "off_road_time": 0.0,
+   "mean_speed": 4.631629251602788,
+   "stopped_share": 0.2816666666666667,
+   "longest_stop": 10.550000000000015,
+   "hard_brakes": 0,
+   "rms_jerk": 4.419417165413294,
+   "lat_accel_p95": 0.0002982750036727359,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 0.9531196765390999
+  },
+  {
+   "map": "sample_area",
+   "seed": 111,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998251231524,
+   "progress": 222.578371856861,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9910547257480081,
+   "off_road_time": 0.0,
+   "mean_speed": 2.418687123538131,
+   "stopped_share": 0.6705555555555556,
+   "longest_stop": 35.250000000000135,
+   "hard_brakes": 2,
+   "rms_jerk": 2.0803605775493046,
+   "lat_accel_p95": 0.039397918985740195,
+   "cross_track_rms": 0.0029561717562937998,
+   "speed_error_rms": 0.003418499419081938,
+   "status": {
+    "clear": 0.7266666666666667,
+    "fail-safe": 0.26666666666666666,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.006666666666666667
+   },
+   "compute_ms": {
+    "screening": [
+     8.41383715555417,
+     18.399963439956082
+    ],
+    "prediction": [
+     32.11207678000493,
+     67.95001530012993
+    ],
+    "reachability": [
+     10.865444042231806,
+     23.717134860107763
+    ],
+    "planning": [
+     24.52107683999404,
+     63.63179041007242
+    ],
+    "total": [
+     75.91243481778494,
+     136.39894921009724
+    ]
+   },
+   "completion": 0.5025478883288585
+  },
+  {
+   "map": "sample_area",
+   "seed": 111,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 61.1,
+   "route_length": 442.89982519664335,
+   "progress": 438.0760664016573,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0000622272586055,
+   "off_road_time": 0.0,
+   "mean_speed": 7.089313404851222,
+   "stopped_share": 0.12520458265139117,
+   "longest_stop": 3.899999999999994,
+   "hard_brakes": 1,
+   "rms_jerk": 4.500820502566478,
+   "lat_accel_p95": 0.0008345533704172802,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 112,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998251231027,
+   "progress": 409.0936165638238,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.382399985724791,
+   "off_road_time": 0.0,
+   "mean_speed": 4.491088212585742,
+   "stopped_share": 0.4777777777777778,
+   "longest_stop": 35.10000000000014,
+   "hard_brakes": 6,
+   "rms_jerk": 2.6639603998430474,
+   "lat_accel_p95": 0.004204378793598834,
+   "cross_track_rms": 0.00218746152668942,
+   "speed_error_rms": 0.0064508023489528105,
+   "status": {
+    "clear": 0.7711111111111111,
+    "fail-safe": 0.22,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.008888888888888889
+   },
+   "compute_ms": {
+    "screening": [
+     7.444757297790703,
+     16.493737629884887
+    ],
+    "prediction": [
+     28.914085588888458,
+     61.303092290236215
+    ],
+    "reachability": [
+     9.549728375552352,
+     20.267042459868197
+    ],
+    "planning": [
+     29.762981551110798,
+     78.30352212012252
+    ],
+    "total": [
+     75.67155281334232,
+     129.5990252600859
+    ]
+   },
+   "completion": 0.9236707565872654
+  },
+  {
+   "map": "sample_area",
+   "seed": 112,
+   "driver": "reference",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.89982519664335,
+   "progress": 403.4355795154287,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.400062223239479,
+   "off_road_time": 0.0,
+   "mean_speed": 4.4239160148695476,
+   "stopped_share": 0.4727777777777778,
+   "longest_stop": 17.15000000000011,
+   "hard_brakes": 6,
+   "rms_jerk": 5.834106063880211,
+   "lat_accel_p95": 0.0001061108618954612,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 0.9108957749899925
+  },
+  {
+   "map": "sample_area",
+   "seed": 113,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 377.9219906486396,
+   "progress": 178.90009405758653,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0500515325162136,
+   "off_road_time": 0.0,
+   "mean_speed": 1.9333670851881992,
+   "stopped_share": 0.735,
+   "longest_stop": 36.650000000000055,
+   "hard_brakes": 2,
+   "rms_jerk": 2.0502699946069707,
+   "lat_accel_p95": 0.016479792659237068,
+   "cross_track_rms": 0.0015683831353086833,
+   "speed_error_rms": 0.0027660408229992213,
+   "status": {
+    "clear": 0.7977777777777778,
+    "fail-safe": 0.19333333333333333,
+    "fail-safe (hard)": 0.0022222222222222222,
+    "fallback": 0.006666666666666667
+   },
+   "compute_ms": {
+    "screening": [
+     9.717128146673227,
+     20.882630820015027
+    ],
+    "prediction": [
+     42.08528884221576,
+     80.74811347998545
+    ],
+    "reachability": [
+     11.363509931103787,
+     21.906068219859655
+    ],
+    "planning": [
+     24.44265333556056,
+     74.58210762006729
+    ],
+    "total": [
+     87.60858025555333,
+     150.82479005988256
+    ]
+   },
+   "completion": 0.47337836507088293
+  },
+  {
+   "map": "sample_area",
+   "seed": 113,
+   "driver": "reference",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 378.18978774759023,
+   "progress": 179.6564597917975,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0500622589973445,
+   "off_road_time": 0.0,
+   "mean_speed": 1.9374328783739274,
+   "stopped_share": 0.7322222222222222,
+   "longest_stop": 18.850000000000133,
+   "hard_brakes": 2,
+   "rms_jerk": 4.935142888488958,
+   "lat_accel_p95": 6.889753468026849e-14,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 0.4750431281124466
+  },
+  {
+   "map": "sample_area",
+   "seed": 114,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 49.35,
+   "route_length": 442.8998251231524,
+   "progress": 438.05378408299475,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0500622272584985,
+   "off_road_time": 0.0,
+   "mean_speed": 8.775762646849822,
+   "stopped_share": 0.013171225937183385,
+   "longest_stop": 0.49999999999999994,
+   "hard_brakes": 2,
+   "rms_jerk": 3.3867404551737748,
+   "lat_accel_p95": 0.03132378254076147,
+   "cross_track_rms": 0.0020696285091480545,
+   "speed_error_rms": 0.006761286001664144,
+   "status": {
+    "clear": 0.2591093117408907,
+    "fail-safe": 0.728744939271255,
+    "fail-safe (hard)": 0.004048582995951417,
+    "fallback": 0.008097165991902834
+   },
+   "compute_ms": {
+    "screening": [
+     5.543103105272623,
+     12.521753639848606
+    ],
+    "prediction": [
+     20.95486108500953,
+     49.180665619769556
+    ],
+    "reachability": [
+     7.188386352229529,
+     17.434089179741925
+    ],
+    "planning": [
+     34.256682012126745,
+     101.59571333987513
+    ],
+    "total": [
+     67.94303255463844,
+     162.06282768010166
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 114,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 50.85,
+   "route_length": 442.89982519664335,
+   "progress": 438.1992763706024,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0500622272585391,
+   "off_road_time": 0.0,
+   "mean_speed": 8.5207137292181,
+   "stopped_share": 0.004916420845624385,
+   "longest_stop": 0.25,
+   "hard_brakes": 2,
+   "rms_jerk": 5.34505191965198,
+   "lat_accel_p95": 0.0007157406026735097,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 115,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 60.2,
+   "route_length": 442.8998917694938,
+   "progress": 438.0640997721102,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9920619118254342,
+   "off_road_time": 0.0,
+   "mean_speed": 7.194704441808615,
+   "stopped_share": 0.06893687707641195,
+   "longest_stop": 4.149999999999993,
+   "hard_brakes": 1,
+   "rms_jerk": 2.449572031445591,
+   "lat_accel_p95": 0.15827516159830396,
+   "cross_track_rms": 0.03518236709387819,
+   "speed_error_rms": 0.003981390759283767,
+   "status": {
+    "clear": 0.1461794019933555,
+    "fail-safe": 0.8438538205980066,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.009966777408637873
+   },
+   "compute_ms": {
+    "screening": [
+     5.091020950174824,
+     10.860589999992953
+    ],
+    "prediction": [
+     18.52799997009076,
+     39.5001140000204
+    ],
+    "reachability": [
+     6.103236784058806,
+     12.838786999964213
+    ],
+    "planning": [
+     33.03864952824575,
+     65.71920799979125
+    ],
+    "total": [
+     62.76090723257014,
+     110.44671100034975
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 115,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 59.8,
+   "route_length": 442.89989183071674,
+   "progress": 437.97856775365096,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0000600360865595,
+   "off_road_time": 0.0,
+   "mean_speed": 7.241187979745484,
+   "stopped_share": 0.05351170568561873,
+   "longest_stop": 1.5000000000000007,
+   "hard_brakes": 2,
+   "rms_jerk": 5.044808662148457,
+   "lat_accel_p95": 0.0006942536748640296,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 116,
+   "driver": "planner",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.8998251231027,
+   "progress": 431.21857733417556,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0000623448715087,
+   "off_road_time": 0.0,
+   "mean_speed": 4.737121627764172,
+   "stopped_share": 0.39111111111111113,
+   "longest_stop": 9.950000000000006,
+   "hard_brakes": 5,
+   "rms_jerk": 2.842903141300872,
+   "lat_accel_p95": 0.21692970579847248,
+   "cross_track_rms": 0.015140618958700528,
+   "speed_error_rms": 0.005174591115621289,
+   "status": {
+    "clear": 0.7044444444444444,
+    "fail-safe": 0.2866666666666667,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.008888888888888889
+   },
+   "compute_ms": {
+    "screening": [
+     7.628118811114998,
+     17.630476389786054
+    ],
+    "prediction": [
+     26.768000371111057,
+     69.53607739997551
+    ],
+    "reachability": [
+     9.32625724221705,
+     20.084331489847496
+    ],
+    "planning": [
+     35.72212734667624,
+     101.27526563012448
+    ],
+    "total": [
+     79.44450377111934,
+     197.15724505993876
+    ]
+   },
+   "completion": 0.9736255308168605
+  },
+  {
+   "map": "sample_area",
+   "seed": 116,
+   "driver": "reference",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.89982519664335,
+   "progress": 187.03201874939558,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.2000001951305566,
+   "off_road_time": 0.0,
+   "mean_speed": 2.0209577484201775,
+   "stopped_share": 0.695,
+   "longest_stop": 23.150000000000194,
+   "hard_brakes": 2,
+   "rms_jerk": 3.826908068667359,
+   "lat_accel_p95": 5.158351935310525e-14,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 0.4222896648612474
+  },
+  {
+   "map": "sample_area",
+   "seed": 117,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 73.5,
+   "route_length": 442.8998251231524,
+   "progress": 438.1784288219876,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9692938215350332,
+   "off_road_time": 0.0,
+   "mean_speed": 5.894756712063948,
+   "stopped_share": 0.3149659863945578,
+   "longest_stop": 23.150000000000194,
+   "hard_brakes": 3,
+   "rms_jerk": 2.5144939700323325,
+   "lat_accel_p95": 0.3054456159006834,
+   "cross_track_rms": 0.03098657873032432,
+   "speed_error_rms": 0.005438809259810089,
+   "status": {
+    "clear": 0.5434782608695652,
+    "fail-safe": 0.4483695652173913,
+    "fail-safe (hard)": 0.005434782608695652,
+    "fallback": 0.002717391304347826
+   },
+   "compute_ms": {
+    "screening": [
+     6.944443108688634,
+     18.1704386798674
+    ],
+    "prediction": [
+     26.91658398370825,
+     65.54412813015459
+    ],
+    "reachability": [
+     9.26873769563609,
+     21.120270499945942
+    ],
+    "planning": [
+     30.605646763600294,
+     86.71544695971983
+    ],
+    "total": [
+     73.73541155163326,
+     169.4360184899733
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 117,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 74.25,
+   "route_length": 442.89982519664335,
+   "progress": 438.18974765094606,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.41436250416348064,
+   "off_road_time": 0.0,
+   "mean_speed": 5.8346236114342105,
+   "stopped_share": 0.2579124579124579,
+   "longest_stop": 6.8999999999999835,
+   "hard_brakes": 2,
+   "rms_jerk": 6.017046355472786,
+   "lat_accel_p95": 0.0004312599255174224,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 118,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 41.3,
+   "route_length": 442.8998917694938,
+   "progress": 437.9318890599247,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.0031721764412551,
+   "off_road_time": 0.0,
+   "mean_speed": 10.484159824696835,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 7,
+   "rms_jerk": 5.502394358518014,
+   "lat_accel_p95": 0.2743525396593696,
+   "cross_track_rms": 0.022711783059792746,
+   "speed_error_rms": 0.008818296939132768,
+   "status": {
+    "clear": 0.7198067632850241,
+    "fail-safe": 0.22705314009661837,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.05314009661835749
+   },
+   "compute_ms": {
+    "screening": [
+     5.419415758477105,
+     14.733413200237914
+    ],
+    "prediction": [
+     17.632755980669653,
+     54.46718761997545
+    ],
+    "reachability": [
+     6.446279458919749,
+     16.129081459712324
+    ],
+    "planning": [
+     40.530860275356936,
+     87.95506985962675
+    ],
+    "total": [
+     70.02931147342345,
+     168.87335522003013
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 118,
+   "driver": "reference",
+   "outcome": "timeout",
+   "time": 90.0,
+   "route_length": 442.89989183071674,
+   "progress": 423.5708965759077,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4000621903762924,
+   "off_road_time": 0.0,
+   "mean_speed": 4.647535372580128,
+   "stopped_share": 0.3038888888888889,
+   "longest_stop": 10.300000000000011,
+   "hard_brakes": 10,
+   "rms_jerk": 9.5216456365062,
+   "lat_accel_p95": 0.0002964454458839574,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 0.9563580944332294
+  },
+  {
+   "map": "sample_area",
+   "seed": 119,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 59.7,
+   "route_length": 442.8998917694938,
+   "progress": 438.05238935454855,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.9192852443439937,
+   "off_road_time": 0.0,
+   "mean_speed": 7.25476566677664,
+   "stopped_share": 0.14154103852596314,
+   "longest_stop": 4.799999999999991,
+   "hard_brakes": 3,
+   "rms_jerk": 3.2351773950996194,
+   "lat_accel_p95": 0.15188045340458703,
+   "cross_track_rms": 0.009400645495933462,
+   "speed_error_rms": 0.004891305955264167,
+   "status": {
+    "clear": 0.26421404682274247,
+    "fail-safe": 0.725752508361204,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.010033444816053512
+   },
+   "compute_ms": {
+    "screening": [
+     6.752632585279309,
+     18.38447037992409
+    ],
+    "prediction": [
+     24.118277227425946,
+     64.21715056036182
+    ],
+    "reachability": [
+     8.442181715709681,
+     22.977318019884443
+    ],
+    "planning": [
+     39.06503072242148,
+     106.70685599997334
+    ],
+    "total": [
+     78.37812225083643,
+     153.4293144799357
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "sample_area",
+   "seed": 119,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 41.2,
+   "route_length": 442.89989183071674,
+   "progress": 438.0710774698223,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.000061987658657,
+   "off_road_time": 0.0,
+   "mean_speed": 10.512100964950918,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.4282078469750434,
+   "lat_accel_p95": 0.0012212552707370065,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 100,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 15.5,
+   "route_length": 134.99290902821872,
+   "progress": 130.11397578131874,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4367233215746193,
+   "off_road_time": 0.0,
+   "mean_speed": 8.042175343995993,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.2844664540814708,
+   "lat_accel_p95": 2.5032107015092135,
+   "cross_track_rms": 0.12933647847921514,
+   "speed_error_rms": 0.006688937704687183,
+   "status": {
+    "clear": 0.7564102564102564,
+    "fail-safe": 0.24358974358974358,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.8089528333018676,
+     5.275170529985191
+    ],
+    "prediction": [
+     8.225039256418453,
+     17.512938329960043
+    ],
+    "reachability": [
+     3.7035616538466853,
+     7.126460279973801
+    ],
+    "planning": [
+     29.677108487202275,
+     95.82528442980221
+    ],
+    "total": [
+     44.41466223076928,
+     109.84807410995019
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 100,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 13.15,
+   "route_length": 135.19540357201873,
+   "progress": 130.52379533997856,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3945610661052756,
+   "off_road_time": 0.0,
+   "mean_speed": 9.480947393828208,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 4.54337623793727,
+   "lat_accel_p95": 4.5388753349645805,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 101,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 26.65,
+   "route_length": 134.99290902821872,
+   "progress": 130.00648107206035,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.8999999999999964,
+   "off_road_time": 0.0,
+   "mean_speed": 4.689176539318406,
+   "stopped_share": 0.020637898686679174,
+   "longest_stop": 0.5499999999999999,
+   "hard_brakes": 1,
+   "rms_jerk": 3.0370288968416292,
+   "lat_accel_p95": 1.8513549460444867,
+   "cross_track_rms": 0.09592649038804395,
+   "speed_error_rms": 0.005753237319970151,
+   "status": {
+    "clear": 0.20149253731343283,
+    "fail-safe": 0.7835820895522388,
+    "fail-safe (hard)": 0.007462686567164179,
+    "fallback": 0.007462686567164179
+   },
+   "compute_ms": {
+    "screening": [
+     2.93071916419296,
+     5.534400059996181
+    ],
+    "prediction": [
+     8.906980059695098,
+     21.876947820205704
+    ],
+    "reachability": [
+     3.3657607910320064,
+     6.3776990298992935
+    ],
+    "planning": [
+     29.70053430599432,
+     82.10897653988005
+    ],
+    "total": [
+     44.903994320914386,
+     92.9845786501891
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 101,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 26.05,
+   "route_length": 135.19540357201873,
+   "progress": 130.29960935933195,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.8999999999999964,
+   "off_road_time": 0.0,
+   "mean_speed": 4.804345247929135,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 7.370838407491607,
+   "lat_accel_p95": 1.1885585531821705,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 102,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 37.95,
+   "route_length": 134.99290902821872,
+   "progress": 130.21803663552333,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.2000000000000015,
+   "off_road_time": 0.0,
+   "mean_speed": 3.290305605407995,
+   "stopped_share": 0.2938076416337286,
+   "longest_stop": 11.150000000000023,
+   "hard_brakes": 1,
+   "rms_jerk": 2.7391526752940973,
+   "lat_accel_p95": 1.8979125164795692,
+   "cross_track_rms": 0.08744518569154462,
+   "speed_error_rms": 0.004761590301335638,
+   "status": {
+    "clear": 0.5210526315789473,
+    "fail-safe": 0.46842105263157896,
+    "fail-safe (hard)": 0.005263157894736842,
+    "fallback": 0.005263157894736842
+   },
+   "compute_ms": {
+    "screening": [
+     2.9388859368473756,
+     9.082715990152774
+    ],
+    "prediction": [
+     8.361627436835604,
+     23.66882032998999
+    ],
+    "reachability": [
+     3.2450902684319627,
+     9.147222899973695
+    ],
+    "planning": [
+     27.18444330524969,
+     75.4270363500653
+    ],
+    "total": [
+     41.730046947364634,
+     97.35575205984327
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 102,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 36.75,
+   "route_length": 135.19540357201873,
+   "progress": 130.45856042330178,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.1714754127313896,
+   "off_road_time": 0.0,
+   "mean_speed": 3.4011686390904337,
+   "stopped_share": 0.3183673469387755,
+   "longest_stop": 7.79999999999998,
+   "hard_brakes": 1,
+   "rms_jerk": 4.350077393074299,
+   "lat_accel_p95": 2.0517542042046903,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 103,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 18.85,
+   "route_length": 134.99290902821872,
+   "progress": 130.2542122864887,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 4.322520826057936,
+   "off_road_time": 0.0,
+   "mean_speed": 6.646183589678805,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.497746295169513,
+   "lat_accel_p95": 2.152297306079581,
+   "cross_track_rms": 0.1321846666834375,
+   "speed_error_rms": 0.006363929516208559,
+   "status": {
+    "clear": 0.5578947368421052,
+    "fail-safe": 0.4421052631578947,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.570442399998061,
+     5.223004520066765
+    ],
+    "prediction": [
+     6.813817957888539,
+     15.31187535986649
+    ],
+    "reachability": [
+     3.0297181158043953,
+     9.415661999928492
+    ],
+    "planning": [
+     27.691831652651,
+     87.76794568025252
+    ],
+    "total": [
+     40.105810126342,
+     99.09570226017424
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 103,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 16.9,
+   "route_length": 135.19540357201873,
+   "progress": 130.65829524551256,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 4.365112005858675,
+   "off_road_time": 0.0,
+   "mean_speed": 7.41772405433032,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.3026199773387,
+   "lat_accel_p95": 2.0513835790742374,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 104,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 18.3,
+   "route_length": 134.99290902821872,
+   "progress": 130.2173356953129,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.5823035124985396,
+   "off_road_time": 0.0,
+   "mean_speed": 6.8388176220896515,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 3.2734532431627055,
+   "lat_accel_p95": 2.119066900362295,
+   "cross_track_rms": 0.10554943444445775,
+   "speed_error_rms": 0.006554293580548203,
+   "status": {
+    "clear": 0.5217391304347826,
+    "fail-safe": 0.45652173913043476,
+    "fail-safe (hard)": 0.010869565217391304,
+    "fallback": 0.010869565217391304
+   },
+   "compute_ms": {
+    "screening": [
+     3.5220723369281153,
+     5.832285669835078
+    ],
+    "prediction": [
+     9.461187000006841,
+     23.52039293019971
+    ],
+    "reachability": [
+     4.114986532603444,
+     7.286411130021411
+    ],
+    "planning": [
+     34.994883260859076,
+     84.57860866968078
+    ],
+    "total": [
+     52.09312913039748,
+     104.0565487299091
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 104,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 16.55,
+   "route_length": 135.19540357201873,
+   "progress": 130.52840895125405,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.4917841584152387,
+   "off_road_time": 0.0,
+   "mean_speed": 7.56026920780726,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.830769561987289,
+   "lat_accel_p95": 2.0553932015326026,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 105,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 22.25,
+   "route_length": 134.99290902821872,
+   "progress": 130.07067420698468,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.705691326906003,
+   "off_road_time": 0.0,
+   "mean_speed": 5.6200652349716025,
+   "stopped_share": 0.020224719101123594,
+   "longest_stop": 0.44999999999999996,
+   "hard_brakes": 2,
+   "rms_jerk": 3.696823769168782,
+   "lat_accel_p95": 2.2647843243840504,
+   "cross_track_rms": 0.11787214517563765,
+   "speed_error_rms": 0.007282600138271955,
+   "status": {
+    "clear": 0.36607142857142855,
+    "fail-safe": 0.5892857142857143,
+    "fail-safe (hard)": 0.026785714285714284,
+    "fallback": 0.017857142857142856
+   },
+   "compute_ms": {
+    "screening": [
+     2.3664228571687675,
+     4.205672440093622
+    ],
+    "prediction": [
+     6.814670964274683,
+     20.15985575003925
+    ],
+    "reachability": [
+     2.8734419107122124,
+     5.037528520315391
+    ],
+    "planning": [
+     23.623991330371805,
+     63.69773893011825
+    ],
+    "total": [
+     35.678527062527465,
+     75.5103240701419
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 105,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 20.85,
+   "route_length": 135.19540357201873,
+   "progress": 130.491438739906,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.7000000000000024,
+   "off_road_time": 0.0,
+   "mean_speed": 6.016603037013478,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.5698411749231473,
+   "lat_accel_p95": 1.892928020612178,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 106,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 29.9,
+   "route_length": 134.99290902821872,
+   "progress": 130.06421115658216,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.2029504538088656,
+   "off_road_time": 0.0,
+   "mean_speed": 4.180278268919757,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.601863573186489,
+   "lat_accel_p95": 2.052975957076815,
+   "cross_track_rms": 0.0844495040429308,
+   "speed_error_rms": 0.006049051653478357,
+   "status": {
+    "clear": 0.54,
+    "fail-safe": 0.46,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.455089580010584,
+     4.98288110999965
+    ],
+    "prediction": [
+     5.578643033328869,
+     20.21211733003837
+    ],
+    "reachability": [
+     2.719867820002643,
+     6.6222300400340774
+    ],
+    "planning": [
+     24.937738113321757,
+     88.56079814991516
+    ],
+    "total": [
+     35.69133854666385,
+     111.18760038993963
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 106,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 25.9,
+   "route_length": 135.19540357201873,
+   "progress": 130.26289664369023,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.2000000000000064,
+   "off_road_time": 0.0,
+   "mean_speed": 4.809946602226704,
+   "stopped_share": 0.07142857142857142,
+   "longest_stop": 1.2000000000000004,
+   "hard_brakes": 0,
+   "rms_jerk": 4.108411439498619,
+   "lat_accel_p95": 3.0369159626443474,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 107,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 22.5,
+   "route_length": 134.99290902821872,
+   "progress": 130.1375329901459,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 3.113573488952482,
+   "off_road_time": 0.0,
+   "mean_speed": 5.559149759801371,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.203438762228425,
+   "lat_accel_p95": 2.108055383174095,
+   "cross_track_rms": 0.09248899523995457,
+   "speed_error_rms": 0.005938855037687399,
+   "status": {
+    "clear": 0.37168141592920356,
+    "fail-safe": 0.6283185840707964,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.5657702212569813,
+     4.478069319866334
+    ],
+    "prediction": [
+     7.687460442460267,
+     20.643256319690373
+    ],
+    "reachability": [
+     3.2780939557604913,
+     6.29684695997639
+    ],
+    "planning": [
+     27.68885005307472,
+     79.99236124003801
+    ],
+    "total": [
+     41.22017467255246,
+     100.90271788014431
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 107,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 32.8,
+   "route_length": 135.19540357201873,
+   "progress": 130.64224552405977,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.2000000000000024,
+   "off_road_time": 0.0,
+   "mean_speed": 3.8215915740113,
+   "stopped_share": 0.33689024390243905,
+   "longest_stop": 7.649999999999981,
+   "hard_brakes": 2,
+   "rms_jerk": 6.280492519540291,
+   "lat_accel_p95": 1.8494892718974603,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 108,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 17.35,
+   "route_length": 134.99290902821872,
+   "progress": 130.0178776482882,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.5994674197703818,
+   "off_road_time": 0.0,
+   "mean_speed": 7.184439574302112,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.246017253066746,
+   "lat_accel_p95": 2.293163053909683,
+   "cross_track_rms": 0.13443945081382486,
+   "speed_error_rms": 0.0063988190083105485,
+   "status": {
+    "clear": 0.6551724137931034,
+    "fail-safe": 0.3448275862068966,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.7231149885205244,
+     4.47254112005794
+    ],
+    "prediction": [
+     7.470491712640864,
+     18.875184559647096
+    ],
+    "reachability": [
+     3.1267205747109523,
+     7.165376679931798
+    ],
+    "planning": [
+     28.957183356307997,
+     59.96252091978022
+    ],
+    "total": [
+     42.27751063218034,
+     73.97315955996419
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 108,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 17.8,
+   "route_length": 135.19540357201873,
+   "progress": 130.55463108922112,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.280620564093755,
+   "off_road_time": 0.0,
+   "mean_speed": 7.021047989559305,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 3.2145411245535174,
+   "lat_accel_p95": 3.2457014862026137,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 109,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 16.9,
+   "route_length": 134.99290902821872,
+   "progress": 130.03216132014862,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.7889885909332444,
+   "off_road_time": 0.0,
+   "mean_speed": 7.390677253497999,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 3.260109920465156,
+   "lat_accel_p95": 2.4137687475174494,
+   "cross_track_rms": 0.12248354232579366,
+   "speed_error_rms": 0.0069166081434264325,
+   "status": {
+    "clear": 0.6588235294117647,
+    "fail-safe": 0.32941176470588235,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.011764705882352941
+   },
+   "compute_ms": {
+    "screening": [
+     2.867816152903448,
+     4.926175760119802
+    ],
+    "prediction": [
+     7.832776682383102,
+     15.79263332010665
+    ],
+    "reachability": [
+     3.2327874235413807,
+     5.526393480195102
+    ],
+    "planning": [
+     25.04116872940572,
+     64.85001760009251
+    ],
+    "total": [
+     38.97454898823365,
+     76.74440140008298
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 109,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 14.75,
+   "route_length": 135.19540357201873,
+   "progress": 130.64136580934223,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.6926727309933596,
+   "off_road_time": 0.0,
+   "mean_speed": 8.481666804126466,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.745524944438216,
+   "lat_accel_p95": 2.3768894007368444,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 110,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 16.3,
+   "route_length": 134.99290902821872,
+   "progress": 130.21706229536215,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.7438961014777417,
+   "off_road_time": 0.0,
+   "mean_speed": 7.657430572051981,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.8024857984481741,
+   "lat_accel_p95": 2.3589758102125624,
+   "cross_track_rms": 0.15652930271882276,
+   "speed_error_rms": 0.00600545450002089,
+   "status": {
+    "clear": 0.6951219512195121,
+    "fail-safe": 0.3048780487804878,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.524585439032751,
+     4.40828962024625
+    ],
+    "prediction": [
+     7.34480639024829,
+     13.195201780226851
+    ],
+    "reachability": [
+     2.9108614634002685,
+     6.145125249904595
+    ],
+    "planning": [
+     26.62285656095641,
+     57.793021699976634
+    ],
+    "total": [
+     39.40310985363772,
+     69.82933465974838
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 110,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 13.65,
+   "route_length": 135.19540357201873,
+   "progress": 130.37389262292163,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.635707816649701,
+   "off_road_time": 0.0,
+   "mean_speed": 9.108342227217792,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.932429361841323,
+   "lat_accel_p95": 5.5957214904449115,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 111,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 27.35,
+   "route_length": 134.99290902821872,
+   "progress": 130.02653735782116,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 4.14077602456695,
+   "off_road_time": 0.0,
+   "mean_speed": 4.570363028708193,
+   "stopped_share": 0.031078610603290677,
+   "longest_stop": 0.8500000000000002,
+   "hard_brakes": 1,
+   "rms_jerk": 2.6404304338755398,
+   "lat_accel_p95": 2.0395429800233527,
+   "cross_track_rms": 0.11334496841466683,
+   "speed_error_rms": 0.005975908520568681,
+   "status": {
+    "clear": 0.5109489051094891,
+    "fail-safe": 0.48175182481751827,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0072992700729927005
+   },
+   "compute_ms": {
+    "screening": [
+     2.3915379780809265,
+     5.013185680127194
+    ],
+    "prediction": [
+     7.0468052409045825,
+     23.045803119912282
+    ],
+    "reachability": [
+     3.1144133357698247,
+     6.600560040078558
+    ],
+    "planning": [
+     24.373629985371323,
+     55.39905639996498
+    ],
+    "total": [
+     36.92638654012666,
+     72.94139108013042
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 111,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 25.2,
+   "route_length": 135.19540357201873,
+   "progress": 130.40154359014474,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.8933868839658388,
+   "off_road_time": 0.0,
+   "mean_speed": 4.964804711146482,
+   "stopped_share": 0.06547619047619048,
+   "longest_stop": 0.7000000000000001,
+   "hard_brakes": 1,
+   "rms_jerk": 4.747881635219203,
+   "lat_accel_p95": 1.9636557614108423,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 112,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 21.7,
+   "route_length": 134.99290902821872,
+   "progress": 130.16435151030876,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.700000000000004,
+   "off_road_time": 0.0,
+   "mean_speed": 5.765936731966863,
+   "stopped_share": 0.0576036866359447,
+   "longest_stop": 1.2500000000000004,
+   "hard_brakes": 1,
+   "rms_jerk": 4.545936588160796,
+   "lat_accel_p95": 2.192304690405728,
+   "cross_track_rms": 0.1260961422238329,
+   "speed_error_rms": 0.007927810641388361,
+   "status": {
+    "clear": 0.6422018348623854,
+    "fail-safe": 0.3302752293577982,
+    "fail-safe (hard)": 0.009174311926605505,
+    "fallback": 0.01834862385321101
+   },
+   "compute_ms": {
+    "screening": [
+     2.6894799266176403,
+     5.450160080326897
+    ],
+    "prediction": [
+     7.040855853182445,
+     19.748679160074982
+    ],
+    "reachability": [
+     3.3896772018441537,
+     9.306583600045998
+    ],
+    "planning": [
+     28.247686477072353,
+     95.59964100020807
+    ],
+    "total": [
+     41.367699458716594,
+     120.3216611597418
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 112,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 18.4,
+   "route_length": 135.19540357201873,
+   "progress": 130.26581956114268,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.7000000000000046,
+   "off_road_time": 0.0,
+   "mean_speed": 6.77599377614605,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.5070499308930865,
+   "lat_accel_p95": 3.168651412046882,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 113,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 17.75,
+   "route_length": 134.99290902821872,
+   "progress": 130.11662299260115,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.4308402732429126,
+   "off_road_time": 0.0,
+   "mean_speed": 7.029880070416239,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.9881735767110444,
+   "lat_accel_p95": 2.29505328067226,
+   "cross_track_rms": 0.1506409327344356,
+   "speed_error_rms": 0.005602297479396239,
+   "status": {
+    "clear": 0.5955056179775281,
+    "fail-safe": 0.4044943820224719,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.818641831433187,
+     6.221106919911113
+    ],
+    "prediction": [
+     7.37632103371223,
+     12.921399160259186
+    ],
+    "reachability": [
+     3.2768396854152435,
+     7.291685760119448
+    ],
+    "planning": [
+     32.743156292112005,
+     88.66941615977339
+    ],
+    "total": [
+     46.214958842672665,
+     102.82716836029068
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 113,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 15.6,
+   "route_length": 135.19540357201873,
+   "progress": 130.50125270228222,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.284029025484797,
+   "off_road_time": 0.0,
+   "mean_speed": 7.997862343391078,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 3.0557673250513537,
+   "lat_accel_p95": 3.447180737949716,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 114,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 32.4,
+   "route_length": 134.99290902821872,
+   "progress": 130.1578617663724,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.701091110456084,
+   "off_road_time": 0.0,
+   "mean_speed": 3.8632768066851635,
+   "stopped_share": 0.2515432098765432,
+   "longest_stop": 8.14999999999998,
+   "hard_brakes": 1,
+   "rms_jerk": 2.9347196510929274,
+   "lat_accel_p95": 2.066129887076308,
+   "cross_track_rms": 0.1087069203478486,
+   "speed_error_rms": 0.0055237949992703785,
+   "status": {
+    "clear": 0.4382716049382716,
+    "fail-safe": 0.5493827160493827,
+    "fail-safe (hard)": 0.006172839506172839,
+    "fallback": 0.006172839506172839
+   },
+   "compute_ms": {
+    "screening": [
+     2.978500635814877,
+     5.806981950058795
+    ],
+    "prediction": [
+     8.063718012327167,
+     30.115768419882418
+    ],
+    "reachability": [
+     3.454787203708416,
+     7.164766960013357
+    ],
+    "planning": [
+     24.966826808639343,
+     66.62813969005127
+    ],
+    "total": [
+     39.4638326604898,
+     81.59173631001062
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 114,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.65,
+   "route_length": 135.19540357201873,
+   "progress": 130.20557113363176,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.179364647319475,
+   "off_road_time": 0.0,
+   "mean_speed": 5.770883944126067,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 6.5681729963137885,
+   "lat_accel_p95": 1.79669881374655,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 115,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 20.8,
+   "route_length": 134.99290902821872,
+   "progress": 130.2242119711867,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.9770364581462245,
+   "off_road_time": 0.0,
+   "mean_speed": 6.019897424638307,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.300887175541033,
+   "lat_accel_p95": 2.3379328727528383,
+   "cross_track_rms": 0.12925118387162746,
+   "speed_error_rms": 0.00593210472048384,
+   "status": {
+    "clear": 0.5096153846153846,
+    "fail-safe": 0.49038461538461536,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.9408905192335273,
+     4.552032659826182
+    ],
+    "prediction": [
+     7.850021125009859,
+     11.48669692996009
+    ],
+    "reachability": [
+     3.4079276153638953,
+     7.1047740302765305
+    ],
+    "planning": [
+     29.438629509640506,
+     82.2727188699855
+    ],
+    "total": [
+     43.63746876924779,
+     93.57081236988505
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 115,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 16.1,
+   "route_length": 135.19540357201873,
+   "progress": 130.66671365707276,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.718110881738274,
+   "off_road_time": 0.0,
+   "mean_speed": 7.77968685008335,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.642992133920779,
+   "lat_accel_p95": 2.128702282023424,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 116,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 19.7,
+   "route_length": 134.99290902821872,
+   "progress": 130.17862806107277,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.437610548217588,
+   "off_road_time": 0.0,
+   "mean_speed": 6.353289966087587,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 2.5028834119579852,
+   "lat_accel_p95": 2.040110008293636,
+   "cross_track_rms": 0.11214465886311152,
+   "speed_error_rms": 0.006678886943665611,
+   "status": {
+    "clear": 0.5858585858585859,
+    "fail-safe": 0.41414141414141414,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.6761920404408217,
+     5.5180411600940715
+    ],
+    "prediction": [
+     7.181509959582859,
+     16.286279320265727
+    ],
+    "reachability": [
+     3.0448483333367964,
+     7.041187380027619
+    ],
+    "planning": [
+     28.914780919210603,
+     92.45212683991667
+    ],
+    "total": [
+     41.81733125257108,
+     114.08552934000909
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 116,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 17.6,
+   "route_length": 135.19540357201873,
+   "progress": 130.4257892571258,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.2017060897684657,
+   "off_road_time": 0.0,
+   "mean_speed": 7.108310856639434,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 3.149766753632129,
+   "lat_accel_p95": 2.010211245464957,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 117,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 17.25,
+   "route_length": 134.99290902821872,
+   "progress": 130.21963720329666,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.5297381872243538,
+   "off_road_time": 0.0,
+   "mean_speed": 7.254739171758743,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 3.834344665173312,
+   "lat_accel_p95": 2.3812391468363607,
+   "cross_track_rms": 0.15169947014526042,
+   "speed_error_rms": 0.007221662399697134,
+   "status": {
+    "clear": 0.6781609195402298,
+    "fail-safe": 0.3103448275862069,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.011494252873563218
+   },
+   "compute_ms": {
+    "screening": [
+     2.687886954035271,
+     4.3803825600480195
+    ],
+    "prediction": [
+     7.862672229879243,
+     15.624925420024745
+    ],
+    "reachability": [
+     3.2098621724077834,
+     6.122089099617369
+    ],
+    "planning": [
+     29.060700367828193,
+     92.96911046023524
+    ],
+    "total": [
+     42.821121724150494,
+     108.37582801999815
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 117,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 13.15,
+   "route_length": 135.19540357201873,
+   "progress": 130.196823094424,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.7131116737171843,
+   "off_road_time": 0.0,
+   "mean_speed": 9.439316316201552,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.2881615802059727,
+   "lat_accel_p95": 5.8609222551063604,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 118,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 39.9,
+   "route_length": 134.99290902821872,
+   "progress": 130.13297149793553,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.1999999999999997,
+   "off_road_time": 0.0,
+   "mean_speed": 3.135234605316418,
+   "stopped_share": 0.35714285714285715,
+   "longest_stop": 13.450000000000056,
+   "hard_brakes": 1,
+   "rms_jerk": 2.536054427201595,
+   "lat_accel_p95": 1.743276794650326,
+   "cross_track_rms": 0.07141181172976019,
+   "speed_error_rms": 0.005343471347316852,
+   "status": {
+    "clear": 0.75,
+    "fail-safe": 0.245,
+    "fail-safe (hard)": 0.005,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     1.9905112700052996,
+     4.141085820006077
+    ],
+    "prediction": [
+     5.535857069985468,
+     22.630736140040412
+    ],
+    "reachability": [
+     2.748809055019592,
+     6.688035940178452
+    ],
+    "planning": [
+     21.17486046998465,
+     70.1179937400684
+    ],
+    "total": [
+     31.45003786499501,
+     87.8409438900553
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 118,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 19.45,
+   "route_length": 135.19540357201873,
+   "progress": 130.45015503031206,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.2010631872893778,
+   "off_road_time": 0.0,
+   "mean_speed": 6.436977985472019,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 5.437808892357906,
+   "lat_accel_p95": 1.9717724305018025,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 119,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 23.95,
+   "route_length": 134.99290902821872,
+   "progress": 130.03134297508365,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.5304789234534115,
+   "off_road_time": 0.0,
+   "mean_speed": 5.209816029657792,
+   "stopped_share": 0.03966597077244259,
+   "longest_stop": 0.9500000000000003,
+   "hard_brakes": 0,
+   "rms_jerk": 2.5300844123120836,
+   "lat_accel_p95": 2.2951936945677613,
+   "cross_track_rms": 0.1197680902168974,
+   "speed_error_rms": 0.006391111304462977,
+   "status": {
+    "clear": 0.525,
+    "fail-safe": 0.475,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.545659641657494,
+     4.656892119983241
+    ],
+    "prediction": [
+     7.883502366693544,
+     23.156672639902364
+    ],
+    "reachability": [
+     3.370107958312474,
+     7.1662542498006605
+    ],
+    "planning": [
+     27.494093341666332,
+     87.50621001977835
+    ],
+    "total": [
+     41.293363308329845,
+     101.601517409772
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "four_way_intersection",
+   "seed": 119,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 22.15,
+   "route_length": 135.19540357201873,
+   "progress": 130.54315883115925,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.2985689941304135,
+   "off_road_time": 0.0,
+   "mean_speed": 5.644872403968723,
+   "stopped_share": 0.022573363431151242,
+   "longest_stop": 0.49999999999999994,
+   "hard_brakes": 1,
+   "rms_jerk": 5.723843825990191,
+   "lat_accel_p95": 2.7915532761733797,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 100,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 20.8,
+   "route_length": 250.0,
+   "progress": 245.02563939249964,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.271782146926548,
+   "off_road_time": 0.0,
+   "mean_speed": 11.54320718943088,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 3.1286997207646334,
+   "lat_accel_p95": 1.0501974102925893,
+   "cross_track_rms": 0.08588387375755033,
+   "speed_error_rms": 0.006364883107729507,
+   "status": {
+    "clear": 0.6730769230769231,
+    "fail-safe": 0.3269230769230769,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.917149634627619,
+     7.964706520024265
+    ],
+    "prediction": [
+     5.4844914134483025,
+     11.272650359860563
+    ],
+    "reachability": [
+     2.7804627788528844,
+     5.883574870122175
+    ],
+    "planning": [
+     32.5242616826813,
+     61.31661983024514
+    ],
+    "total": [
+     43.70636550961011,
+     74.48153444977834
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 100,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 20.7,
+   "route_length": 250.0,
+   "progress": 245.40555387569373,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.2999999999999994,
+   "off_road_time": 0.0,
+   "mean_speed": 11.617578102151187,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 0.5227240777406198,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 101,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 21.25,
+   "route_length": 250.0,
+   "progress": 245.08494434790853,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.8365022912544626,
+   "off_road_time": 0.0,
+   "mean_speed": 11.301854587824398,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.8536092906334294,
+   "lat_accel_p95": 0.9579443996894544,
+   "cross_track_rms": 0.06734164397042885,
+   "speed_error_rms": 0.005684214899304201,
+   "status": {
+    "clear": 0.5887850467289719,
+    "fail-safe": 0.411214953271028,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     3.002109841103634,
+     6.993217260051095
+    ],
+    "prediction": [
+     6.974769383190353,
+     16.397155999884486
+    ],
+    "reachability": [
+     3.236249775722529,
+     6.876822499725676
+    ],
+    "planning": [
+     36.27500222427587,
+     95.62624330014842
+    ],
+    "total": [
+     49.48813122429239,
+     121.39355032008096
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 101,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.45,
+   "route_length": 250.0,
+   "progress": 245.31399353204387,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.8999999999999986,
+   "off_road_time": 0.0,
+   "mean_speed": 11.20713850242224,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 3,
+   "rms_jerk": 11.60254048295856,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 102,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 18.9,
+   "route_length": 250.0,
+   "progress": 245.06674151607248,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3499999999999996,
+   "off_road_time": 0.0,
+   "mean_speed": 12.703722541467942,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.783405187927793,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 2.1120654807556913e-16,
+   "speed_error_rms": 0.006176472873145905,
+   "status": {
+    "clear": 0.6631578947368421,
+    "fail-safe": 0.3368421052631579,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     3.4796680315785604,
+     8.466334639870183
+    ],
+    "prediction": [
+     6.445101273699325,
+     13.692817220062356
+    ],
+    "reachability": [
+     3.4195002736851166,
+     5.827569039765877
+    ],
+    "planning": [
+     33.13676903155857,
+     63.43476382007793
+    ],
+    "total": [
+     46.48103861052158,
+     75.64469068002838
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 102,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 20.7,
+   "route_length": 250.0,
+   "progress": 245.43830264347005,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3499999999999996,
+   "off_road_time": 0.0,
+   "mean_speed": 11.619147075009675,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 0.5953671462118415,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 103,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 21.3,
+   "route_length": 250.0,
+   "progress": 245.03689040985927,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 8.301404824379846,
+   "off_road_time": 0.0,
+   "mean_speed": 11.272489106193856,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.591436049590602,
+   "lat_accel_p95": 0.5923300766117479,
+   "cross_track_rms": 0.08837169721040956,
+   "speed_error_rms": 0.0073637843542849885,
+   "status": {
+    "clear": 0.7757009345794392,
+    "fail-safe": 0.22429906542056074,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     1.78067426164302,
+     3.9129957997374727
+    ],
+    "prediction": [
+     3.843774943935582,
+     10.058675100117394
+    ],
+    "reachability": [
+     2.0910486635661516,
+     5.887209979982798
+    ],
+    "planning": [
+     30.264873411206025,
+     101.90944482002118
+    ],
+    "total": [
+     37.98037128035078,
+     110.7092614200064
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 103,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.05,
+   "route_length": 250.0,
+   "progress": 245.43346810158468,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 5.183038774427569,
+   "off_road_time": 0.0,
+   "mean_speed": 11.425730813303632,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 0.7339333566137571,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 104,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 19.65,
+   "route_length": 250.0,
+   "progress": 245.07034839981753,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.6999999999999997,
+   "off_road_time": 0.0,
+   "mean_speed": 12.219252388199777,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 2,
+   "rms_jerk": 3.5781345169875824,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 2.1192659655294413e-16,
+   "speed_error_rms": 0.008256219377957544,
+   "status": {
+    "clear": 0.8181818181818182,
+    "fail-safe": 0.18181818181818182,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.312530717187077,
+     5.696624520160183
+    ],
+    "prediction": [
+     4.529265121209851,
+     10.699280240023644
+    ],
+    "reachability": [
+     2.3410324040170707,
+     4.73549935972187
+    ],
+    "planning": [
+     29.18026906061439,
+     49.61889681970205
+    ],
+    "total": [
+     38.36309730302839,
+     65.02721124020353
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 104,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 20.65,
+   "route_length": 250.0,
+   "progress": 245.15501542280805,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.2999999999999994,
+   "off_road_time": 0.0,
+   "mean_speed": 11.63367716286067,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 0.47823357528276306,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 105,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 20.45,
+   "route_length": 250.0,
+   "progress": 245.1625826308105,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.8999999999999986,
+   "off_road_time": 0.0,
+   "mean_speed": 11.745926192348358,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 3.066564420678462,
+   "lat_accel_p95": 1.5119876022854335e-14,
+   "cross_track_rms": 3.3342683415308295e-15,
+   "speed_error_rms": 0.006260671610525532,
+   "status": {
+    "clear": 0.6504854368932039,
+    "fail-safe": 0.34951456310679613,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.3231301359338583,
+     3.7495588599813345
+    ],
+    "prediction": [
+     5.68448571844271,
+     10.472706180034947
+    ],
+    "reachability": [
+     2.6680627184601002,
+     7.136772860148996
+    ],
+    "planning": [
+     31.67327928152199,
+     72.38845481999306
+    ],
+    "total": [
+     42.34895785435866,
+     87.10754727991116
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 105,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.15,
+   "route_length": 250.0,
+   "progress": 245.2724325137075,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.8999999999999986,
+   "off_road_time": 0.0,
+   "mean_speed": 11.364158531124835,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 4.552370712734099,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 106,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 19.1,
+   "route_length": 250.0,
+   "progress": 245.1041230181219,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.1207665901118158,
+   "off_road_time": 0.0,
+   "mean_speed": 12.573128114984376,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 2.151154854532087,
+   "lat_accel_p95": 0.043047676514433635,
+   "cross_track_rms": 0.002217709657288398,
+   "speed_error_rms": 0.0066478961227938865,
+   "status": {
+    "clear": 0.46875,
+    "fail-safe": 0.53125,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     3.6961642291402086,
+     9.665173799999133
+    ],
+    "prediction": [
+     7.787848864618733,
+     21.461113849977654
+    ],
+    "reachability": [
+     3.962120343729225,
+     10.566735350062116
+    ],
+    "planning": [
+     31.242431854176782,
+     53.27801815019483
+    ],
+    "total": [
+     46.68856529166495,
+     94.23842205019355
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 106,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 20.85,
+   "route_length": 250.0,
+   "progress": 245.1872199538468,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 8.35,
+   "off_road_time": 0.0,
+   "mean_speed": 11.523614102738025,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 0.6112902881292824,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 107,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 25.25,
+   "route_length": 250.0,
+   "progress": 245.05591631193127,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.2998390442901662,
+   "off_road_time": 0.0,
+   "mean_speed": 9.537866210711929,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.9841378877266873,
+   "lat_accel_p95": 1.9171371921007594,
+   "cross_track_rms": 0.13393797400088542,
+   "speed_error_rms": 0.007799868358115212,
+   "status": {
+    "clear": 0.5275590551181102,
+    "fail-safe": 0.47244094488188976,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.863920480316536,
+     6.759036060302605
+    ],
+    "prediction": [
+     5.454470133845175,
+     12.293778240045864
+    ],
+    "reachability": [
+     2.8381044645915767,
+     6.45266621993869
+    ],
+    "planning": [
+     37.89261141731713,
+     86.93876510003062
+    ],
+    "total": [
+     49.049106496070415,
+     100.68060726007387
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 107,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 23.9,
+   "route_length": 250.0,
+   "progress": 245.22788593301115,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.5737378142865937,
+   "off_road_time": 0.0,
+   "mean_speed": 10.051406779029987,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.2595139179767942,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 108,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 22.75,
+   "route_length": 250.0,
+   "progress": 245.07253662858258,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.6454118218774005,
+   "off_road_time": 0.0,
+   "mean_speed": 10.574018421950957,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.723842491078595,
+   "lat_accel_p95": 1.8373068566579938,
+   "cross_track_rms": 0.12302469970322988,
+   "speed_error_rms": 0.005761078427942917,
+   "status": {
+    "clear": 0.5789473684210527,
+    "fail-safe": 0.42105263157894735,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.359235570179009,
+     5.146870380231122
+    ],
+    "prediction": [
+     4.664336613989674,
+     8.896780940053759
+    ],
+    "reachability": [
+     2.427480201783526,
+     3.6680798199768114
+    ],
+    "planning": [
+     41.79233628070634,
+     70.7038301100829
+    ],
+    "total": [
+     51.24338866665855,
+     80.17812524991768
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 108,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.05,
+   "route_length": 250.0,
+   "progress": 245.37186952198437,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.6999999999999997,
+   "off_road_time": 0.0,
+   "mean_speed": 11.422819749123756,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 0.9509768806650237,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 109,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 21.9,
+   "route_length": 250.0,
+   "progress": 245.11129023979268,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 4.77366148775452,
+   "off_road_time": 0.0,
+   "mean_speed": 10.966443488982533,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.0158540250805537,
+   "lat_accel_p95": 0.557973231494724,
+   "cross_track_rms": 0.049940632615416564,
+   "speed_error_rms": 0.0048276639421179395,
+   "status": {
+    "clear": 0.24545454545454545,
+    "fail-safe": 0.7545454545454545,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.472603454543787,
+     5.584629499771833
+    ],
+    "prediction": [
+     5.726642672723094,
+     11.339792850180856
+    ],
+    "reachability": [
+     2.750876599983795,
+     5.080262320311704
+    ],
+    "planning": [
+     36.32921725456981,
+     76.18493820004458
+    ],
+    "total": [
+     47.27933998182049,
+     84.88644215997736
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 109,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 22.15,
+   "route_length": 250.0,
+   "progress": 245.39657924146033,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 5.199999999999999,
+   "off_road_time": 0.0,
+   "mean_speed": 10.856660697463193,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.9971007940938317,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 110,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 22.65,
+   "route_length": 250.0,
+   "progress": 245.2135794814445,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.20048117870215,
+   "off_road_time": 0.0,
+   "mean_speed": 10.628730279409845,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 3.266836681398942,
+   "lat_accel_p95": 1.554068930740049,
+   "cross_track_rms": 0.09465060940384491,
+   "speed_error_rms": 0.006536122893334175,
+   "status": {
+    "clear": 0.5526315789473685,
+    "fail-safe": 0.4473684210526316,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.4541927280655758,
+     4.4166725799505
+    ],
+    "prediction": [
+     5.294418754390375,
+     10.31918087001941
+    ],
+    "reachability": [
+     2.718809403516213,
+     5.588506730209701
+    ],
+    "planning": [
+     41.17335016664519,
+     88.09568332991603
+    ],
+    "total": [
+     51.64077105261736,
+     106.65176355969379
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 110,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 22.05,
+   "route_length": 250.0,
+   "progress": 245.1588427039167,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 4.849999999999999,
+   "off_road_time": 0.0,
+   "mean_speed": 10.895184350364195,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.92635631311946,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 111,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 24.25,
+   "route_length": 250.0,
+   "progress": 245.15116742154956,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.6496510911581996,
+   "off_road_time": 0.0,
+   "mean_speed": 9.944067620335298,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 2,
+   "rms_jerk": 4.409732780885468,
+   "lat_accel_p95": 1.4856598243397248,
+   "cross_track_rms": 0.12995061607790884,
+   "speed_error_rms": 0.009443298815633848,
+   "status": {
+    "clear": 0.29508196721311475,
+    "fail-safe": 0.6557377049180327,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.04918032786885246
+   },
+   "compute_ms": {
+    "screening": [
+     3.7497455000410826,
+     9.75974827998925
+    ],
+    "prediction": [
+     7.584631622924715,
+     14.877783939837157
+    ],
+    "reachability": [
+     3.6702207459159983,
+     6.960407470237438
+    ],
+    "planning": [
+     46.005989139355165,
+     89.03788072989754
+    ],
+    "total": [
+     61.01058700823696,
+     112.89636417977361
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 111,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 23.75,
+   "route_length": 250.0,
+   "progress": 245.35389201611105,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.2999999999999994,
+   "off_road_time": 0.0,
+   "mean_speed": 10.123434351652154,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.7428415378175877,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 112,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 22.35,
+   "route_length": 250.0,
+   "progress": 245.09549770556845,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 3.952087172819329,
+   "off_road_time": 0.0,
+   "mean_speed": 10.745944459013447,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 4.155935427202676,
+   "lat_accel_p95": 0.8381419707113175,
+   "cross_track_rms": 0.05974756806462784,
+   "speed_error_rms": 0.005972933804448332,
+   "status": {
+    "clear": 0.7053571428571429,
+    "fail-safe": 0.2857142857142857,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.008928571428571428
+   },
+   "compute_ms": {
+    "screening": [
+     2.6179697767889007,
+     4.654226259963252
+    ],
+    "prediction": [
+     5.365856098198459,
+     9.898601379727552
+    ],
+    "reachability": [
+     2.660460303587797,
+     4.933354949862405
+    ],
+    "planning": [
+     37.3141347589337,
+     96.60730502027945
+    ],
+    "total": [
+     47.958420937508855,
+     111.82894280028904
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 112,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.9,
+   "route_length": 250.0,
+   "progress": 245.3057946202109,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 4.399999999999999,
+   "off_road_time": 0.0,
+   "mean_speed": 10.976480826419735,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 3.4249595621467606,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 113,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 20.95,
+   "route_length": 250.0,
+   "progress": 245.19620103943618,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.7861829134431262,
+   "off_road_time": 0.0,
+   "mean_speed": 11.467222494587334,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.6215327067121281,
+   "lat_accel_p95": 0.05264242640289976,
+   "cross_track_rms": 0.002570501091292974,
+   "speed_error_rms": 0.0045177920228740304,
+   "status": {
+    "clear": 0.19047619047619047,
+    "fail-safe": 0.8095238095238095,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     3.1770203333075013,
+     7.872020560098458
+    ],
+    "prediction": [
+     6.374119085722625,
+     13.543679119866278
+    ],
+    "reachability": [
+     3.104231047607408,
+     6.624185880318691
+    ],
+    "planning": [
+     32.43064565714078,
+     51.64670280022617
+    ],
+    "total": [
+     45.086016123778315,
+     71.76065348006885
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 113,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.6,
+   "route_length": 250.0,
+   "progress": 245.416527165667,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.2999999999999994,
+   "off_road_time": 0.0,
+   "mean_speed": 11.13400883686618,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 0.7897986855222134,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 114,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 24.6,
+   "route_length": 250.0,
+   "progress": 245.08065707333898,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.2999199469088831,
+   "off_road_time": 0.0,
+   "mean_speed": 9.760899465438577,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.599701941379134,
+   "lat_accel_p95": 0.04211047325173516,
+   "cross_track_rms": 0.0021916340919633905,
+   "speed_error_rms": 0.0076477967548284915,
+   "status": {
+    "clear": 0.45528455284552843,
+    "fail-safe": 0.5447154471544715,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     3.261881227652013,
+     7.580215139987559
+    ],
+    "prediction": [
+     6.053627089430647,
+     15.584002160176173
+    ],
+    "reachability": [
+     3.5503844552864408,
+     7.698444839952572
+    ],
+    "planning": [
+     36.809459601629236,
+     65.15870773982897
+    ],
+    "total": [
+     49.675352373998344,
+     85.08032191984967
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 114,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 24.1,
+   "route_length": 250.0,
+   "progress": 245.2636889369332,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.2999999999999994,
+   "off_road_time": 0.0,
+   "mean_speed": 9.97273571151113,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 2.6752380624401186,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 115,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 21.6,
+   "route_length": 250.0,
+   "progress": 245.13780516240834,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 2.1038682924989436,
+   "off_road_time": 0.0,
+   "mean_speed": 11.144381360760464,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 3.2326521833751674,
+   "lat_accel_p95": 1.6141737783115342,
+   "cross_track_rms": 0.12179447347780847,
+   "speed_error_rms": 0.007480289676300145,
+   "status": {
+    "clear": 0.5185185185185185,
+    "fail-safe": 0.48148148148148145,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.4964236481537228,
+     4.008168050131643
+    ],
+    "prediction": [
+     5.86305194449071,
+     11.226829950169293
+    ],
+    "reachability": [
+     3.040273499946293,
+     5.950719369870966
+    ],
+    "planning": [
+     44.211759324087794,
+     89.1658837499608
+    ],
+    "total": [
+     55.611508416678525,
+     103.56077417999586
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 115,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.3,
+   "route_length": 250.0,
+   "progress": 245.00805168661415,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 4.849999999999999,
+   "off_road_time": 0.0,
+   "mean_speed": 11.271811409525602,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.4996490946036691,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 116,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 20.4,
+   "route_length": 250.0,
+   "progress": 245.10915448730887,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 8.299999999999999,
+   "off_road_time": 0.0,
+   "mean_speed": 11.771923927248743,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 2.1687479546121007,
+   "lat_accel_p95": 0.03799637269892711,
+   "cross_track_rms": 0.0023029947949421755,
+   "speed_error_rms": 0.005493513613761973,
+   "status": {
+    "clear": 0.4019607843137255,
+    "fail-safe": 0.5980392156862745,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.1292634607704586,
+     4.176510909833268
+    ],
+    "prediction": [
+     4.910004156865362,
+     11.249245449948825
+    ],
+    "reachability": [
+     2.3817546372552614,
+     4.8002214402822565
+    ],
+    "planning": [
+     25.849010460772252,
+     52.04359681973074
+    ],
+    "total": [
+     35.27003271566333,
+     67.33362492019295
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 116,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.15,
+   "route_length": 250.0,
+   "progress": 245.03231853041206,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 8.299999999999999,
+   "off_road_time": 0.0,
+   "mean_speed": 11.352903422761784,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 0.6632909470722106,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 117,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 21.45,
+   "route_length": 250.0,
+   "progress": 245.09429088188463,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3499999999999996,
+   "off_road_time": 0.0,
+   "mean_speed": 11.195366222563349,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 2.597120898101376,
+   "lat_accel_p95": 0.4633227852094206,
+   "cross_track_rms": 0.045263912925656756,
+   "speed_error_rms": 0.005862351912959758,
+   "status": {
+    "clear": 0.4166666666666667,
+    "fail-safe": 0.5833333333333334,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     2.8012022500147564,
+     6.614866320073815
+    ],
+    "prediction": [
+     6.076222027769728,
+     13.16288084984989
+    ],
+    "reachability": [
+     2.8981426574327322,
+     5.950177439967774
+    ],
+    "planning": [
+     31.920390472190842,
+     59.35341034029079
+    ],
+    "total": [
+     43.69595740740806,
+     74.88325622004594
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 117,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.55,
+   "route_length": 250.0,
+   "progress": 245.0702811535337,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 1.3499999999999996,
+   "off_road_time": 0.0,
+   "mean_speed": 11.143891007173613,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 0.944798408940116,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 118,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 25.75,
+   "route_length": 250.0,
+   "progress": 245.126449303185,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.79140725685098,
+   "off_road_time": 0.0,
+   "mean_speed": 9.326923688483653,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 3.2150778540981575,
+   "lat_accel_p95": 0.10087902870351823,
+   "cross_track_rms": 0.005310146771548136,
+   "speed_error_rms": 0.007840469497272731,
+   "status": {
+    "clear": 0.3643410852713178,
+    "fail-safe": 0.6356589147286822,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.0
+   },
+   "compute_ms": {
+    "screening": [
+     3.3008059379870587,
+     6.854476080043241
+    ],
+    "prediction": [
+     7.00020398451233,
+     13.78809043992078
+    ],
+    "reachability": [
+     3.59736637209107,
+     6.746167960045568
+    ],
+    "planning": [
+     30.383585627892305,
+     57.54755452002428
+    ],
+    "total": [
+     44.281961922482765,
+     69.9233176798407
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 118,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 24.35,
+   "route_length": 250.0,
+   "progress": 245.33195276589487,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 0.8999999999999986,
+   "off_road_time": 0.0,
+   "mean_speed": 9.871170679927953,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 1,
+   "rms_jerk": 6.049551664421436,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 119,
+   "driver": "planner",
+   "outcome": "goal",
+   "time": 21.75,
+   "route_length": 250.0,
+   "progress": 245.0654514430459,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 3.6346875290944087,
+   "off_road_time": 0.0,
+   "mean_speed": 11.039366353633305,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 2,
+   "rms_jerk": 4.457424128963916,
+   "lat_accel_p95": 0.19106601975450108,
+   "cross_track_rms": 0.008171921916055864,
+   "speed_error_rms": 0.005965478181944176,
+   "status": {
+    "clear": 0.5045871559633027,
+    "fail-safe": 0.47706422018348627,
+    "fail-safe (hard)": 0.0,
+    "fallback": 0.01834862385321101
+   },
+   "compute_ms": {
+    "screening": [
+     3.0461604862107836,
+     6.487487040194538
+    ],
+    "prediction": [
+     7.004280770657598,
+     15.46091839994915
+    ],
+    "reachability": [
+     3.410541055026601,
+     8.586559119867163
+    ],
+    "planning": [
+     47.210989339456574,
+     102.47453444007988
+    ],
+    "total": [
+     60.67197165135156,
+     120.75190891990133
+    ]
+   },
+   "completion": 1.0
+  },
+  {
+   "map": "straight_road",
+   "seed": 119,
+   "driver": "reference",
+   "outcome": "goal",
+   "time": 21.55,
+   "route_length": 250.0,
+   "progress": 245.0279649135126,
+   "collisions": 0,
+   "collision_kind": "",
+   "min_gap": 5.199999999999999,
+   "off_road_time": 0.0,
+   "mean_speed": 11.14197654829859,
+   "stopped_share": 0.0,
+   "longest_stop": 0.0,
+   "hard_brakes": 0,
+   "rms_jerk": 1.2084428170168544,
+   "lat_accel_p95": 0.0,
+   "cross_track_rms": 0.0,
+   "speed_error_rms": 0.0,
+   "status": {},
+   "compute_ms": {},
+   "completion": 1.0
+  }
+ ]
+}
