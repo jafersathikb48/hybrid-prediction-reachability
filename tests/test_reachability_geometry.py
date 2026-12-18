@@ -99,3 +99,19 @@ def test_straight_path_simplifies_to_one_segment():
     caps = pl.chain(10, 30, 1.0)
     assert caps.shape == (1, 5)
     assert caps[0, 0] == pytest.approx(10) and caps[0, 2] == pytest.approx(30)
+
+
+def test_polyline_chains_match_chain():
+    t = np.linspace(0.0, 1.0, 200)
+    pts = np.column_stack([60.0 * t, 15.0 * np.sin(4.0 * t) + 3.0 * t ** 2])
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+    pl = Polyline(pts, s, 0.15)
+    rng = np.random.default_rng(3)
+    a = rng.uniform(-5.0, pl.length + 5.0, 300)
+    b = a + rng.uniform(-3.0, 40.0, 300)
+    r = rng.uniform(0.5, 3.0, 300)
+    off = np.where(rng.random(300) < 0.5, 0.0, rng.uniform(-3.0, 3.0, 300))
+    many = pl.chains(a, b, r, offset=off)
+    for i in range(300):
+        one = pl.chain(a[i], b[i], r[i], offset=off[i])
+        assert one.shape == many[i].shape and np.allclose(one, many[i])

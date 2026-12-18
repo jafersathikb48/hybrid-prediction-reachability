@@ -218,7 +218,7 @@ class Polyline:
     Built once per lane and reused on every planning step.
     """
 
-    __slots__ = ("pts", "s", "dev", "length")
+    __slots__ = ("pts", "s", "dev", "length", "_normals", "_turn_in", "_turn_out")
 
     def __init__(self, points: np.ndarray, s: np.ndarray, tol: float = 0.15):
         idx, dev = simplify(np.asarray(points, dtype=float), tol)
@@ -226,6 +226,16 @@ class Polyline:
         self.s = np.asarray(s, dtype=float)[idx]
         self.dev = dev
         self.length = float(s[-1])
+        self._normals = None
+
+    def _joints(self) -> None:
+        """Unit left normal of every segment, and the turn at its start and end joints."""
+        d = self.pts[1:] - self.pts[:-1]
+        n = np.column_stack([-d[:, 1], d[:, 0]]) / np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+        turn = np.arccos(np.clip(np.einsum("ij,ij->i", n[:-1], n[1:]), -1.0, 1.0))
+        self._turn_in = np.concatenate([[0.0], turn])
+        self._turn_out = np.concatenate([turn, [0.0]])
+        self._normals = n
 
     def at(self, s: float) -> np.ndarray:
         s = min(max(s, 0.0), self.length)
@@ -259,6 +269,51 @@ class Polyline:
                 gap[1:] = np.maximum(gap[1:], turn)
                 rad = rad + abs(offset) * np.sin(np.minimum(gap, math.pi) / 2.0)
         return capsules(a, b, rad)
+
+    def chains(self, s_a: np.ndarray, s_b: np.ndarray, r: np.ndarray | float,
+               offset: np.ndarray | float | None = None) -> list[np.ndarray]:
+        """``chain`` for many stretches at once (one per entry of ``s_a``, ``s_b``, ``r``
+        and ``offset``): the same capsules, with the searches and interpolations done
+        for all stretches together."""
+        s_a = np.maximum(np.asarray(s_a, dtype=float), 0.0)
+        s_b = np.minimum(np.asarray(s_b, dtype=float), self.length)
+        n_out = len(s_a)
+        r = np.broadcast_to(np.asarray(r, dtype=float), (n_out,))
+        nseg = len(self.s) - 1
+        i0 = np.clip(np.searchsorted(self.s, s_a, side="right") - 1, 0, nseg - 1)
+        i1 = np.clip(np.searchsorted(self.s, s_b, side="left"), i0 + 1, nseg)
+        sa = np.clip(s_a, 0.0, self.length)
+        sb = np.clip(s_b, 0.0, self.length)
+        pa = np.column_stack([np.interp(sa, self.s, self.pts[:, 0]), np.interp(sa, self.s, self.pts[:, 1])])
+        pb = np.column_stack([np.interp(sb, self.s, self.pts[:, 0]), np.interp(sb, self.s, self.pts[:, 1])])
+        shifted = offset is not None and np.any(np.asarray(offset) != 0.0)
+        if shifted:
+            if self._normals is None:
+                self._joints()
+            off = np.broadcast_to(np.asarray(offset, dtype=float), (n_out,))
+        out = []
+        for k in range(n_out):
+            if s_b[k] < s_a[k]:
+                out.append(EMPTY)
+                continue
+            j0, j1 = int(i0[k]), int(i1[k])
+            caps = np.empty((j1 - j0, 5))
+            caps[:, 0:2] = self.pts[j0:j1]
+            caps[:, 2:4] = self.pts[j0 + 1:j1 + 1]
+            caps[0, 0:2] = pa[k]
+            caps[-1, 2:4] = pb[k]
+            caps[:, 4] = r[k] + self.dev[j0:j1]
+            if shifted and off[k]:
+                n = self._normals[j0:j1]
+                caps[:, 0:2] += off[k] * n
+                caps[:, 2:4] += off[k] * n
+                if j1 - j0 > 1:
+                    gap = np.maximum(self._turn_in[j0:j1], self._turn_out[j0:j1])
+                    gap[0] = self._turn_out[j0]
+                    gap[-1] = self._turn_in[j1 - 1]
+                    caps[:, 4] += abs(off[k]) * np.sin(np.minimum(gap, math.pi) / 2.0)
+            out.append(caps)
+        return out
 
 
 __all__ = ["EMPTY", "capsules", "body_cover", "box_capsule", "point_segment_distance", "segment_distance",
