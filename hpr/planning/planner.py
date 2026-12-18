@@ -619,6 +619,10 @@ class Planner:
         line = path.rest_line - 0.15
         if math.isfinite(line) and line > 0.3 and all(abs(line - o) > 0.5 for o in out):
             out.append(line)
+        # where the path's speed limit comes down to zero: the end of the route, or of a lane beside it
+        end = path.end_stop
+        if math.isfinite(end) and end > 0.3 and all(abs(end - o) > 0.5 for o in out):
+            out.append(end)
         return out
 
     def _rollout(self, paths, specs, offsets, v, a0) -> tuple[Profiles, Profiles]:
