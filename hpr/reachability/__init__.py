@@ -1,4 +1,18 @@
-"""Adaptive reachability. Builds obstacle areas to avoid and the safe region at each future step.
+"""Adaptive reachability.
 
-Not implemented yet.
+Turns screening and prediction into the areas the ego must avoid over the
+planning horizon, one interval set per 0.2 s step, and checks ego
+trajectories against them. How large each obstacle's set is adapts to its
+risk label, its vehicle type, the learned margin of each of its likely
+destinations and the prediction's failure state: static boxes, worst-case
+sets along the lanes for low-risk vehicles, per-destination sets sized by
+the learned margins for high-risk ones, and worst-case sets after
+unexplained motion.
+
+Entry point: ``Reachability.update(state, screening, prediction)``, then
+``result.check(trajectories)`` and ``result.safe_region(k)``.
 """
+
+from .geometry import body_cover, capsule_gap, segment_distance, swept_capsules
+
+__all__ = ["body_cover", "capsule_gap", "segment_distance", "swept_capsules"]

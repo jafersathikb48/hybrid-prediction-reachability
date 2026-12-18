@@ -1,0 +1,267 @@
+"""Capsules: the one shape every reachable set is made of.
+
+A capsule is a line segment ``a -> b`` grown by a radius ``r`` (every point
+within ``r`` of the segment). Unions of capsules describe all sets used
+here: a box (one capsule), a vehicle swept over a time step (one capsule),
+a stretch of lane (a chain of capsules along its centreline) and a fan of
+arcs (chains along each arc). Two capsules touch exactly when the distance
+between their segments is at most the sum of the radii, so one vectorised
+segment-to-segment distance is the whole collision test.
+
+Capsules are stored as rows ``[ax, ay, bx, by, r]`` in float arrays of
+shape ``(n, 5)``.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+EMPTY = np.zeros((0, 5))
+
+
+def capsules(a: np.ndarray, b: np.ndarray, r) -> np.ndarray:
+    """Rows ``[ax, ay, bx, by, r]`` from end points (n, 2) and radii (n,) or one radius."""
+    a = np.asarray(a, dtype=float).reshape(-1, 2)
+    b = np.asarray(b, dtype=float).reshape(-1, 2)
+    r = np.broadcast_to(np.asarray(r, dtype=float), (len(a),))
+    return np.column_stack([a, b, r])
+
+
+def body_cover(length: float, width: float, cover: float = 1.1) -> tuple[float, float]:
+    """Smallest capsule along a box's long axis that contains the box.
+
+    The radius is ``cover * width / 2`` and the segment half-length ``h`` is
+    chosen so the corners are just inside. ``cover = 1.1`` adds 9% of the half
+    width at the sides and about half a width at the ends.
+    Returns ``(h, r)``.
+    """
+    hw = width / 2.0
+    r = max(cover, 1.0) * hw
+    h = max(0.0, length / 2.0 - math.sqrt(max(r * r - hw * hw, 0.0)))
+    return h, r
+
+
+def box_capsule(x: float, y: float, yaw: float, length: float, width: float,
+                cover: float = 1.1, grow: float = 0.0) -> np.ndarray:
+    """One capsule (1, 5) containing an oriented box, grown by ``grow`` metres."""
+    h, r = body_cover(length, width, cover)
+    u = np.array([math.cos(yaw), math.sin(yaw)])
+    c = np.array([x, y])
+    return capsules(c - h * u, c + h * u, r + grow)
+
+
+def point_segment_distance(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Distance from points ``p`` to segments ``a -> b``; all broadcast over leading axes (..., 2)."""
+    ab = b - a
+    ap = p - a
+    den = np.einsum("...i,...i->...", ab, ab)
+    t = np.where(den > 1e-12, np.einsum("...i,...i->...", ap, ab) / np.maximum(den, 1e-12), 0.0)
+    t = np.clip(t, 0.0, 1.0)
+    d = ap - ab * t[..., None]
+    return np.sqrt(np.einsum("...i,...i->...", d, d))
+
+
+def segment_distance(p0: np.ndarray, p1: np.ndarray, q0: np.ndarray, q1: np.ndarray) -> np.ndarray:
+    """Smallest distance between segments ``p0 -> p1`` and ``q0 -> q1``.
+
+    All inputs broadcast over their leading axes and end in 2. Exact, including
+    parallel and zero-length segments: if the segments cross the distance is 0,
+    otherwise the closest pair always involves an end point of one of them.
+    """
+    d1 = p1 - p0
+    d2 = q1 - q0
+    r = p0 - q0
+
+    def cross(u, v):
+        return u[..., 0] * v[..., 1] - u[..., 1] * v[..., 0]
+
+    # proper crossing: the end points of each lie on opposite sides of the other
+    c1 = cross(d1, q0 - p0)
+    c2 = cross(d1, q1 - p0)
+    c3 = cross(d2, r)           # p0 relative to q0
+    c4 = cross(d2, p1 - q0)
+    crossing = (c1 * c2 < 0.0) & (c3 * c4 < 0.0)
+    best = np.minimum(
+        np.minimum(point_segment_distance(p0, q0, q1), point_segment_distance(p1, q0, q1)),
+        np.minimum(point_segment_distance(q0, p0, p1), point_segment_distance(q1, p0, p1)))
+    return np.where(crossing, 0.0, best)
+
+
+def capsule_gap(caps_a: np.ndarray, caps_b: np.ndarray) -> np.ndarray:
+    """Gap (m) between every capsule of ``caps_a`` (n, 5) and every one of ``caps_b`` (m, 5).
+
+    Negative when they overlap. Returns (n, m).
+    """
+    a0, a1, ra = caps_a[:, None, 0:2], caps_a[:, None, 2:4], caps_a[:, None, 4]
+    b0, b1, rb = caps_b[None, :, 0:2], caps_b[None, :, 2:4], caps_b[None, :, 4]
+    return segment_distance(a0, a1, b0, b1) - ra - rb
+
+
+def capsule_bounds(caps: np.ndarray) -> np.ndarray:
+    """Axis-aligned bounding boxes ``[xmin, ymin, xmax, ymax]`` (n, 4) of capsules."""
+    r = caps[:, 4]
+    return np.column_stack([np.minimum(caps[:, 0], caps[:, 2]) - r, np.minimum(caps[:, 1], caps[:, 3]) - r,
+                            np.maximum(caps[:, 0], caps[:, 2]) + r, np.maximum(caps[:, 1], caps[:, 3]) + r])
+
+
+def contains_points(caps: np.ndarray, pts: np.ndarray, slack: float = 0.0) -> np.ndarray:
+    """For each point (m, 2): is it inside at least one capsule (within ``slack``)?"""
+    if len(caps) == 0 or len(pts) == 0:
+        return np.zeros(len(pts), dtype=bool)
+    d = point_segment_distance(pts[:, None, :], caps[None, :, 0:2], caps[None, :, 2:4])
+    return np.any(d <= caps[None, :, 4] + slack, axis=1)
+
+
+def capsule_area(caps: np.ndarray) -> float:
+    """Sum of capsule areas (overlaps counted twice): an upper bound on the area of the union."""
+    if len(caps) == 0:
+        return 0.0
+    length = np.hypot(caps[:, 2] - caps[:, 0], caps[:, 3] - caps[:, 1])
+    r = caps[:, 4]
+    return float(np.sum(2.0 * r * length + math.pi * r * r))
+
+
+def box_corner_array(x, y, yaw, length, width) -> np.ndarray:
+    """Corners (n, 4, 2) of oriented boxes; every argument broadcasts to (n,)."""
+    x, y, yaw, length, width = np.broadcast_arrays(*(np.asarray(v, dtype=float) for v in (x, y, yaw, length, width)))
+    c, s = np.cos(yaw), np.sin(yaw)
+    hl, hw = length / 2.0, width / 2.0
+    lx = np.stack([hl, -hl, -hl, hl], axis=-1)
+    ly = np.stack([hw, hw, -hw, -hw], axis=-1)
+    px = x[..., None] + lx * c[..., None] - ly * s[..., None]
+    py = y[..., None] + lx * s[..., None] + ly * c[..., None]
+    return np.stack([px, py], axis=-1)
+
+
+def box_gaps(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Exact gap between pairs of oriented boxes (corners (..., 4, 2) each); 0 when they overlap."""
+    a, b = np.broadcast_arrays(a, b)
+    edges_a = np.roll(a, -1, axis=-2) - a
+    edges_b = np.roll(b, -1, axis=-2) - b
+    axes = np.concatenate([edges_a[..., :2, :], edges_b[..., :2, :]], axis=-2)       # (..., 4, 2)
+    axes = np.stack([-axes[..., 1], axes[..., 0]], axis=-1)
+    pa = np.einsum("...ci,...ki->...kc", a, axes)                                   # (..., 4 axes, 4 corners)
+    pb = np.einsum("...ci,...ki->...kc", b, axes)
+    separated = np.any((pa.max(-1) < pb.min(-1)) | (pb.max(-1) < pa.min(-1)), axis=-1)
+    a0, a1 = a, np.roll(a, -1, axis=-2)
+    b0, b1 = b, np.roll(b, -1, axis=-2)
+    d1 = point_segment_distance(a[..., :, None, :], b0[..., None, :, :], b1[..., None, :, :])
+    d2 = point_segment_distance(b[..., :, None, :], a0[..., None, :, :], a1[..., None, :, :])
+    dist = np.minimum(d1.min(axis=(-1, -2)), d2.min(axis=(-1, -2)))
+    return np.where(separated, dist, 0.0)
+
+
+# ------------------------------------------------------------------- sweeping
+def swept_capsules(c0: np.ndarray, yaw0: np.ndarray, c1: np.ndarray, yaw1: np.ndarray,
+                   h: float | np.ndarray, r: float | np.ndarray) -> np.ndarray:
+    """One capsule per row that contains a body capsule (half-length ``h``, radius ``r``)
+    moving from pose ``(c0, yaw0)`` to ``(c1, yaw1)`` over one time step.
+
+    The body's axis end points at both poses are four points. The new segment
+    joins the two that are furthest apart (rear at the start, front at the end
+    when driving forward), and the radius grows by the furthest any of the
+    four points lies from it, which covers the body turning on the way.
+    Vectorised over rows; returns (n, 5).
+    """
+    c0, c1 = np.atleast_2d(c0), np.atleast_2d(c1)
+    yaw0, yaw1 = np.atleast_1d(yaw0), np.atleast_1d(yaw1)
+    h = np.broadcast_to(np.asarray(h, dtype=float), yaw0.shape)
+    r = np.broadcast_to(np.asarray(r, dtype=float), yaw0.shape)
+    u0 = np.column_stack([np.cos(yaw0), np.sin(yaw0)]) * h[:, None]
+    u1 = np.column_stack([np.cos(yaw1), np.sin(yaw1)]) * h[:, None]
+    pts = np.stack([c0 - u0, c0 + u0, c1 - u1, c1 + u1], axis=1)           # (n, 4, 2)
+    pairs = np.array([(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)])
+    d = np.linalg.norm(pts[:, pairs[:, 0]] - pts[:, pairs[:, 1]], axis=2)    # (n, 6)
+    best = pairs[np.argmax(d, axis=1)]
+    rows = np.arange(len(pts))
+    a, b = pts[rows, best[:, 0]], pts[rows, best[:, 1]]
+    dev = point_segment_distance(pts, a[:, None, :], b[:, None, :]).max(axis=1)
+    return np.column_stack([a, b, r + dev])
+
+
+# --------------------------------------------------------------- polylines
+def simplify(points: np.ndarray, tol: float) -> tuple[np.ndarray, np.ndarray]:
+    """Douglas-Peucker: indices of the points kept, and for each kept segment the
+    largest distance of a dropped point from it (at most ``tol``)."""
+    n = len(points)
+    if n <= 2:
+        return np.arange(n), np.zeros(max(n - 1, 0))
+    keep = np.zeros(n, dtype=bool)
+    keep[0] = keep[-1] = True
+    stack = [(0, n - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j <= i + 1:
+            continue
+        d = point_segment_distance(points[i + 1:j], points[i], points[j])
+        k = int(np.argmax(d))
+        if d[k] > tol:
+            m = i + 1 + k
+            keep[m] = True
+            stack.extend([(i, m), (m, j)])
+    idx = np.nonzero(keep)[0]
+    dev = np.zeros(len(idx) - 1)
+    for q in range(len(idx) - 1):
+        i, j = idx[q], idx[q + 1]
+        if j > i + 1:
+            dev[q] = float(point_segment_distance(points[i + 1:j], points[i], points[j]).max())
+    return idx, dev
+
+
+class Polyline:
+    """A centreline simplified for set building, with exact arc lengths.
+
+    ``chain(s_a, s_b, r)`` returns capsules that cover every point within ``r``
+    of the original centreline between arc lengths ``s_a`` and ``s_b``.
+    Built once per lane and reused on every planning step.
+    """
+
+    __slots__ = ("pts", "s", "dev", "length")
+
+    def __init__(self, points: np.ndarray, s: np.ndarray, tol: float = 0.15):
+        idx, dev = simplify(np.asarray(points, dtype=float), tol)
+        self.pts = np.asarray(points, dtype=float)[idx]
+        self.s = np.asarray(s, dtype=float)[idx]
+        self.dev = dev
+        self.length = float(s[-1])
+
+    def at(self, s: float) -> np.ndarray:
+        s = min(max(s, 0.0), self.length)
+        return np.array([np.interp(s, self.s, self.pts[:, 0]), np.interp(s, self.s, self.pts[:, 1])])
+
+    def chain(self, s_a: float, s_b: float, r: float, offset: float = 0.0) -> np.ndarray:
+        """Capsules covering every point within ``r`` of the centreline between arc lengths
+        ``s_a`` and ``s_b``; with ``offset``, of the centreline shifted sideways by that much
+        (+ = left). Where a shifted chain bends, the radius grows enough to close the joint."""
+        s_a, s_b = max(s_a, 0.0), min(s_b, self.length)
+        if s_b < s_a:
+            return EMPTY
+        i0 = int(np.searchsorted(self.s, s_a, side="right")) - 1
+        i1 = int(np.searchsorted(self.s, s_b, side="left"))
+        i0 = min(max(i0, 0), len(self.s) - 2)
+        i1 = min(max(i1, i0 + 1), len(self.s) - 1)
+        pts = self.pts[i0:i1 + 1].copy()
+        pts[0] = self.at(s_a)
+        pts[-1] = self.at(s_b)
+        rad = r + self.dev[i0:i1]
+        a, b = pts[:-1], pts[1:]
+        if offset:
+            d = self.pts[i0 + 1:i1 + 1] - self.pts[i0:i1]
+            n = np.column_stack([-d[:, 1], d[:, 0]]) / np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+            a, b = a + offset * n, b + offset * n
+            if len(n) > 1:
+                # joints: the shifted ends of neighbouring segments are |offset| * angle apart
+                turn = np.arccos(np.clip(np.einsum("ij,ij->i", n[:-1], n[1:]), -1.0, 1.0))
+                gap = np.zeros(len(n))
+                gap[:-1] = np.maximum(gap[:-1], turn)
+                gap[1:] = np.maximum(gap[1:], turn)
+                rad = rad + abs(offset) * np.sin(np.minimum(gap, math.pi) / 2.0)
+        return capsules(a, b, rad)
+
+
+__all__ = ["EMPTY", "capsules", "body_cover", "box_capsule", "point_segment_distance", "segment_distance",
+           "capsule_gap", "capsule_bounds", "contains_points", "capsule_area", "box_corner_array", "box_gaps", "swept_capsules",
+           "simplify",
+           "Polyline"]

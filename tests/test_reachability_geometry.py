@@ -1,0 +1,101 @@
+"""Reachability geometry: capsules, sweeping, simplified centrelines and exact box gaps."""
+
+import math
+
+import numpy as np
+import pytest
+
+from hpr.env.geometry import box_corners, box_distance, straight
+from hpr.reachability.geometry import (Polyline, body_cover, box_capsule, box_corner_array, box_gaps,
+                                       capsule_gap, contains_points, point_segment_distance, segment_distance,
+                                       swept_capsules)
+
+
+def brute_segment_distance(p0, p1, q0, q1, n=2001):
+    t = np.linspace(0.0, 1.0, n)[:, None]
+    return float(point_segment_distance(p0 + t * (p1 - p0), q0, q1).min())
+
+
+def test_segment_distance_matches_brute_force():
+    rng = np.random.default_rng(1)
+    pts = rng.uniform(-5, 5, (400, 4, 2))
+    d = segment_distance(pts[:, 0], pts[:, 1], pts[:, 2], pts[:, 3])
+    for i in range(400):
+        bf = brute_segment_distance(*pts[i])
+        assert d[i] <= bf + 1e-9
+        assert bf - d[i] < 0.01
+
+
+def test_segment_distance_special_cases():
+    o = np.zeros(2)
+    # crossing, parallel, collinear apart, zero length, far apart on the same line
+    assert segment_distance(np.array([-1, 0.]), np.array([1, 0.]), np.array([0, -1.]), np.array([0, 1.])) == 0.0
+    assert segment_distance(np.array([0, 0.]), np.array([4, 0.]), np.array([1, 2.]), np.array([3, 2.])) == \
+        pytest.approx(2.0)
+    assert segment_distance(np.array([0, 0.]), np.array([1, 0.]), np.array([3, 0.]), np.array([5, 0.])) == \
+        pytest.approx(2.0)
+    assert segment_distance(o, o, np.array([3, 4.]), np.array([3, 4.])) == pytest.approx(5.0)
+    # lines that would cross, but not within the segments (a bug once reported these as touching)
+    assert segment_distance(np.array([1.75, 59.0]), np.array([1.75, 55.3]),
+                            np.array([-7.5, 1.75]), np.array([1.9, 1.75])) == pytest.approx(53.55)
+
+
+@pytest.mark.parametrize("length,width", [(4.5, 1.8), (11.0, 2.6), (2.0, 0.8), (1.0, 2.0)])
+def test_box_capsule_contains_the_box(length, width):
+    cap = box_capsule(3.0, -2.0, 0.7, length, width)
+    corners = box_corners(3.0, -2.0, 0.7, length, width)
+    edges = np.vstack([corners, 0.5 * (corners + np.roll(corners, -1, axis=0))])
+    assert contains_points(cap, edges, 1e-9).all()
+    h, r = body_cover(length, width)
+    assert r == pytest.approx(1.1 * width / 2)        # 9 % wider than the half width only
+
+
+def test_swept_capsule_covers_the_body_while_turning():
+    h, r = body_cover(4.5, 1.8)
+    x0, y0, yaw0, x1, y1, yaw1 = 0.0, 0.0, 0.0, 2.6, 0.4, 0.3
+    cap = swept_capsules(np.array([[x0, y0]]), np.array([yaw0]), np.array([[x1, y1]]), np.array([yaw1]), h, r)
+    for u in np.linspace(0, 1, 11):
+        corners = box_corners(x0 + u * (x1 - x0), y0 + u * (y1 - y0), yaw0 + u * (yaw1 - yaw0), 4.5, 1.8)
+        assert contains_points(cap, corners, 1e-9).all()
+
+
+def test_capsule_gap_is_negative_when_touching():
+    a = box_capsule(0, 0, 0, 4.5, 1.8)
+    b = box_capsule(0, 1.5, 0, 4.5, 1.8)
+    c = box_capsule(0, 5.0, 0, 4.5, 1.8)
+    gaps = capsule_gap(a, np.vstack([b, c]))[0]
+    assert gaps[0] < 0 < gaps[1]
+
+
+def test_polyline_chain_covers_the_curve_and_its_offset():
+    t = np.linspace(0, math.pi / 2, 200)
+    pts = np.column_stack([20 * np.cos(t), 20 * np.sin(t)])            # quarter circle, radius 20 m
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    pl = Polyline(pts, s, tol=0.15)
+    assert len(pl.pts) < 40                                          # simplified ...
+    caps = pl.chain(5.0, 25.0, 0.0)                                  # ... but the curve stays covered
+    inside = (s >= 5.0) & (s <= 25.0)
+    assert contains_points(caps, pts[inside], 1e-6).all()
+    # shifted 3 m to the left of travel (towards the centre): points of the inner arc are covered
+    inner = np.column_stack([17 * np.cos(t), 17 * np.sin(t)])
+    caps = pl.chain(5.0, 25.0, 0.0, offset=3.0)
+    assert contains_points(caps, inner[inside], 1e-6).all()
+
+
+def test_box_gaps_matches_exact_distance():
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        p = rng.uniform(-5, 5, 6)
+        a = box_corner_array(p[0], p[1], p[2], 4.5, 1.8)
+        b = box_corner_array(p[3], p[4], p[5], 3.0, 1.2)
+        assert box_gaps(a, b) == pytest.approx(box_distance(box_corners(p[0], p[1], p[2], 4.5, 1.8),
+                                                            box_corners(p[3], p[4], p[5], 3.0, 1.2)))
+
+
+def test_straight_path_simplifies_to_one_segment():
+    path = straight((0, 0), (100, 0), step=1.0)
+    pl = Polyline(path.points, path.s)
+    assert len(pl.pts) == 2
+    caps = pl.chain(10, 30, 1.0)
+    assert caps.shape == (1, 5)
+    assert caps[0, 0] == pytest.approx(10) and caps[0, 2] == pytest.approx(30)
