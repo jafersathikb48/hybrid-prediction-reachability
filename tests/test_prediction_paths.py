@@ -59,6 +59,19 @@ def test_rollout_follows_a_leader_and_lane_change_settles():
     assert e[0] == pytest.approx(3.5) and abs(e[-1]) < 1e-6
     assert np.all(np.diff(e) <= 1e-9)
 
+@pytest.mark.parametrize("lane_change", [False, True])
+def test_a_stopped_vehicle_does_not_slide_or_turn_and_a_slow_one_turns_little(lane_change):
+    cfg = RolloutConfig()
+    road = PathSampler(straight((0, 0), (300, 0)))
+    e0 = 3.0 if lane_change else 0.3                 # off its lane centre (or a lane over, changing lanes)
+    stopped = rollout(road, 10.0, e0, 0.0, 0.0, cfg, lane_change=lane_change)
+    assert np.allclose(stopped.xy, [10.0, e0], atol=1e-9)   # stays where it is for the whole horizon
+    assert np.allclose(stopped.yaw, 0.0, atol=1e-9)         # and keeps facing along its lane
+    slow = rollout(road, 10.0, e0, 0.3, 0.0, cfg, lane_change=lane_change)
+    assert np.abs(slow.yaw).max() <= cfg.max_slip + 1e-9    # moves across only as it moves on
+    assert np.all(np.abs(np.diff(slow.e)) <= np.diff(slow.s) * math.tan(cfg.max_slip) + 1e-9)
+
+
 def test_prior_learns_from_traffic():
     m = four_way_intersection()
     prior = DestinationPrior(lane_strength=4.0)

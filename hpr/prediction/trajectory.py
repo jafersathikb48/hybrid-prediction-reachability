@@ -32,6 +32,7 @@ class RolloutConfig:
     accel_fade: float = 1.0       # measured acceleration decays with this time constant (s)
     lateral_tau: float = 1.0      # lateral offset decays with this time constant (s)
     lane_change_time: float = 3.0     # typical duration of a full lane change (s)
+    max_slip: float = 0.35        # rad: sideways motion is at most this steep against forward motion
     lane_width: float = 3.5
     lat_accel: float = 3.0        # bends are taken at no more than this lateral acceleration
     comfort_decel: float = 3.0    # braking used to slow for bends (m/s^2)
@@ -153,6 +154,16 @@ def rollout(path: PathSampler, s0: float, e0: float, v0: float, a0: float, cfg: 
     """Predicted trajectory along ``path`` from arc length ``s0`` and lateral offset ``e0``."""
     s, v = speed_profile(path, s0, v0, a0, cfg, accel_scale, leader, v_desired)
     e = lateral_profile(e0, cfg, lane_change)
+    if cfg.max_slip > 0 and len(e) > 1:
+        # a vehicle cannot slide sideways: a slow or stopped one moves across only as it moves on
+        room = np.diff(s) * math.tan(cfg.max_slip)
+        step = np.diff(e)
+        if np.any(np.abs(step) > room):
+            out = np.empty_like(e)
+            out[0] = e[0]
+            for k in range(len(step)):
+                out[k + 1] = out[k] + max(-room[k], min(room[k], e[k + 1] - out[k]))
+            e = out
     xy, h = path.pose(s, e)
     # heading: path heading plus the angle of the lateral motion
     de = np.gradient(e, cfg.dt) if len(e) > 1 else np.zeros_like(e)
