@@ -1,0 +1,137 @@
+"""Reachability: the builder, the safety check, policies, and the sets of real scenario vehicles."""
+
+import numpy as np
+
+from hpr.env import (Goal, ReferenceDriver, VehicleState, WorldState, ego_route, make_scenario,
+                     straight_road)
+from hpr.env.obstacles import ObstacleState
+from hpr.prediction import Predictor
+from hpr.reachability import CONSTANT_VELOCITY, HYBRID, WORST_CASE, Reachability, ReachabilityConfig
+from hpr.reachability.geometry import contains_points
+from hpr.reachability.reachability import point_in_sets
+from hpr.screening import ObstacleScreener
+
+TIMES = np.round(np.arange(0.0, 4.0 + 1e-9, 0.2), 6)
+
+
+def covered(sets, k, x, y):
+    return bool(contains_points(sets[k], np.array([[x, y]]))[0])
+
+
+def covered_any(sets, x, y):
+    return any(covered(sets, k, x, y) for k in range(len(sets)))
+
+
+def vehicle(vid, x, y, yaw=0.0, v=10.0, vtype="car"):
+    return ObstacleState(vid, "vehicle", x, y, yaw, v, 0.0, 4.5, 1.8, vtype)
+
+
+def world(ego, obstacles, t=0.0):
+    return WorldState(t, ego, obstacles, Goal(ego.x + 200.0, ego.y))
+
+
+# ---------------------------------------------------------------- builder and check
+def test_parked_car_blocks_driving_through_but_not_stopping():
+    sim = make_scenario("straight_static")
+    st = sim.get_state()
+    res = Reachability(sim.get_map(), ego_params=sim.model.params).update(st)
+    parked = res.get("parked_car")
+    assert parked is not None and parked.kind == "static"
+    route = ego_route(sim)
+    # drive the ego right next to the parked car: through it, and stopping short of it
+    s_car = route.project(*[(o.x, o.y) for o in st.obstacles if o.id == "parked_car"][0])[0]
+    through = np.array([[*route.point_at(min(route.length, s_car - 20.0 + 10.0 * t)),
+                         route.heading_at(s_car)] for t in res.times])
+    short = np.array([[*route.point_at(s_car - 20.0 + min(10.0 * t, 8.0)), route.heading_at(s_car)]
+                      for t in res.times])
+    chk = res.check(np.stack([through, short]))
+    assert not chk.safe[0] and chk.conflict_with(0) == "parked_car"
+    assert chk.safe[1]
+    assert chk.time_to_conflict()[0] < 2.0
+    assert chk.clearance.shape == (2, len(res.times) - 1)
+
+
+def test_vehicle_behind_in_ego_lane_is_rear_and_left_out_of_the_check():
+    m = straight_road()
+    y1 = m.lane("E_1").centerline.point_at(0.0)[1]
+    ego = VehicleState(60.0, y1, 0.0, 10.0)
+    st = world(ego, [vehicle("follower", 50.0, y1, v=12.0), vehicle("ahead", 90.0, y1, v=5.0)])
+    res = Reachability(m).update(st)
+    assert res.get("follower").rear and not res.get("ahead").rear
+    stop = np.array([[60.0 + min(10.0 * t, 6.0), y1, 0.0] for t in res.times])[None]
+    assert res.check(stop).safe[0]
+    assert not res.check(stop, include_rear=True).safe[0]
+    assert res.check(stop, ignore=("follower",), include_rear=True).safe[0]
+
+
+def test_constant_velocity_and_worst_case_policies():
+    m = straight_road()
+    y0 = m.lane("E_0").centerline.point_at(0.0)[1]
+    y1 = m.lane("E_1").centerline.point_at(0.0)[1]
+    ego = VehicleState(30.0, y1, 0.0, 10.0)
+    st = world(ego, [vehicle("side", 50.0, y0, v=10.0)])
+    cv = Reachability(m, ReachabilityConfig(policy=CONSTANT_VELOCITY)).update(st).get("side")
+    wc = Reachability(m, ReachabilityConfig(policy=WORST_CASE)).update(st).get("side")
+    assert cv.kind == "constant_velocity" and wc.kind == "lane"
+    y2 = m.lane("E_2").centerline.point_at(0.0)[1]
+    assert covered(cv.sets, 19, 90.0, y0) and not covered(cv.sets, 19, 90.0, y2)
+    assert not covered(cv.sets, 19, 60.0, y0)                   # only where it is expected by then
+    assert covered(wc.sets, 19, 85.0, y1) and covered(wc.sets, 19, 60.0, y0)   # lane changes, braking
+
+
+def test_safe_region_is_inside_the_ego_reach():
+    sim = make_scenario("straight_sudden_brake")
+    st = sim.get_state()
+    res = Reachability(sim.get_map(), ego_params=sim.model.params).update(st)
+    areas = res.areas([4, 19])
+    for k in (4, 19):
+        reg = res.safe_region(k, res=1.0)
+        assert (reg.safe & ~reg.reach).sum() == 0
+        assert reg.area(reg.safe) <= reg.area(reg.reach)
+    assert areas is not None
+
+
+# ---------------------------------------------------------------- with prediction
+def drive(name, until, policies=(HYBRID,)):
+    sim = make_scenario(name)
+    route = ego_route(sim)
+    drv = ReferenceDriver(route, 10.0, params=sim.model.params)
+    screener = ObstacleScreener(ego_params=sim.model.params)
+    pred = Predictor(sim.get_map())
+    builders = [Reachability(sim.get_map(), ReachabilityConfig(policy=p), sim.model.params) for p in policies]
+    out = []
+    while not sim.done and sim.time < until - 1e-9:
+        st = sim.get_state()
+        sc = screener.update(st, route)
+        p = pred.update(st, sc)
+        out.append((st, sc, p, [b.update(st, sc, p) for b in builders]))
+        sim.apply_control(*drv(st))
+        for _ in range(sim.steps_per(0.2)):
+            if sim.step().done:
+                break
+    return sim, out
+
+
+def test_cut_in_vehicle_set_reaches_the_ego_lane():
+    sim, out = drive("straight_cut_in", 3.4)
+    m = sim.get_map()
+    st, sc, p, (res,) = out[-1]
+    occ = res.get("cutter")
+    assert occ is not None
+    cutter = st.obstacle("cutter")
+    s_e1, _ = m.lane("E_1").centerline.project(cutter.x, cutter.y)
+    ahead = m.lane("E_1").centerline.point_at(s_e1 + 15.0)
+    assert any(point_in_sets(occ, k, ahead[None])[0] for k in range(res.steps))
+
+
+def test_sudden_brake_gets_the_speed_failure_envelope_and_holds_the_truth():
+    sim, out = drive("straight_sudden_brake", 4.8)
+    kinds = [set(r[3][0].get("lead").kinds) for r in out if r[3][0].get("lead") is not None and r[0].time > 4.0]
+    assert any("envelope" in k or "lane" in k for k in kinds)
+    # the lead's position now is inside every result's first interval
+    for st, sc, p, (res,) in out[5:]:
+        occ = res.get("lead")
+        if occ is None:
+            continue
+        o = st.obstacle("lead")
+        assert point_in_sets(occ, 0, np.array([[o.x, o.y]]))[0]
