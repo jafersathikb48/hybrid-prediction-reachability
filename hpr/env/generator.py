@@ -18,13 +18,13 @@ import numpy as np
 
 from .geometry import Path
 from .interface import Goal
-from .lane_map import LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT, LaneMap
+from .lane_map import LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT, U_TURN, Destination, LaneMap
 from .map_loader import load_map
 from .obstacles import StaticObstacle
 from .sensors import REALISTIC, SensorModel
 from .sim2d import Sim2D
 from .traffic import TrafficConfig, TrafficManager
-from .vehicle import VehicleState
+from .vehicle import VehicleParams, VehicleState
 
 MAPS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "maps")
 
@@ -42,23 +42,44 @@ class ScenarioConfig:
     stop_on_collision: bool = True
     main_roads: bool = True          # start the ego on the bigger roads of the map
     focus_traffic: bool = True       # keep traffic around the ego route (see TrafficConfig.focus_radius)
+    ego_turn_radius: float | None = None   # tightest turn the ego can steer (m); None = from VehicleParams
+
+
+def _too_tight(lane_map: LaneMap, d: Destination, min_radius: float) -> bool:
+    """True for a U-turn the ego cannot steer round: the way back starts closer to where it
+    leaves than twice its smallest turning radius. Road networks add a turnaround at most
+    junctions, a lane width across; two-wheelers manage those, a car needs a wide gap."""
+    if d.move != U_TURN or min_radius <= 0.0:
+        return False
+    a = lane_map.lanes[d.lane_ids[0]].centerline.points[-1]
+    b = lane_map.lanes[d.lane_ids[-1]].centerline.points[0]
+    return float(np.hypot(*(b - a))) < 2.0 * min_radius
 
 
 def _route_from(lane_map: LaneMap, lane_id: str, length: float, rng: random.Random,
-                prefer_main: bool = False) -> list[str]:
+                prefer_main: bool = False, min_radius: float = 0.0) -> list[str]:
     lanes, total = [lane_id], lane_map.lanes[lane_id].length
+
+    def pick(options):
+        if prefer_main:
+            # mostly stay on roads at least as big as the current one, sometimes turn off
+            here = lane_map.road_rank(lanes[-1])[0]
+            weights = [4.0 if lane_map.road_rank(d.lane_ids[-1])[0] >= here else 1.0 for d in options]
+            return rng.choices(options, weights)[0]
+        return rng.choice(options)
+
     for _ in range(30):
         options = [d for d in lane_map.destinations_from(lanes[-1])
                    if d.move not in (LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT) and len(d.lane_ids) > 1]
         if not options or total >= length:
             break
-        if prefer_main:
-            # mostly stay on roads at least as big as the current one, sometimes turn off
-            here = lane_map.road_rank(lanes[-1])[0]
-            weights = [4.0 if lane_map.road_rank(d.lane_ids[-1])[0] >= here else 1.0 for d in options]
-            d = rng.choices(options, weights)[0]
-        else:
-            d = rng.choice(options)
+        d = pick(options)
+        if _too_tight(lane_map, d, min_radius):
+            # drawn again only then, so every other route stays the same for its seed
+            options = [o for o in options if not _too_tight(lane_map, o, min_radius)]
+            if not options:
+                break
+            d = pick(options)
         for lid in d.lane_ids[1:]:
             lanes.append(lid)
             total += lane_map.lanes[lid].length
@@ -80,10 +101,15 @@ def random_scenario(lane_map: LaneMap | str, seed: int = 0, config: ScenarioConf
         ranked = sorted(candidates, key=lambda lid: m.road_rank(lid), reverse=True)
         cut = m.road_rank(ranked[max(0, len(ranked) // 3 - 1)])
         starts = [lid for lid in candidates if m.road_rank(lid) >= cut] or candidates
+    radius = cfg.ego_turn_radius
+    if radius is None:
+        p = VehicleParams()
+        radius = p.wheelbase / math.tan(p.max_steer)
     best = None
     for _ in range(40):
         start = rng.choice(starts)
-        lanes = _route_from(m, start, cfg.ego_route_length, rng, prefer_main=cfg.main_roads)
+        lanes = _route_from(m, start, cfg.ego_route_length, rng, prefer_main=cfg.main_roads,
+                            min_radius=radius)
         route = m.lane_path(lanes)
         if best is None or route.length > best[1].length:
             best = (lanes, route)

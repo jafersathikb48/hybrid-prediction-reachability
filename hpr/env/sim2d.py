@@ -89,6 +89,9 @@ class Sim2D(SimulatorInterface):
             obstacles = self.sensor.observe(self.ego, obstacles)
         return WorldState(self.time, self.ego.copy(), obstacles, copy.copy(self.goal))
 
+    def get_ego_state(self) -> VehicleState:
+        return self.ego.copy()
+
     def get_map(self) -> LaneMap:
         return self.lane_map
 
@@ -103,6 +106,8 @@ class Sim2D(SimulatorInterface):
         steer, accel = self._cmd
         self.ego = self.model.step(self.ego, steer, accel, self.dt)
         for o in self.obstacles:
+            if getattr(o, "keep_distance", False):
+                o.ego = self.ego
             o.update(self.time, self.dt)
         if self.traffic is not None:
             self.traffic.update(self.time, self.dt, self.ego)
@@ -116,6 +121,10 @@ class Sim2D(SimulatorInterface):
     def done(self) -> bool:
         r = self.last_result
         return r.goal_reached or r.timed_out or (r.collision and self.stop_on_collision)
+
+    def true_obstacles(self) -> list:
+        """Where every obstacle really is, without sensor noise (evaluation only, like ``ground_truth``)."""
+        return self._true_obstacles()
 
     def ground_truth(self) -> dict[str, str | None]:
         """True destination of each scripted vehicle (for evaluation only)."""

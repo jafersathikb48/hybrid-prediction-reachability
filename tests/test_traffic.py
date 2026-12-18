@@ -124,6 +124,88 @@ def test_traffic_yields_to_ego_on_its_lane(grid):
     assert veh.v < 0.5
 
 
+@pytest.mark.parametrize("seed", [1, 3, 7])
+def test_traffic_stops_for_an_ego_standing_at_an_angle(grid, seed):
+    """An ego caught mid-turn stands across the lane edge: its centre is beside the lane but its rear
+    corner is in it. A driver behind brakes for the corner, not just for a body centred in the lane."""
+    m = TrafficManager(grid, TrafficConfig(n_vehicles=1, respawn=False, hard_brake_rate=0.0), seed=seed)
+    veh = m.vehicles[0]
+    s = veh.s + 15.0
+    (x, y), h = veh.path.point_at(s), veh.path.heading_at(s)
+    ego = VehicleState(float(x), float(y), h - math.radians(35.0), 0.0)      # turned away to the right
+    off = (veh.width + ego.width) / 2.0 + 0.5      # centre too far right to count as a body in the lane
+    ego.x, ego.y = ego.x + math.sin(h) * off, ego.y - math.cos(h) * off
+    corners = box_corners(ego.x, ego.y, ego.yaw, ego.length, ego.width)
+    t, hit = 0.0, False
+    for _ in range(int(15 / 0.05)):
+        t += 0.05
+        m.update(t, 0.05, ego)
+        st = veh.state()
+        hit |= boxes_overlap(box_corners(st.x, st.y, st.yaw, st.length, st.width), corners)
+    assert veh.active and not hit
+    assert veh.v < 0.5
+
+
+def test_a_long_vehicle_in_a_bend_keeps_room_for_its_swing(grid):
+    """In a bend the ends of a bus or truck swing out past its lane, so it looks out for an ego
+    standing where its body would sweep, although that is beyond the reach of a straight lane;
+    on the straight the same ego is out of its way."""
+    m = TrafficManager(grid, TrafficConfig(n_vehicles=30, respawn=False, hard_brake_rate=0.0), seed=2)
+    veh, s = None, None
+    for v in m.vehicles:
+        ks = [(abs(v.path.curvature_at(v.s + q)), v.s + q) for q in range(15, 35) if v.s + q < v.path.length - 8.0]
+        if ks and max(ks)[0] > 0.15 and max(abs(v.path.curvature_at(v.s + q)) for q in range(0, 12)) < 1e-3:
+            veh, s = v, max(ks)[1]
+            break
+    m.vehicles = [veh]                                              # only the ego to look out for
+    veh.length, veh.width = 11.0, 2.5                               # a bus
+    path = veh.path
+    ego = VehicleState(0.0, 0.0, 0.0, 0.0)
+    m.ego = ego
+
+    def stand(at, off):
+        (x, y), h = path.point_at(at), path.heading_at(at)
+        side = -1.0 if path.curvature_at(at) > 0 else 1.0           # outside of the bend
+        ego.x, ego.y, ego.yaw = float(x) - side * math.sin(h) * off, float(y) + side * math.cos(h) * off, h
+        m._snap_key = None                                          # positions are cached per step
+
+    def sweeps():                                                   # the bus body anywhere along the bend
+        box = box_corners(ego.x, ego.y, ego.yaw, ego.length, ego.width)
+        for q in range(0, 40):
+            c = s - 15.0 + 0.5 * q
+            (cx, cy), ch = path.point_at(c), path.heading_at(c)
+            if boxes_overlap(box_corners(float(cx), float(cy), ch, veh.length, veh.width), box):
+                return True
+        return False
+
+    off = (veh.width + ego.width) / 2.0 + 0.3 + 0.5                 # beyond a straight lane's reach
+    stand(s, off)
+    assert sweeps()                                                 # ... but in the bus's way in the bend
+    assert m.leader(veh)[0] is not None
+    stand(veh.s + 8.0, off)                                         # the same place beside the straight
+    assert m.leader(veh)[0] is None
+
+
+def test_traffic_does_not_change_lanes_into_the_ego(grid):
+    """A driver checks the mirror for the ego as for any car: not alongside, not close behind,
+    and not if the ego would have to brake hard for it."""
+    m = TrafficManager(grid, TrafficConfig(n_vehicles=20, respawn=False), seed=5)
+    veh = next(v for v in m.vehicles if grid.lanes[v.lane_id].left_id or grid.lanes[v.lane_id].right_id)
+    lane = grid.lanes[grid.lanes[veh.lane_id].left_id or grid.lanes[veh.lane_id].right_id]
+    s_nb, _ = lane.centerline.project(*veh.xy())
+
+    def ego_at(back, v):
+        x, y = lane.centerline.point_at(s_nb - back)
+        m.ego = VehicleState(float(x), float(y), lane.centerline.heading_at(s_nb - back), v)
+        return veh.ego_allows_change(lane, s_nb, 3.5)
+
+    assert not ego_at(1.0, veh.v)                   # alongside
+    assert not ego_at(6.0, veh.v)                   # close behind
+    assert not ego_at(20.0, veh.v + 12.0)           # further back but much faster
+    assert ego_at(30.0, veh.v)                      # far enough back at the same speed
+    assert ego_at(-30.0, veh.v)                     # ahead: the leader check's business
+
+
 def test_destination_log_records_ground_truth(grid):
     m = TrafficManager(grid, TrafficConfig(n_vehicles=6), seed=2)
     for _ in _run(m, 20.0):
@@ -261,3 +343,34 @@ def test_scenarios_start_on_main_roads(area):
         sim = random_scenario(area, seed=seed, config=ScenarioConfig(traffic=TrafficConfig(n_vehicles=4)))
         first = sim.route_lanes[0]
         assert area.road_rank(first) >= ranks[len(ranks) // 2]
+
+
+def test_ego_routes_leave_out_u_turns_too_tight_to_steer(area):
+    from hpr.env.lane_map import U_TURN
+
+    def tight_u_turns(sim):
+        found = 0
+        for a, b in zip(sim.route_lanes, sim.route_lanes[1:]):
+            for d in area.destinations_from(a):
+                if d.move == U_TURN and d.lane_ids[1] == b:
+                    gap = area.lanes[d.lane_ids[-1]].centerline.points[0] - area.lanes[a].centerline.points[-1]
+                    found += math.hypot(*gap) < 7.0
+        return found
+
+    cfg = ScenarioConfig(traffic=TrafficConfig(n_vehicles=2))
+    seeds = range(100, 120)
+    assert sum(tight_u_turns(random_scenario(area, seed=k, config=cfg)) for k in seeds) == 0
+    # the map has them (turnarounds a lane wide): without the limit some routes take one
+    loose = ScenarioConfig(traffic=TrafficConfig(n_vehicles=2), ego_turn_radius=0.0)
+    assert sum(tight_u_turns(random_scenario(area, seed=k, config=loose)) for k in seeds) > 0
+
+
+def test_one_path_through_a_junction_drawn_as_two_lanes_is_not_a_conflict(area):
+    """Road networks split some paths through a junction into two lanes. The two pieces touch, but
+    a driver on the first piece must not wait for one on the second: that is car following, and
+    counting it as crossing traffic locked whole queues."""
+    m = TrafficManager(area, TrafficConfig(n_vehicles=2, respawn=False), seed=1)
+    chained = [(a, b) for a, lane in area.lanes.items() if lane.in_junction
+               for b in lane.successors if area.lanes[b].in_junction]
+    assert chained                                        # the map has such paths
+    assert all(b not in m._conflicts.get(a, set()) for a, b in chained)
