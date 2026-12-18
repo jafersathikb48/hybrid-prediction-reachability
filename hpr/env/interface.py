@@ -87,6 +87,11 @@ class SimulatorInterface(ABC):
     def step(self) -> StepResult:
         """Advance the simulation by ``dt`` seconds."""
 
+    def get_ego_state(self) -> VehicleState:
+        """The ego's own state only (localisation, available at every step). Controllers
+        call this between planning steps; adapters may override it with something cheaper."""
+        return self.get_state().ego
+
     def reset(self) -> WorldState:  # optional for adapters
         raise NotImplementedError
 

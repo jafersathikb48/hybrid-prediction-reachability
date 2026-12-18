@@ -99,7 +99,8 @@ class ScriptedVehicle(Obstacle):
     def __init__(self, id: str, path: Path, speed: float, s0: float = 0.0,
                  cruise_speed: float | None = None, events: list | None = None,
                  length: float = 4.5, width: float = 1.8, true_destination: str | None = None,
-                 max_accel: float = 2.0, comfort_decel: float = 3.0, max_lat_accel: float = 2.5):
+                 max_accel: float = 2.0, comfort_decel: float = 3.0, max_lat_accel: float = 2.5,
+                 keep_distance: bool = False):
         self.id = id
         self.path = path
         self.s = s0
@@ -113,6 +114,10 @@ class ScriptedVehicle(Obstacle):
         self.active = True
         self._brake: SuddenBrake | None = None
         self.log: list[str] = []
+        # keep_distance: brake for the ego when it is ahead on this vehicle's path (a following
+        # driver); the simulator hands over the ego state as ``self.ego`` before each update
+        self.keep_distance = keep_distance
+        self.ego = None
 
     def _curve_speed_limit(self) -> float:
         """Slow down ahead of tight curves (keeps turns at a realistic speed)."""
@@ -146,6 +151,17 @@ class ScriptedVehicle(Obstacle):
     def _xy(self) -> np.ndarray:
         return self.path.point_at(self.s)
 
+    def _follow_accel(self, time_gap: float = 1.2, min_gap: float = 2.0, max_decel: float = 8.0) -> float:
+        """Intelligent Driver Model braking towards the ego when the ego is ahead on the path."""
+        e = self.ego
+        s_e, d_e = self.path.project_window(e.x, e.y, self.s, self.s + 60.0)
+        if s_e <= self.s or abs(d_e) > (self.width + e.width) / 2.0 + 0.3:
+            return math.inf
+        gap = max(s_e - self.s - (self.length + e.length) / 2.0, 0.1)
+        b = self.comfort_decel
+        s_star = min_gap + self.v * time_gap + self.v * (self.v - e.v) / (2.0 * math.sqrt(self.max_accel * b))
+        return max(-max_decel, -self.max_accel * (max(s_star, 0.0) / gap) ** 2)
+
     def update(self, t: float, dt: float) -> None:
         if not self.active:
             return
@@ -157,6 +173,8 @@ class ScriptedVehicle(Obstacle):
         else:
             target = min(self.cruise_speed, self._curve_speed_limit())
             a = max(-self.comfort_decel * 1.5, min(self.max_accel, 1.5 * (target - self.v)))
+        if self.keep_distance and self.ego is not None:
+            a = min(a, self._follow_accel())
         v_new = max(0.0, self.v + a * dt)
         self.accel = (v_new - self.v) / dt
         self.s += 0.5 * (self.v + v_new) * dt

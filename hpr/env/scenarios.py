@@ -119,7 +119,8 @@ def intersection_turns(traffic_side: str = "left") -> Sim2D:
 
 
 def intersection_ego_turn(traffic_side: str = "left") -> Sim2D:
-    """Ego takes the turn across oncoming traffic; another vehicle follows it in."""
+    """Ego takes the turn across oncoming traffic; another vehicle follows it in (and brakes
+    for the ego if it has to wait)."""
     m = four_way_intersection(traffic_side=traffic_side)
     turn_across = "right" if traffic_side == "left" else "left"
     ego = state_on_lane(m, "S_in_0", 15.0, 9.0)
@@ -127,7 +128,8 @@ def intersection_ego_turn(traffic_side: str = "left") -> Sim2D:
         ScriptedVehicle("oncoming", m.destinations["N_in_0:straight"].path, 10.0, s0=0.0,
                         true_destination="N_in_0:straight"),
         ScriptedVehicle("follower", m.destinations["S_in_0:straight"].path, 9.0, s0=0.0,
-                        true_destination="S_in_0:straight", events=[SpeedChange(t=0.0, speed=8.0)]),
+                        true_destination="S_in_0:straight", events=[SpeedChange(t=0.0, speed=8.0)],
+                        keep_distance=True),
     ]
     return Sim2D(m, ego, _goal(m, f"S_in_0:{turn_across}"), obstacles, max_time=25.0,
                  name="intersection_ego_turn")
