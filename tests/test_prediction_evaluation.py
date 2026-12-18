@@ -6,6 +6,7 @@ import pytest
 
 from hpr.env.generator import ScenarioConfig
 from hpr.env.sensors import REALISTIC
+from hpr.prediction import PredictionConfig
 from hpr.prediction.evaluation import Scores, cached_run, record_run, replay, summary
 
 
@@ -26,6 +27,13 @@ def test_replay_scores_every_part(runs):
         errs = list(te[name].values())
         assert all(e == e for e in errs) and errs[0] < errs[-1]     # finite, and growing with time
     assert memory.checked > 0
+
+
+def test_low_risk_vehicles_can_be_predicted_less_often(runs):
+    every, _ = replay(runs[:1])
+    third, memory = replay(runs[:1], config=PredictionConfig(background_every=3))
+    assert third.vehicle_steps < 0.75 * every.vehicle_steps
+    assert memory.checked > 0          # they still teach the memory
 
 
 def test_scores_merge_and_survive_pickling(runs):

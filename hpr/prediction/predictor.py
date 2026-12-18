@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import math
 import time
+import zlib
 from collections import deque
 from dataclasses import dataclass, field, replace
 
@@ -175,6 +176,9 @@ class PredictionConfig:
     track_window: float = 16.0          # s of observed positions kept per vehicle
     scale_prior: float = 5.0            # pseudo-checks that pull a new vehicle's scale to 1
     scale_forget: float = 0.97          # older checks count less
+    background_every: int = 1           # predict vehicles that are not high-risk only every n-th step
+                                        # (3 saves about half the time in dense traffic; they still
+                                        # feed the memory, just with fewer samples)
     extra_policies: tuple = ()          # also compute margins with these policies (evaluation)
     record_outcomes: bool = False       # keep every checked prediction in ``Predictor.outcomes``
 
@@ -229,6 +233,7 @@ class Predictor:
         self.tracks: dict[str, _Track] = {}
         self.outcomes: list[Outcome] = []
         self.counts = {"checked": 0, "failures": dict.fromkeys((INTENT, SPEED, BEHAVIOUR, TRACKING), 0)}
+        self._step = 0
 
     def reset(self) -> None:
         """Forget the tracked vehicles (start of a new drive); the memory is kept."""
@@ -250,11 +255,17 @@ class Predictor:
                         for o in state.obstacles]
         self._others.append(("ego", e.x, e.y, e.yaw, e.v, 0.0, e.length, e.width))
         self._others_xy = np.array([(q[1], q[2]) for q in self._others])
+        self._step += 1
+        every = max(1, self.config.background_every)
         for o in state.obstacles:
             if o.kind == "static":
                 continue
-            if high is not None and not self.config.predict_all and o.id not in high:
-                continue
+            if high is not None and o.id not in high:
+                if not self.config.predict_all:
+                    continue
+                if every > 1 and (self._step + zlib.crc32(o.id.encode())) % every:
+                    self._observe(now, o)        # keep its track; predict it on its own step
+                    continue
             pred = self._vehicle(now, o)
             pred.high_risk = high is None or o.id in high
             result.vehicles[o.id] = pred
@@ -264,7 +275,8 @@ class Predictor:
         return result
 
     # ---------------------------------------------------------- one vehicle
-    def _vehicle(self, now: float, o) -> VehiclePrediction:
+    def _observe(self, now: float, o) -> _Track:
+        """Add one observation to the vehicle's track (a new track if it jumped)."""
         cfg = self.config
         fc = cfg.failures
         tr = self.tracks.get(o.id)
@@ -290,6 +302,12 @@ class Predictor:
         while tr.obs_t and tr.obs_t[0] < now - cfg.track_window:
             tr.obs_t.popleft()
             tr.obs_xy.popleft()
+        return tr
+
+    def _vehicle(self, now: float, o) -> VehiclePrediction:
+        cfg = self.config
+        fc = cfg.failures
+        tr = self._observe(now, o)
         kin = estimate_kinematics(tr.hist)
         tr.kin = kin
 
@@ -398,6 +416,9 @@ class Predictor:
         cfg = self.config
         lag = int(round(1.0 / cfg.rollout.dt))
         p = self._pending_at(tr, now - lag * cfg.rollout.dt)
+        if p is None and cfg.background_every > 1:       # predicted every n-th step: about 1 s ago
+            lag += 1
+            p = self._pending_at(tr, now - lag * cfg.rollout.dt)
         if p is not None and p.modes:
             x, y = tr.obs_xy[-1]
             err = min(math.hypot(m.xy[lag, 0] - x, m.xy[lag, 1] - y) for m in p.modes)
@@ -435,12 +456,17 @@ class Predictor:
             p = self._pending_at(tr, now - lag * cfg.rollout.dt)
             if p is None or not p.modes or p.modes[0].dest.move == "unmapped":
                 continue
-            dists = [mode_distance(m.xy, m.s, m.along, m.path, lag, x, y) for m in p.modes]
-            top, (top_d, _) = p.modes[0], dists[0]
+            dists = [_centre_distance(m, lag, x, y) for m in p.modes]
+            top, top_d = p.modes[0], dists[0]
             slack = fc.miss_slack
-            hits = [d <= m.margin[lag] + slack for m, (d, _) in zip(p.modes, dists)]
+            if top_d <= top.margin[lag] + slack:
+                continue            # the most likely mode covers it: no failure
+            hits = [d <= m.margin[lag] + slack for m, d in zip(p.modes, dists)]
             set_hit = any(h for h, m in zip(hits, p.modes) if m.in_set)
-            near = any(e <= max(fc.on_path, 0.5 * m.margin[lag]) for m, (_, e) in zip(p.modes, dists))
+            near = False
+            if not (set_hit or any(hits)):     # only then does the distance from the paths matter
+                near = any(mode_distance(m.xy, m.s, m.along, m.path, lag, x, y)[1]
+                           <= max(fc.on_path, 0.5 * m.margin[lag]) for m in p.modes)
             kind = classify(top_d, top.margin[lag] + slack, set_hit, any(hits), near)
             if kind is None:
                 continue
@@ -622,6 +648,13 @@ class Predictor:
     def _close(self, tr: _Track, now: float) -> None:
         """A vehicle left: check what can still be checked."""
         self._learn(tr, now, final=True)
+
+
+def _centre_distance(m: PendingMode, k: int, x: float, y: float) -> float:
+    """``mode_distance(...)[0]`` without projecting onto the path when it is not needed."""
+    if m.along is None:
+        return math.hypot(m.xy[k, 0] - x, m.xy[k, 1] - y)
+    return mode_distance(m.xy, m.s, m.along, m.path, k, x, y)[0]
 
 
 def _polyline(pts: np.ndarray, kin: Kinematics):

@@ -89,11 +89,11 @@ def speed_profile(path: PathSampler, s0: float, v0: float, a0: float, cfg: Rollo
     keeps speeding up, more gently as it gets close to that speed, the way
     drivers pull away from a stop."""
     K, dt = cfg.steps, cfg.dt
-    s = np.empty(K + 1)
-    v = np.empty(K + 1)
-    s[0], v[0] = s0, max(0.0, v0)
-    a0 = max(-cfg.max_decel, min(cfg.max_accel, a0 * accel_scale))
-    grid, v_lim = path.curve_speed(cfg.lat_accel, cfg.comfort_decel)
+    s = [0.0] * (K + 1)          # plain floats: this loop runs for every destination of every vehicle
+    v = [0.0] * (K + 1)
+    s[0], v[0] = float(s0), max(0.0, float(v0))
+    a0 = max(-cfg.max_decel, min(cfg.max_accel, float(a0) * accel_scale))
+    grid, v_lim = path.curve_speed_list(cfg.lat_accel, cfg.comfort_decel)
     step = grid[1] - grid[0] if len(grid) > 1 else 1.0
     n = len(v_lim) - 1
     fade = math.exp(-dt / cfg.accel_fade) if cfg.accel_fade > 0 else 0.0
@@ -101,33 +101,36 @@ def speed_profile(path: PathSampler, s0: float, v0: float, a0: float, cfg: Rollo
     pull_away = v_desired is not None and a0 > cfg.pull_away_accel and v0 < v_desired - 0.5
     if pull_away:
         gain = a0 / max(0.2, 1.0 - (v0 / v_desired) ** 4)
+    max_accel, max_decel, max_speed = cfg.max_accel, cfg.max_decel, cfg.max_speed
     if leader is not None:
-        sl, vl, al = leader.s, max(0.0, leader.v), leader.accel
+        sl, vl, al = float(leader.s), max(0.0, float(leader.v)), float(leader.accel)
+        half = leader.half_lengths
         root = 2.0 * math.sqrt(cfg.follow_accel * cfg.follow_decel)
+        gap0, headway, f_accel = cfg.follow_gap, cfg.follow_headway, cfg.follow_accel
     for k in range(K):
         vk, sk = v[k], s[k]
         acc = a
         if pull_away:
-            acc = min(cfg.max_accel, gain * max(0.0, 1.0 - (vk / v_desired) ** 4))
+            acc = min(max_accel, gain * max(0.0, 1.0 - (vk / v_desired) ** 4))
         if leader is not None:
-            gap = sl - sk - leader.half_lengths
-            s_star = cfg.follow_gap + max(0.0, vk * cfg.follow_headway + vk * (vk - vl) / root)
-            idm = cfg.follow_accel * (1.0 - (s_star / max(gap, 0.1)) ** 2)
+            gap = sl - sk - half
+            s_star = gap0 + max(0.0, vk * headway + vk * (vk - vl) / root)
+            idm = f_accel * (1.0 - (s_star / max(gap, 0.1)) ** 2)
             if idm < acc:
-                acc = max(-cfg.max_decel, idm)
+                acc = max(-max_decel, idm)
             vl_new = max(0.0, vl + al * dt)
             sl += 0.5 * (vl + vl_new) * dt
             vl = vl_new
             al *= fade
-        v_new = min(cfg.max_speed, max(0.0, vk + acc * dt))
+        v_new = min(max_speed, max(0.0, vk + acc * dt))
         # bends ahead: do not go faster than the speed we can still slow down from
         lim = v_lim[min(n, int(round((sk + 0.5 * (vk + v_new) * dt) / step)))]
         if v_new > lim:
-            v_new = max(lim, vk - cfg.max_decel * dt, 0.0)
+            v_new = max(lim, vk - max_decel * dt, 0.0)
         s[k + 1] = sk + 0.5 * (vk + v_new) * dt
         v[k + 1] = v_new
         a *= fade
-    return s, v
+    return np.array(s), np.array(v)
 
 
 def lateral_profile(e0: float, cfg: RolloutConfig, lane_change: bool) -> np.ndarray:
