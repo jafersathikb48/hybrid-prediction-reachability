@@ -36,7 +36,7 @@ import numpy as np
 from hpr.env.geometry import wrap_angle
 from hpr.env.lane_map import LaneMap
 
-from .geometry import EMPTY, Polyline, body_cover, box_capsule, capsules, swept_capsules
+from .geometry import EMPTY, Polyline, body_cover, box_capsule, capsules, seam_reach, split_count, swept_capsules
 
 
 # --------------------------------------------------------------- limits
@@ -413,21 +413,35 @@ def mode_sets(xy: np.ndarray, yaw: np.ndarray, margin: np.ndarray, length: float
 
 
 def strip_extra(margin: float, centre: np.ndarray | float, e: np.ndarray | float, half: float,
-                samples: int = 9) -> np.ndarray:
+                samples: int = 9, seam: np.ndarray | float | None = None) -> np.ndarray:
     """How much longer than the predicted stretch a strip set must be, so that it holds
     every point of the disc of radius ``margin`` around a point at sideways offset ``e``
     that also lies in the strip ``centre +- half``: the largest along-path reach of the
-    cut disc beyond the reach of a capsule of radius ``half``, over the strip's width."""
-    half = np.asarray(half, dtype=float)[..., None]
+    cut disc beyond the reach of a capsule of radius ``half``, over the strip's width.
+
+    Where ``seam`` is given (not NaN) the strip is covered by side-by-side chains whose
+    ends reach only ``seam`` past the stretch everywhere across it (see
+    ``geometry.seam_reach``): the largest reach of the cut disc, less that."""
+    half_a = np.asarray(half, dtype=float)
+    half = half_a[..., None]
     y = np.asarray(centre)[..., None] + half * np.linspace(-1.0, 1.0, samples)
     disc = np.sqrt(np.maximum(np.asarray(margin)[..., None] ** 2 - (y - np.asarray(e)[..., None]) ** 2, 0.0))
     cap = np.sqrt(np.maximum(half * half - (y - np.asarray(centre)[..., None]) ** 2, 0.0))
-    return np.max(disc - cap, axis=-1).clip(min=0.0)
+    out = np.max(disc - cap, axis=-1).clip(min=0.0)
+    if seam is None:
+        return out
+    seam = np.asarray(seam, dtype=float)
+    # the disc's reach is largest where the strip comes nearest its centre
+    gap = np.maximum(np.abs(np.asarray(e, dtype=float) - np.asarray(centre, dtype=float)) - half_a, 0.0)
+    flat = (np.sqrt(np.maximum(np.asarray(margin, dtype=float) ** 2 - gap ** 2, 0.0)) - seam).clip(min=0.0)
+    return np.where(np.isnan(seam), out, flat)
 
 
 def path_sets(line: Polyline, s_lo: np.ndarray, s_hi: np.ndarray, margin: np.ndarray, strip: tuple | None,
               e: np.ndarray, length: float, width: float, heading_slack: float = 0.1, grow: float = 0.0,
-              start: int = 0, fallback: list[np.ndarray] | None = None) -> list[np.ndarray]:
+              start: int = 0, fallback: list[np.ndarray] | None = None,
+              max_radius: float | None = None, angle: np.ndarray | None = None,
+              along_pad: tuple | None = None, s_floor: float | None = None) -> list[np.ndarray]:
     """Sets that follow a destination's path: between arc lengths ``s_lo[k]`` and
     ``s_hi[k + 1]`` (a predicted position, or a whole along-path envelope), grown by
     the margin, but kept inside ``strip = (lo, hi)``, the sideways offsets from the
@@ -436,12 +450,24 @@ def path_sets(line: Polyline, s_lo: np.ndarray, s_hi: np.ndarray, margin: np.nda
 
     Of the disc of radius ``m`` around a prediction only the part inside the strip
     can be reached; it lies within a stretch of the strip ``strip_extra`` longer at
-    each end. Where the stretch runs off the ends of the path, the matching
-    ``fallback`` set (the unclipped one) is added.
+    each end. With ``along_pad = (behind, ahead)`` (per time) the stretch is instead
+    longer by just that: for an along-path envelope, which already holds every
+    position the vehicle can reach, only measurement error is left. A vehicle does
+    not reverse along its path, so no set reaches further back than ``s_floor`` (its
+    position now, less measurement error) and the body. Where the stretch runs past
+    the ends of the path it carries straight on; the matching ``fallback`` set (the
+    unclipped one) is used only if nothing is left.
+
+    ``angle[k]``, when given, is the predicted body's angle to the path (as in a
+    lane change); the body then counts as turned by that plus ``heading_slack``.
     """
     n_int = len(s_lo) - 1
     h = length / 2.0
-    r_side = width / 2.0 + h * math.sin(heading_slack) + grow
+    if angle is None:
+        r_side = np.full(n_int, width / 2.0 + h * math.sin(heading_slack) + grow)
+    else:
+        turned = np.minimum(np.maximum(np.abs(angle[:-1]), np.abs(angle[1:])) + heading_slack, math.pi / 2)
+        r_side = width / 2.0 + h * np.sin(turned) + grow
     m = np.maximum(margin[:-1], margin[1:])
     if strip is None:
         lo, hi = -np.inf, np.inf
@@ -461,14 +487,28 @@ def path_sets(line: Polyline, s_lo: np.ndarray, s_hi: np.ndarray, margin: np.nda
     a_side = np.where(outside, e_min - mk, a_side)
     b_side = np.where(outside, e_max + mk, b_side)
     centre, half = 0.5 * (a_side + b_side), 0.5 * (b_side - a_side)
-    extra = np.maximum(strip_extra(mk, centre, e0, half), strip_extra(mk, centre, e1, half))
-    a = np.minimum(s_lo[ks], s_lo[ks + 1]) - extra - h
-    b = np.maximum(s_hi[ks], s_hi[ks + 1]) + extra + h
-    chains = line.chains(a, b, half + r_side, offset=centre)
+    rad = half + r_side[ks]
+    if along_pad is None:
+        seam = None
+        if max_radius is not None:
+            seam = np.where(split_count(rad, max_radius) > 1, seam_reach(rad, max_radius), np.nan)
+        extra = np.maximum(strip_extra(mk, centre, e0, half, seam=seam), strip_extra(mk, centre, e1, half, seam=seam))
+        behind = ahead = extra
+    else:
+        behind = np.broadcast_to(np.asarray(along_pad[0], dtype=float), (n_int + 1,))[ks]
+        ahead = np.broadcast_to(np.asarray(along_pad[1], dtype=float), (n_int + 1,))[ks + 1]
+    a = np.minimum(s_lo[ks], s_lo[ks + 1]) - behind - h
+    b = np.maximum(s_hi[ks], s_hi[ks + 1]) + ahead + h
+    if s_floor is not None:
+        a = np.maximum(a, s_floor - h)
+    chains = line.chains(a, b, rad, offset=centre, max_r=max_radius)
+    tails = line.tails(a, b, rad, offset=centre, max_r=max_radius)
     for j, k in enumerate(ks):
         caps = chains[j]
-        if fallback is not None and (a[j] < 0.0 or b[j] > line.length or not len(caps)) and len(fallback[k]):
-            caps = np.vstack([caps, fallback[k]]) if len(caps) else fallback[k]
+        if len(tails[j]):
+            caps = np.vstack([caps, tails[j]]) if len(caps) else tails[j]
+        if fallback is not None and not len(caps):
+            caps = fallback[k]
         out[k] = caps
     return out
 

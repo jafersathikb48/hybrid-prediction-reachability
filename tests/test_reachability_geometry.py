@@ -138,3 +138,19 @@ def test_split_chains_cover_the_band_and_reach_a_little_past_the_ends():
     # the rounded ends reach only r / 3 past the stretch, not r
     assert not contains_points(caps, np.array([[30.0 + r / 3 + SPLIT_OVERLAP + 0.01, off]]))[0]
 
+
+def test_polyline_tails_carry_straight_on_past_the_ends():
+    t = np.linspace(0.0, 1.0, 100)
+    pts = np.column_stack([40.0 * t, 8.0 * np.sin(3.0 * t)])
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+    pl = Polyline(pts, s, 0.15)
+    tails = pl.tails(np.array([-4.0, 5.0, pl.length - 2.0]), np.array([3.0, 10.0, pl.length + 6.0]), 0.5)
+    assert len(tails[1]) == 0                                  # stays on the line
+    t0 = (pl.pts[1] - pl.pts[0]) / np.linalg.norm(pl.pts[1] - pl.pts[0])
+    t1 = (pl.pts[-1] - pl.pts[-2]) / np.linalg.norm(pl.pts[-1] - pl.pts[-2])
+    assert contains_points(tails[0], (pl.pts[0] - 3.5 * t0)[None])[0]
+    assert contains_points(tails[2], (pl.pts[-1] + 5.5 * t1)[None])[0]
+    assert not contains_points(tails[2], (pl.pts[-1] + 7.0 * t1)[None])[0]
+    # split side by side like chains
+    wide = pl.tails(np.array([pl.length - 1.0]), np.array([pl.length + 4.0]), 2.5, offset=0.5, max_r=1.0)[0]
+    assert len(wide) == 3 and wide[:, 4].max() <= 1.0 + SPLIT_OVERLAP + 1e-9

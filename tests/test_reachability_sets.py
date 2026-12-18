@@ -7,7 +7,7 @@ import pytest
 
 from hpr.env import four_way_intersection, straight_road
 from hpr.reachability import LaneReach, kinematic_fan, limits_for
-from hpr.reachability.geometry import contains_points
+from hpr.reachability.geometry import Polyline, contains_points
 from hpr.reachability.sets import (along_bounds, noise_pad, path_sets, strip_extra, turn_reach,
                                    windowed_bounds)
 
@@ -155,3 +155,41 @@ def test_stopped_vehicle_widens_only_as_fast_as_it_can_drive_sideways():
     assert covered(sets, 19, 55.0, y1 + 0.9 + band - 0.05)      # later: anywhere in its lane
     assert covered(sets, 0, 50.0 + 2.25 + 0.25, y1)             # along: body plus sensor error
 
+
+def test_envelope_sets_stay_behind_nothing_and_do_not_balloon_past_the_path():
+    line = Polyline(np.array([[0.0, 0.0], [100.0, 0.0]]), np.array([0.0, 100.0]))
+    s0 = 80.0
+    lo, hi = np.full(len(TIMES), s0), s0 + 15.0 * TIMES          # from stopping at once to 15 m/s
+    margin = np.full(len(TIMES), 20.0)                           # a huge learned margin
+    pad = noise_pad(TIMES, 15.0, 8.0, 0.3, 0.3)
+    disc = [np.array([[s0 + 15.0 * t, 0.0, s0 + 15.0 * t, 0.0, 21.6]]) for t in TIMES[1:]]
+    sets = path_sets(line, lo, hi, margin, (-1.0, 1.0), np.zeros(len(TIMES)), 4.5, 1.8,
+                     fallback=disc, max_radius=1.0, along_pad=pad, s_floor=s0 - 0.3)
+    for caps in sets:
+        assert np.min(np.minimum(caps[:, 0], caps[:, 2]) - caps[:, 4]) >= s0 - 2.25 - 0.3 - 1.05
+        assert caps[:, 4].max() < 1.1                            # never the 21.6 m disc
+    end = s0 + 60.0 + 2.25                                       # fastest centre at 4 s plus the body
+    assert covered(sets, 19, end + 1.4, 0.0)                     # past the path's end: straight on
+    assert not covered(sets, 19, end + 1.5 + 1.1, 0.0)           # only measurement error beyond that
+    assert not covered(sets, 19, s0 + 60.0, 15.0)
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_split_destination_sets_hold_every_body_the_margin_allows(seed):
+    rng = np.random.default_rng(seed)
+    line = Polyline(np.array([[0.0, 0.0], [200.0, 0.0]]), np.array([0.0, 200.0]))
+    s = 50.0 + 10.0 * TIMES
+    m0, e0 = rng.uniform(0.5, 6.0), rng.uniform(-1.5, 1.5)
+    margin = np.full(len(TIMES), m0)
+    strip = (-1.2, 1.2)
+    sets = path_sets(line, s, s, margin, strip, np.full(len(TIMES), e0), 4.5, 1.8, heading_slack=0.0,
+                     max_radius=1.0)
+    k = 10
+    ang = rng.uniform(0.0, 2.0 * math.pi, 400)
+    rad = m0 * np.sqrt(rng.uniform(0.0, 1.0, 400))
+    cx, cy = s[k + 1] + rad * np.cos(ang), e0 + rad * np.sin(ang)
+    keep = (cy >= strip[0]) & (cy <= strip[1])                  # a vehicle taking this destination stays in it
+    for dx in (-2.25, 2.25):
+        for dy in (-0.9, 0.9):
+            pts = np.column_stack([cx[keep] + dx, cy[keep] + dy])
+            assert contains_points(sets[k], pts).all()

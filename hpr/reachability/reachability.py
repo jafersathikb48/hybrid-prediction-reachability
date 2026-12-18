@@ -66,7 +66,7 @@ from hpr.env.vehicle import VehicleParams
 from .geometry import (EMPTY, Polyline, body_cover, capsule_bounds, contains_points, point_segment_distance,
                        segment_distance, swept_capsules)
 from .sets import (DEFAULT_LIMITS, LaneReach, MotionLimits, constant_velocity_sets, kinematic_fan, limits_for,
-                   mode_sets, path_sets, static_set)
+                   mode_sets, noise_pad, path_sets, static_set)
 
 # kinds of set
 STATIC = "static"            # fixed box
@@ -125,7 +125,11 @@ class ReachabilityConfig:
     lane_slack: float = 0.3              # m a lane-following centre may stray past "body in its lane"
     max_radius: float | None = 1.0       # m; wider lane chains are split side by side, so their rounded
                                          # ends reach less far past the stretch they cover
+    path_max_radius: float | None = None  # the same for destination sets (None: one chain, as their
+                                         # rounded ends hold bodies just past the learned margin)
     speed_noise: float = 0.3             # m/s of error in a vehicle's measured speed
+    mode_heading: str = "angle"          # destination sets: body turned by the predicted angle to the path
+                                         # plus lane_heading_slack ("angle"), or by heading_slack ("flat")
     cover: float = 1.1                   # capsule radius / half width when covering a box
     stopped_pull_away: bool = True       # stopped vehicles may drive off along their lane
     rear_yield: bool = True              # vehicles behind the ego in its lane keep their distance
@@ -582,8 +586,19 @@ class Reachability:
                 if e is None:
                     e = self._offsets(m)
                 lo, hi = (m.along[:, 0], m.along[:, 1]) if envelope else (m.s, m.s)
-                sets = path_sets(line, lo, hi, margin, strip, e, o.length, o.width, cfg.heading_slack,
-                                 fallback=disc)
+                angle = None
+                if strip is not None and cfg.mode_heading == "angle":
+                    # kept to its lanes: the body is turned to the path only as much as predicted
+                    angle = np.abs((m.yaw - m.path.heading(m.s) + math.pi) % (2 * math.pi) - math.pi)
+                pad = None
+                if envelope:
+                    # the envelope already runs from hard braking to full acceleration
+                    lim = limits_for(o.vtype, cfg.limits)
+                    pad = noise_pad(cfg.times, float(m.v[0]), lim.max_decel, cfg.sensor_margin, cfg.speed_noise)
+                sets = path_sets(line, lo, hi, margin, strip, e, o.length, o.width,
+                                 cfg.lane_heading_slack if angle is not None else cfg.heading_slack,
+                                 fallback=disc, max_radius=cfg.path_max_radius, angle=angle,
+                                 along_pad=pad, s_floor=float(m.s[0]) - cfg.sensor_margin)
             else:
                 sets = disc
             kinds.append(ENVELOPE if envelope else PREDICTED)

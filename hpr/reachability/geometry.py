@@ -359,6 +359,44 @@ class Polyline:
             caps[:, 4] += np.abs(o) * np.sin(np.minimum(gap, math.pi) / 2.0)
         return caps, cnt
 
+    def tails(self, s_a: np.ndarray, s_b: np.ndarray, r: np.ndarray | float,
+              offset: np.ndarray | float | None = None, max_r: float | None = None) -> list[np.ndarray]:
+        """Capsules for the parts of each stretch that run past the ends of the line (before
+        arc length 0 or after ``length``), carried straight on along its first and last
+        segments; split side by side like ``chains``. ``EMPTY`` where a stretch stays on the line."""
+        s_a = np.asarray(s_a, dtype=float)
+        s_b = np.asarray(s_b, dtype=float)
+        n_out = len(s_a)
+        r = np.broadcast_to(np.asarray(r, dtype=float), (n_out,))
+        off = np.zeros(n_out) if offset is None else np.broadcast_to(np.asarray(offset, dtype=float), (n_out,))
+        need = (s_b >= s_a) & ((s_a < 0.0) | (s_b > self.length))
+        if not need.any():
+            return [EMPTY] * n_out
+        split = split_count(r, max_r)
+        ends = []
+        for p, q in ((self.pts[0], self.pts[1]), (self.pts[-2], self.pts[-1])):
+            t = (q - p) / max(float(np.hypot(*(q - p))), 1e-9)
+            ends.append((t, np.array([-t[1], t[0]])))
+        (t0, n0), (t1, n1) = ends
+        out = []
+        for k in range(n_out):
+            rows = []
+            if need[k]:
+                n = int(split[k])
+                rho = r[k] / n
+                rad = rho + (SPLIT_OVERLAP if n > 1 else 0.0)
+                for j in range(n):
+                    o = off[k] - r[k] + rho * (2 * j + 1)
+                    if s_a[k] < 0.0:
+                        base = self.pts[0] + o * n0
+                        rows.append([*(base + s_a[k] * t0), *(base + min(s_b[k], 0.0) * t0), rad])
+                    if s_b[k] > self.length:
+                        base = self.pts[-1] + o * n1
+                        rows.append([*(base + (max(s_a[k], self.length) - self.length) * t1),
+                                     *(base + (s_b[k] - self.length) * t1), rad])
+            out.append(np.array(rows) if rows else EMPTY)
+        return out
+
 
 __all__ = ["EMPTY", "capsules", "body_cover", "box_capsule", "point_segment_distance", "segment_distance",
            "capsule_gap", "capsule_bounds", "contains_points", "capsule_area", "box_corner_array", "box_gaps", "swept_capsules",
