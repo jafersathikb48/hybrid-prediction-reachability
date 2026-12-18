@@ -1,12 +1,14 @@
 """Reachability: the builder, the safety check, policies, and the sets of real scenario vehicles."""
 
 import numpy as np
+import pytest
 
 from hpr.env import (Goal, ReferenceDriver, VehicleState, WorldState, ego_route, make_scenario,
                      straight_road)
 from hpr.env.obstacles import ObstacleState
 from hpr.prediction import Predictor
 from hpr.reachability import CONSTANT_VELOCITY, HYBRID, WORST_CASE, Reachability, ReachabilityConfig
+from hpr.reachability.evaluation import route_candidates, truth_conflicts
 from hpr.reachability.geometry import contains_points
 from hpr.reachability.reachability import point_in_sets
 from hpr.screening import ObstacleScreener
@@ -135,3 +137,21 @@ def test_sudden_brake_gets_the_speed_failure_envelope_and_holds_the_truth():
             continue
         o = st.obstacle("lead")
         assert point_in_sets(occ, 0, np.array([[o.x, o.y]]))[0]
+
+
+# ---------------------------------------------------------------- evaluation helpers
+def test_route_candidates_and_truth_conflicts():
+    m = straight_road()
+    route = m.destinations["E_1:straight"].path
+    y1 = m.lane("E_1").centerline.point_at(0.0)[1]
+    cands, s0 = route_candidates(route, 20.0, y1, 10.0, TIMES, accels=(1.5, 0.0, -6.0))
+    assert cands.shape == (3, len(TIMES), 3) and s0 == pytest.approx(20.0, abs=0.1)
+    d = cands[:, -1, 0] - 20.0
+    assert d[0] > d[1] > d[2] and d[2] == pytest.approx(10.0 ** 2 / 12.0, abs=0.05)
+    # a car parked 40 m ahead: only the hard-braking candidate keeps clear
+    truth = {"parked": np.tile([60.0, y1, 0.0], (len(TIMES), 1)),
+             "behind": np.tile([5.0, y1, 0.0], (len(TIMES), 1))}
+    sizes = {"parked": (4.5, 1.8), "behind": (4.5, 1.8)}
+    hit, first = truth_conflicts(cands, (4.5, 1.8), truth, sizes, rear={"behind"})
+    assert hit.tolist() == [True, True, False]
+    assert first[0] <= first[1] and first[2] == -1

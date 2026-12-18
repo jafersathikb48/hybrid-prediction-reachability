@@ -20,7 +20,7 @@ This project screens out obstacles that cannot matter, predicts only the risky o
 
 Everything is tested on real road layouts from OpenStreetMap with reactive mixed traffic (cars, two-wheelers, auto-rickshaws, buses, trucks) and noisy sensors, and every module is measured against ground truth over hundreds of random runs.
 
-The system is built module by module. **The environment, obstacle screening and prediction are done**; reachability, planning and evaluation are in progress (see [Roadmap](#roadmap)).
+The system is built module by module. **The environment, obstacle screening, prediction and reachability are done**; planning and evaluation are in progress (see [Roadmap](#roadmap)).
 
 ## Features
 
@@ -46,7 +46,10 @@ The system is built module by module. **The environment, obstacle screening and 
 | **Failure responses** | Four kinds of prediction failure, each with its own response: intent (took another destination: the destination set is widened), speed (sudden brake or start: an along-path envelope), behaviour (fits no lane path: worst-case reachability), tracking (new or broken track: worst-case reachability). |
 | **Neural refinement** | Optional. A small network (about 90k weights) corrects each physics trajectory along and across its path. Trained with PyTorch on a laptop GPU, run in NumPy, so driving needs no PyTorch; margins are still learned from traffic, so coverage does not rely on it. |
 | **Prediction evaluation** | Calibration then test scenarios per map, scored against ground truth: destination accuracy, lane-change detection, trajectory error against constant-velocity and CTRA baselines, margin coverage per move type for five margin policies side by side, failure responses, and statistical against statistical + neural. |
-| **Demos** | Animated GIFs and PNGs per scenario: the environment run, the screening labels as colours plus a label timeline, and the predictions (destination sets, margins, failures) plus destination probabilities over time, on scripted scenarios or random traffic. |
+| **Adaptive reachable sets** | Every 0.2 s, the area each obstacle may occupy in each 0.2 s interval of the next 4 s, sized by what is known about it: averaged boxes for static objects; worst case along the lanes for low-risk vehicles in the first second, then their current motion with a margin; one set per likely destination for high-risk vehicles, grown by that destination's learned margin and kept to that destination's lanes; and the matching response after each kind of prediction failure. Braking, acceleration and turning limits depend on the vehicle type. |
+| **Safety check** | Checks any number of ego paths against the sets at once and reports the clearance in every interval, the first conflict and the obstacle involved. Interval sets mean a conflict between two planning times cannot be missed. Vehicles behind the ego in its lane must keep their distance, so they do not forbid braking. Also gives the ego's own reachable area and the free part of it. |
+| **Reachability evaluation** | Five ego options per step (speed up, keep speed, three braking strengths) checked against the sets and against the true future: conflicts caught, false alarms, steps with a safe option, whether the option picked really conflicts, and progress, for the hybrid sets, pure worst case, constant velocity and three ablations on the same recordings. |
+| **Demos** | Animated GIFs and PNGs per scenario: the environment run, the screening labels as colours plus a label timeline, the predictions (destination sets, margins, failures) plus destination probabilities over time, and the reachable sets with the ego options that stay clear, alone or with the worst-case and constant-velocity sets side by side, on scripted scenarios or random traffic. |
 | **Hardware check** | `python -m hpr.check_gpu` reports CPU cores, PyTorch and CUDA GPU (with a speed test), MetaDrive and SUMO. |
 
 ## Screenshots
@@ -78,6 +81,16 @@ The system is built module by module. **The environment, obstacle screening and 
 <img src="docs/results/prediction/builtin_margin_coverage.png" alt="Coverage by move type for five margin policies: the fixed margin falls to 75 to 88 percent, one pooled margin covers lane changes only 89 percent, per-destination margins stay at or above 95 percent for every move">
 
 <img src="docs/results/prediction/builtin_trajectory_error.png" alt="Trajectory error over 4 s: constant velocity and CTRA reach about 7 m, the statistical predictor 3.6 m and statistical plus neural 2.5 m; the learned margin shrinks from 4.3 to 3.2 m with the network at the same coverage">
+
+### Reachability
+
+| Cut-in: worst case and constant velocity leave no clear option, the hybrid sets leave braking | Sudden brake: the speed-failure envelope (red) and the per-destination set (orange) |
+|---|---|
+| <img src="docs/images/reachability-cut-in.png" alt="Three views of the same cut-in moment: worst case and constant velocity block all five ego options, the hybrid sets keep the two strongest braking options clear"> | <img src="docs/images/reachability-sudden-brake.png" alt="Straight road where the braking lead car has a red envelope along its lane and an orange destination set, and the other cars have green lane sets"> |
+
+<img src="docs/images/reachability-traffic.png" alt="Random traffic on a grid map: worst case blocks every ego option after a junction turn, while constant velocity and the hybrid sets leave all five clear">
+
+**Random traffic, the same moment with three kinds of set.** Pure worst case blocks every way forward because any car on the cross street could still turn into the ego's lane. Constant velocity and the hybrid sets both leave all five options clear; the hybrid sets still cover each car's lanes for the next second.
 
 ## Tech Stack
 
@@ -201,6 +214,19 @@ The used margin method covered 96.0 to 96.6% of positions in all four runs, and 
 
 Full reports: [built-in maps](docs/results/prediction/builtin_maps.md) and [Coimbatore](docs/results/prediction/coimbatore.md).
 
+### How reachability works
+
+Reachability runs after prediction at every planning step (`Reachability.update(state, screening, prediction)`) and builds, for each obstacle screening kept, one set per 0.2 s interval of the next 4 s: every place its body may touch during that interval.
+
+1. **Static objects** get their box, grown by the sensor error. Sightings are averaged, so the box tightens the longer the object is seen.
+2. **Stopped vehicles** get their box plus the stretch of lane they could pull away into.
+3. **Low-risk vehicles** get the worst case along the lane graph for any change that starts within the first second: from hard braking to full acceleration (limits per vehicle type, top speed 1.3 to 1.5 times the speed limit), into every lane reachable in their direction, including both turns at a junction. After that they keep doing what they do now, within 1 m + 0.5 m per second. A vehicle already moving sideways or over its lane line also gets the neighbouring lane.
+4. **High-risk vehicles** get one set per destination in their destination set: the body swept along that destination's trajectory and grown by its learned margin, kept across the path to the lanes the destination uses. For the first 0.6 s they also get the worst case off the lane map, which covers sudden braking or swerving before prediction can notice it.
+5. **Prediction failures** change the set: after a speed failure the destination's whole stretch of path from a full stop to full acceleration; after a behaviour failure the worst case off the lane map (a fan of arcs at the vehicle's turning limit); after a tracking failure or on a cold start the worst case along the lanes with lane changes.
+6. **The check** sweeps the ego's body over each interval of each candidate path and measures its distance to every set at once. Vehicles behind the ego in its own lane are kept but left out of the check, since they must keep their distance.
+
+All settings are in `ReachabilityConfig` and `ReachabilityPolicy` (`hpr/reachability/reachability.py`); motion limits per vehicle type in `DEFAULT_LIMITS` (`hpr/reachability/sets.py`).
+
 ### Project Structure
 
 ```text
@@ -214,13 +240,16 @@ hpr/
   prediction/     prediction and confidence: route index, destination filter, trajectories,
                   error memory (conformal margins), outcome checking, failure detection,
                   predictor, neural refinement, evaluation against ground truth
-  reachability/   adaptive reachability (planned)
+  reachability/   adaptive reachability: capsule geometry, worst-case and per-destination
+                  sets, builder and safety check, evaluation against ground truth
   planning/       planning and control (planned)
   evaluation/     evaluation (planned)
   check_gpu.py    hardware report
-examples/         environment_demo.py, screening_demo.py, prediction_demo.py
+examples/         environment_demo.py, screening_demo.py, prediction_demo.py,
+                  reachability_demo.py
 scripts/          osm_to_net.py (OpenStreetMap to road network),
-                  evaluate_screening.py, evaluate_prediction.py (batch evaluation),
+                  evaluate_screening.py, evaluate_prediction.py,
+                  evaluate_reachability.py (batch evaluation),
                   train_neural_predictor.py (neural refinement, PyTorch)
 models/           trained neural refinement (.npz, NumPy) and its training report
 maps/             sample road networks (sample_grid, sample_area)
@@ -244,6 +273,12 @@ docs/results/     full evaluation reports and figures
 - **A floor instead of pruning destinations:** a destination ruled out at 0.1% comes back within a few steps when the vehicle turns late; removing it would have meant a failure and a reset in every junction.
 - **The adaptive level is bounded:** adaptive conformal inference pays back early misses with wider margins for a long time. Keeping the level within half to twice the target, and only adapting on learned margins, keeps it from swinging after the cold start.
 - **The network corrects the physics, it does not replace it:** it starts at zero correction, cannot move a trajectory backwards along its path, and is bounded to 25 m along and 3 m across. Margins are still learned from traffic on top of it, so coverage holds even if the network is poor on a new kind of road.
+- **Capsules, not polygons:** every set is a union of capsules (a segment with a radius). Distance and containment are exact and vectorised in NumPy, and a vehicle body swept over an interval is a handful of capsules, so building and checking stay within a few milliseconds without a geometry library.
+- **Interval sets, not snapshots:** set `k` covers the whole interval from `t_k` to `t_k+1`. Checking positions only at planning times can let two fast vehicles pass through each other between them.
+- **Worst case for low-risk vehicles only within the first second:** the full 4 s worst case of every low-risk car covered most of the road and left a safe option at only 55% of steps. Screening re-checks every vehicle every 0.2 s, so a change that starts later makes the vehicle high-risk before it matters. Keeping the worst case for changes that start within 1 s, then the vehicle's current motion with a margin, raised that to 68% while the share of real conflicts caught stayed the same.
+- **Learned margins kept to the destination's lanes:** a margin of several metres at 4 s, grown in every direction, covered both neighbouring lanes. The margin is learned from errors that are mostly along the path, so across the path the set is clipped to the lanes the destination uses (both, during a lane change).
+- **Lane changes from what the vehicle is doing:** a low-risk car already moving sideways or over its lane line gets the neighbouring lane in its set, even before screening raises it to high-risk.
+- **Vehicles behind keep their distance:** a car following the ego could always reach it if the ego brakes, so counting it would forbid braking. As in responsibility-sensitive safety, its set is kept but left out of the check unless asked for.
 
 ## Getting Started
 
@@ -514,6 +549,55 @@ python scripts\evaluate_prediction.py --maps gandhipuram town_hall_ukkadam --cal
 
 Writes `results.md`, `results.json` and figures to `outputs\prediction_eval\`. Recordings are cached in `outputs\prediction_runs\` and shared with training. Runs go in parallel processes: one per CPU thread on the built-in maps and at most 4 on real roads, since a busy place needs about 1 GB per process (set `--workers`). `--background-every 3` predicts low-risk vehicles every third step, and `--replot` redraws the figures from a saved `results.json`.
 
+### Reachability
+
+```python
+from hpr.env import ego_route, make_scenario
+from hpr.prediction import Predictor
+from hpr.reachability import Reachability
+from hpr.screening import ObstacleScreener
+
+sim = make_scenario("straight_cut_in")
+route = ego_route(sim)
+screener = ObstacleScreener(ego_params=sim.model.params)
+predictor = Predictor(sim.get_map())
+reach = Reachability(sim.get_map(), ego_params=sim.model.params)
+while not sim.done:
+    state = sim.get_state()
+    screened = screener.update(state, route)
+    predicted = predictor.update(state, screened)
+    result = reach.update(state, screened, predicted)
+    report = result.check(paths)          # paths: (C, K + 1, 3) ego x, y, heading on result.times
+    report.safe                           # (C,) True where a path stays clear for 4 s
+    report.clearance                      # (C, K) smallest gap in each 0.2 s interval (m)
+    report.time_to_conflict()             # (C,) seconds until the first conflict
+    report.conflict_with(0)               # id of the obstacle path 0 runs into
+    region = result.safe_region(19)       # ego's reachable area and the free part of it at 4 s
+    ...                                   # plan, apply_control, step
+```
+
+Each `result.occupancies` entry has the obstacle's `kind` of set, its `reason` (for example `high-risk: 2 destinations, speed failure`) and `sets[k]`, the capsules `[ax, ay, bx, by, r]` for interval `k`. Baselines and ablations are chosen with `ReachabilityConfig(policy=WORST_CASE)` (or `CONSTANT_VELOCITY`, `HYBRID_FIXED`, `HYBRID_POOLED`, `HYBRID_FULL_WORST`); motion limits per vehicle type are in `DEFAULT_LIMITS`.
+
+### Reachability demo
+
+```powershell
+python examples\reachability_demo.py                                        # scripted scenarios
+python examples\reachability_demo.py --scenario straight_cut_in --compare 3.4
+python examples\reachability_demo.py --traffic sample_grid --seed 3 --compare 26
+python examples\reachability_demo.py --traffic gandhipuram --seed 1 --no-gif --snapshot 12
+```
+
+Each obstacle's set is drawn by kind (darker for the first second): grey static boxes, green worst case along lanes, orange per-destination sets, red speed-failure envelopes, purple near-future and off-map worst cases. The ego's reachable area is light blue, and its five options along the route are green while clear and red from their first conflict. `--compare` saves one moment with worst case, constant velocity and the hybrid sets side by side.
+
+### Evaluating reachability
+
+```powershell
+python scripts\evaluate_reachability.py                                     # 4 maps x (20 + 40) runs
+python scripts\evaluate_reachability.py --maps gandhipuram rs_puram --calib-seeds 60-64 --test-seeds 100-109
+```
+
+Uses the same recordings as the prediction evaluation (`outputs\prediction_runs\`), so both modules are scored on the same traffic. Writes `results.md`, `results.json` and figures to `outputs\reachability_eval\`.
+
 ### Training the neural refinement
 
 ```powershell
@@ -527,13 +611,13 @@ The script records scenarios, replays them through the statistical predictor to 
 ## Testing
 
 ```powershell
-pytest                          # all 130 tests, about a minute
+pytest                          # all 155 tests, about a minute
 pytest tests\test_screening.py  # screening only
 ```
 
 GitHub Actions runs the suite on Windows and Linux with Python 3.10 and 3.13 on every push, and once with SUMO installed so the OpenStreetMap conversion is tested too.
 
-The scenario tests check, for example, that the braking lead car becomes high-risk within 0.4 s of braking, that the cut-in car becomes high-risk within 0.7 s of starting to move across and is predicted as a lane change, that a sudden brake is flagged as a speed failure within a second, and that conformal margins cover new errors at the requested rate.
+The scenario tests check, for example, that the braking lead car becomes high-risk within 0.4 s of braking, that the cut-in car becomes high-risk within 0.7 s of starting to move across and is predicted as a lane change, that a sudden brake is flagged as a speed failure within a second, that conformal margins cover new errors at the requested rate, that a parked car blocks driving through it but not stopping short of it, that the cut-in car's set reaches the ego lane while it moves across, and that worst-case sets along a junction lane branch into every exit.
 
 ## Roadmap
 
@@ -543,15 +627,15 @@ The scenario tests check, for example, that the braking lead car becomes high-ri
 | Real roads, background traffic, sensor noise, random scenarios | `hpr/env`, `scripts` | **done** |
 | Obstacle screening, measured on 200 runs | `hpr/screening` | **done** |
 | Prediction and confidence: Bayesian destination update, adaptive conformal margins, shared error memory, failure responses; optional neural refinement trained on GPU | `hpr/prediction` | **done** |
-| Adaptive reachability: obstacle areas and the safe region | `hpr/reachability` | next |
-| Planning and control: candidate paths, pure pursuit, PID speed control, fallback | `hpr/planning` | planned |
+| Adaptive reachability: interval sets sized by risk, learned margins and failure type; safety check and safe region; measured against worst case and constant velocity | `hpr/reachability` | **done** |
+| Planning and control: candidate paths, pure pursuit, PID speed control, fallback | `hpr/planning` | next |
 | Evaluation: batch runs, graphs, computation time | `hpr/evaluation` | planned |
 
 Also planned: a MetaDrive 3D demo on converted Coimbatore roads, and comparisons of the full planner with fixed-margin and pure worst-case reachability baselines.
 
 ## Limitations
 
-- There is no planner yet, so the demos and the evaluations drive the ego with a simple reference driver that follows its lane, keeps a gap to the car ahead and never swerves.
+- There is no planner yet, so the demos and the evaluations drive the ego with a simple reference driver that follows its lane, keeps a gap to the car ahead and never swerves. Reachability is therefore measured on what-if ego options along the recorded route, not on a planner's own choices.
 - Screening flags a vehicle about to change lanes only once it starts to move across; a lane change that has not begun cannot be seen, and is the prediction module's job. With perfect sensing about half of the 13 imminent moving dangers in 100 runs were of this kind.
 - Background vehicles occasionally overlap each other for a moment in dense traffic (long vehicles at junctions). It does not involve the ego and is rare.
 - `maps/sample_area` is a hand-drawn test area, not a real place; real areas must be converted with `scripts/osm_to_net.py`, which needs internet access to the Overpass API.
