@@ -228,6 +228,34 @@ Reachability runs after prediction at every planning step (`Reachability.update(
 
 All settings are in `ReachabilityConfig` and `ReachabilityPolicy` (`hpr/reachability/reachability.py`); motion limits per vehicle type in `DEFAULT_LIMITS` (`hpr/reachability/sets.py`).
 
+### How reachability is measured
+
+Reachability is scored on the same recordings as prediction: 4 built-in maps, 20 calibration and 40 test scenarios each, realistic sensor, 29,827 planning steps. At every step five ego options along the recorded route (accelerations +1.5, 0, -1.5, -3.5 and -6 m/s²) are checked against each policy's sets and against the true future of every vehicle; 11,379 of the 149,135 options truly touch another vehicle within 4 s. *Choice* is the fastest option a policy allows, or the hardest brake when it allows none.
+
+| Policy | Conflicts caught | False alarms | Steps with a safe choice | Choice really in conflict | Distance in 4 s | Ego's reachable area occupied at 4 s |
+|---|---:|---:|---:|---:|---:|---:|
+| Worst case along lanes | 99.8% | 71.1% | 41.2% | 0.47% | 14.0 m | 60.4% |
+| Constant velocity, fixed margin | 94.0% | 47.3% | 61.8% | 2.19% | 22.0 m | 18.4% |
+| Hybrid, low-risk worst case over 4 s | 99.6% | 57.3% | 57.3% | 0.43% | 18.0 m | 47.2% |
+| Hybrid, fixed margins | 99.0% | 46.0% | 70.0% | 0.53% | 19.9 m | 33.9% |
+| Hybrid, one pooled margin | 99.3% | 46.9% | 69.5% | 0.41% | 19.5 m | 36.6% |
+| **Hybrid, per-destination margins (used)** | **99.3%** | **46.8%** | **69.6%** | **0.41%** | **19.5 m** | **36.5%** |
+
+The hybrid sets catch nearly every real conflict the pure worst case catches while leaving a safe option on 70% of steps instead of 41%, and the option they pick is really in conflict less often than with the worst case, which so often allows nothing that the ego brakes hard into trouble anyway. Constant velocity looks free but misses 6% of conflicts and picks a conflicting option five times as often. Fixed margins give about the same freedom but miss more conflicts and pick worse options; their per-destination sets hold the true body only 89.8% of the time, against 95.5% with learned margins.
+
+| Map | Safe choice: worst case | constant velocity | hybrid | Conflicts caught: hybrid |
+|---|---:|---:|---:|---:|
+| sample_grid | 28.7% | 63.4% | 66.6% | 99.4% |
+| sample_area | 23.5% | 46.7% | 54.2% | 99.5% |
+| four_way_intersection | 77.5% | 83.3% | 88.8% | 98.9% |
+| straight_road | 73.9% | 74.3% | 93.6% | 88.5% (23 of 26) |
+
+The true body stays inside its set in 95.5% of intervals for per-destination sets, 97.4% after a speed failure, 98.6% for static objects and 94.4% for low-risk lane sets; most lane-set misses are vehicles that start to speed up or move across more than a second later, which screening raises to high-risk before they matter. On the two busiest Coimbatore places, run on the laptop in one process (18 sets per step), building the sets took 21 ms on average (45 ms in the slowest 1%) and checking five options 7.5 ms; on those steps a safe option was left on 58% of steps, up from 18% before the sets were tightened for dense traffic, with every real conflict still caught. Building every lane stretch of a vehicle in one pass has since cut build time by about a third. Full report: [docs/results/reachability/builtin_maps.md](docs/results/reachability/builtin_maps.md).
+
+<p align="center">
+  <img src="docs/results/reachability/builtin_safety_and_freedom.png" alt="Bar charts of conflicts caught, false alarms, steps with a safe choice and distance travelled for the six policies">
+</p>
+
 ### Project Structure
 
 ```text
@@ -276,10 +304,10 @@ docs/results/     full evaluation reports and figures
 - **The network corrects the physics, it does not replace it:** it starts at zero correction, cannot move a trajectory backwards along its path, and is bounded to 25 m along and 3 m across. Margins are still learned from traffic on top of it, so coverage holds even if the network is poor on a new kind of road.
 - **Capsules, not polygons:** every set is a union of capsules (a segment with a radius). Distance and containment are exact and vectorised in NumPy, and a vehicle body swept over an interval is a handful of capsules, so building and checking stay within a few milliseconds without a geometry library.
 - **Interval sets, not snapshots:** set `k` covers the whole interval from `t_k` to `t_k+1`. Checking positions only at planning times can let two fast vehicles pass through each other between them.
-- **Worst case for low-risk vehicles only within the first second:** the full 4 s worst case of every low-risk car covered most of the road and left a safe option at only 55% of steps. Screening re-checks every vehicle every 0.2 s, so a change that starts later makes the vehicle high-risk before it matters. Keeping the worst case for changes that start within 1 s, then the vehicle's current motion with a margin, raised that markedly while the share of real conflicts caught stayed the same.
+- **Worst case for low-risk vehicles only within the first second:** the full 4 s worst case of every low-risk car covered most of the road and left a safe option at only 57% of steps. Screening re-checks every vehicle every 0.2 s, so a change that starts later makes the vehicle high-risk before it matters. Keeping the worst case for changes that start within 1 s, then the vehicle's current motion with a margin, raised that to 70% while conflicts caught went only from 99.6% to 99.3%.
 - **Learned margins kept to the destination's lanes:** a margin of several metres at 4 s, grown in every direction, covered both neighbouring lanes. The margin is learned from errors that are mostly along the path, so across the path the set is clipped to the lanes the destination uses (both, during a lane change).
 - **Lane changes from what the vehicle is doing:** a low-risk car already moving sideways or over its lane line gets the neighbouring lane in its set, even before screening raises it to high-risk.
-- **A slow vehicle cannot slide sideways:** a stopped bus or a two-wheeler in a queue used to count as anywhere in its lane from the first instant, which blocked every option in dense traffic. A vehicle has to drive to move across, so the sideways reach now grows with the distance it can cover at its tightest turn.
+- **A slow vehicle cannot slide sideways:** a stopped bus or a two-wheeler in a queue used to count as anywhere in its lane from the first instant, which blocked every option in dense traffic (on Town Hall a safe option was left on only 18% of steps). A vehicle has to drive to move across, so the sideways reach now grows with the distance it can cover at its tightest turn.
 - **Flat ends instead of round ones:** a wide capsule chain's rounded end reaches its full radius past the vehicle, two to three metres. Wide lane sets are split into side-by-side chains of at most 1 m radius, with an explicit allowance for sensor error along the lane instead; destination sets keep their rounded ends, which hold bodies just past the learned margin.
 - **No set behind a vehicle:** a large learned margin, grown in every direction, used to reach up to 34 m behind a vehicle's rear bumper and could cover a whole junction past the end of a path. Vehicles do not reverse along their path, so sets stop at their current position (less sensor error) and carry straight on past a path's end.
 - **Vehicles behind keep their distance:** a car following the ego could always reach it if the ego brakes, so counting it would forbid braking. As in responsibility-sensitive safety, its set is kept but left out of the check unless asked for.
@@ -641,6 +669,8 @@ Also planned: a MetaDrive 3D demo on converted Coimbatore roads, and comparisons
 
 - There is no planner yet, so the demos and the evaluations drive the ego with a simple reference driver that follows its lane, keeps a gap to the car ahead and never swerves. Reachability is therefore measured on what-if ego options along the recorded route, not on a planner's own choices.
 - Screening flags a vehicle about to change lanes only once it starts to move across; a lane change that has not begun cannot be seen, and is the prediction module's job. With perfect sensing about half of the 13 imminent moving dangers in 100 runs were of this kind.
+- Reachability: a low-risk vehicle gets the neighbouring lane only once it moves sideways or crosses its lane line. On straight_road the 3 missed conflicts out of 26 were one two-wheeler changing into the ego's lane 3.6 to 4 s ahead; at the first two steps it had not started to move across, and at the third its heading still lagged. Pure worst case, which gives every vehicle every lane change, catches it at the cost of a safe option on 74% instead of 94% of steps there.
+- Reachability: in dense traffic a vehicle stopped right beside the ego (a truck or bus 0.5 to 1 m away) can still leave no clear option, because its set may drift within its lane by 0.3 m plus sensor error. That is the honest worst case for a long vehicle that is badly aligned in its lane.
 - Background vehicles occasionally overlap each other for a moment in dense traffic (long vehicles at junctions). It does not involve the ego and is rare.
 - `maps/sample_area` is a hand-drawn test area, not a real place; real areas must be converted with `scripts/osm_to_net.py`, which needs internet access to the Overpass API.
 - Prediction: on the Coimbatore roads, margins for left lane changes cover 87.5% of positions instead of 95%, with every margin method; every other move type, and every move on the built-in maps, reaches its target. Five calibration runs per place give few of these manoeuvres, but the cause is not yet pinned down.
