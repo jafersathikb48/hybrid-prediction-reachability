@@ -8,7 +8,8 @@ import pytest
 from hpr.env import four_way_intersection, straight_road
 from hpr.reachability import LaneReach, kinematic_fan, limits_for
 from hpr.reachability.geometry import contains_points
-from hpr.reachability.sets import along_bounds, path_sets, strip_extra, windowed_bounds
+from hpr.reachability.sets import (along_bounds, noise_pad, path_sets, strip_extra, turn_reach,
+                                   windowed_bounds)
 
 TIMES = np.round(np.arange(0.0, 4.0 + 1e-9, 0.2), 6)
 CAR = limits_for("car")
@@ -132,3 +133,25 @@ def test_destination_sets_are_kept_to_their_strip():
     mk, c, ek, hk = np.array([3.0, 1.0]), np.array([0.2, -0.5]), np.array([0.5, 0.0]), np.array([1.2, 0.8])
     one = [strip_extra(float(mk[i]), float(c[i]), float(ek[i]), float(hk[i])) for i in range(2)]
     assert np.allclose(strip_extra(mk, c, ek, hk), one)
+
+
+def test_turning_limits_and_noise_allowance():
+    # a slow vehicle cannot slide sideways: 1 m of travel at a 5 m radius moves it 0.1 m across
+    assert turn_reach(np.array([1.0]), 0.0, 5.0)[0] == pytest.approx(5.0 * (1.0 - math.cos(0.2)))
+    assert turn_reach(np.array([100.0]), 0.0, 5.0)[0] == pytest.approx(5.0 + 100.0 - 5.0 * math.pi / 2)
+    behind, ahead = noise_pad(TIMES, 2.0, 8.0, 0.3, 0.3)
+    assert behind[0] == ahead[0] == pytest.approx(0.3)
+    assert behind[-1] == pytest.approx(0.3 + 0.3 * 0.25)          # a speed error stops mattering once stopped
+    assert ahead[-1] == pytest.approx(0.3 + 0.3 * 4.0)
+
+
+def test_stopped_vehicle_widens_only_as_fast_as_it_can_drive_sideways():
+    m = straight_road()
+    lr = LaneReach(m)
+    y1 = m.lane("E_1").centerline.point_at(0.0)[1]
+    sets = lr.sets(50.0, y1, 0.0, 0.0, 4.5, 1.8, CAR, TIMES)
+    band = lr.band("E_1", 1.8)
+    assert not covered(sets, 0, 50.0, y1 + 1.25)                # at first: its body, turned a little
+    assert covered(sets, 19, 55.0, y1 + 0.9 + band - 0.05)      # later: anywhere in its lane
+    assert covered(sets, 0, 50.0 + 2.25 + 0.25, y1)             # along: body plus sensor error
+

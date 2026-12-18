@@ -150,6 +150,29 @@ def lateral_reach(times: np.ndarray, lim: MotionLimits, v_lat0: float = 0.0) -> 
     return np.where(t < t_top, v0 * t + 0.5 * a * t * t, v0 * t_top + 0.5 * a * t_top ** 2 + vmax * (t - t_top))
 
 
+def turn_reach(travel: np.ndarray, heading: float, radius: float) -> np.ndarray:
+    """How far sideways a vehicle can get while covering ``travel`` metres, starting at
+    ``heading`` (rad) to its lane and turning no tighter than ``radius``: a slow
+    vehicle cannot slide sideways, it has to drive there."""
+    s = np.asarray(travel, dtype=float)
+    psi0 = min(abs(heading), math.pi / 2)
+    s_cap = radius * (math.pi / 2 - psi0)        # beyond this it already points straight across
+    s1 = np.minimum(s, s_cap)
+    return radius * (math.cos(psi0) - np.cos(psi0 + s1 / radius)) + np.maximum(s - s_cap, 0.0)
+
+
+def noise_pad(times: np.ndarray, v: float, max_decel: float, position_noise: float,
+              speed_noise: float) -> tuple[np.ndarray, np.ndarray]:
+    """Along-path allowance for measurement error, behind and ahead, at each time: the
+    position error plus what an error in the measured speed does to the slowest
+    (braking to a stop: no more once stopped) and fastest positions."""
+    t = np.asarray(times, dtype=float)
+    t_stop = v / max_decel if max_decel > 0 else math.inf
+    behind = position_noise + speed_noise * np.minimum(t, t_stop)
+    ahead = position_noise + speed_noise * t
+    return behind, ahead
+
+
 # --------------------------------------------------------------- static
 def static_set(x: float, y: float, yaw: float, length: float, width: float, cover: float = 1.1,
                grow: float = 0.0) -> np.ndarray:
@@ -179,11 +202,13 @@ class LaneReach:
     """
 
     def __init__(self, lane_map: LaneMap, tol: float = 0.15, max_lanes: int = 250,
-                 lane_slack: float = 0.3):
+                 lane_slack: float = 0.3, max_radius: float | None = 1.0, speed_noise: float = 0.3):
         self.map = lane_map
         self.tol = tol
         self.max_lanes = max_lanes
         self.lane_slack = lane_slack        # the centre may stray this far past "body inside the lane"
+        self.max_radius = max_radius        # wider chains are split side by side (tighter ends)
+        self.speed_noise = speed_noise      # m/s of error in a measured speed
         self.cache = LaneReachCache()
 
     def line(self, lane_id: str) -> Polyline:
@@ -292,11 +317,22 @@ class LaneReach:
         h_body = length / 2.0
         reach = float(hi[upto]) + h_body + 1.0
         nodes = self.tree(lane.id, s, d, x, y, reach, width, lane_changes)
-        lat = lateral_reach(times, lim, v * math.sin(dyaw)) if lane_changes else None
         tilt = h_body * math.sin(min(abs(dyaw) + heading_slack, math.pi / 2))
         base_r = width / 2.0 + tilt + grow
-        a = lo[:upto] - h_body                    # interval k: from the slowest start to the fastest end
-        b = hi[1:upto + 1] + h_body
+        # interval k: from the slowest start to the fastest end, with room for measurement error
+        # (``grow`` for the position, as across the lane; the body turned by the heading error
+        # reaches a little further along the lane too)
+        behind, ahead = noise_pad(times, v, lim.max_decel, grow, self.speed_noise)
+        turned = 0.5 * width * math.sin(min(abs(dyaw) + heading_slack, math.pi / 2))
+        a = lo[:upto] - h_body - turned - behind[:upto]
+        b = hi[1:upto + 1] + h_body + turned + ahead[1:upto + 1]
+        # sideways: at most what a lane change allows, and no more than turning as tightly as the
+        # vehicle can (relative to a lane that may itself curve that tightly) over the distance it
+        # can cover; the centre starts at offset d and moves at most `side[k]` by the end of interval k
+        lat_all = np.minimum(lateral_reach(times, lim, v * math.sin(dyaw)),
+                             turn_reach(hi + ahead, abs(dyaw) + heading_slack, lim.min_radius / 2.0))
+        lat = lat_all if lane_changes else None
+        side = lat_all[1:upto + 1]
         parts = [[] for _ in range(n_int)]
         for n in nodes:
             ks = np.arange(upto)
@@ -305,10 +341,16 @@ class LaneReach:
             ks = ks[(b[ks] - n.s0_min >= 0.0) & (a[ks] - n.s0_max <= self.map.lanes[n.lane_id].length)]
             if not len(ks):
                 continue
-            band = self.band(n.lane_id, width)
-            if n.lane_id == lane.id:
-                band = max(band, abs(d))
-            chains = self.line(n.lane_id).chains(a[ks] - n.s0_max, b[ks] - n.s0_min, band + base_r)
+            band = max(self.band(n.lane_id, width), abs(d))
+            if n.lat_need <= 0.0:
+                # its own lane and the lanes it leads to: from where it is now, within the lane
+                lo_side = np.maximum(-band, np.minimum(d - side[ks], band))
+                hi_side = np.minimum(band, np.maximum(d + side[ks], -band))
+                centre, half = 0.5 * (lo_side + hi_side), 0.5 * (hi_side - lo_side)
+            else:
+                centre, half = 0.0, band
+            chains = self.line(n.lane_id).chains(a[ks] - n.s0_max, b[ks] - n.s0_min, half + base_r,
+                                                 offset=centre, max_r=self.max_radius)
             for k, caps in zip(ks, chains):
                 if len(caps):
                     parts[k].append(caps)
@@ -450,6 +492,7 @@ def constant_velocity_sets(x: float, y: float, yaw: float, v: float, length: flo
     return mode_sets(xy, np.full(len(t), yaw), margin, length, width, heading_slack=0.0, grow=grow)
 
 
-__all__ = ["MotionLimits", "DEFAULT_LIMITS", "limits_for", "along_bounds", "windowed_bounds", "lateral_reach", "static_set",
+__all__ = ["MotionLimits", "DEFAULT_LIMITS", "limits_for", "along_bounds", "windowed_bounds", "lateral_reach",
+           "turn_reach", "noise_pad", "static_set",
            "LaneReach", "LaneNode", "kinematic_fan", "mode_sets", "strip_extra", "path_sets", "envelope_sets",
            "constant_velocity_sets"]

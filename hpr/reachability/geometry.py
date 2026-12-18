@@ -210,6 +210,25 @@ def simplify(points: np.ndarray, tol: float) -> tuple[np.ndarray, np.ndarray]:
     return idx, dev
 
 
+SPLIT_OVERLAP = 0.02    # m by which side-by-side chains overlap where they meet
+
+
+def split_count(r: np.ndarray | float, max_r: float | None) -> np.ndarray:
+    """How many side-by-side chains ``Polyline.chains`` uses for radius ``r`` (1: not split)."""
+    r = np.asarray(r, dtype=float)
+    if max_r is None:
+        return np.ones(r.shape, dtype=int)
+    return np.maximum(np.ceil(r / max_r - 1e-9).astype(int), 1)
+
+
+def seam_reach(r: np.ndarray | float, max_r: float | None) -> np.ndarray:
+    """How far past the ends of a stretch split chains reach at every point across their
+    width (least at the seams between neighbours): what is left of the rounded ends."""
+    r = np.asarray(r, dtype=float)
+    rho = r / split_count(r, max_r)
+    return np.sqrt((rho + SPLIT_OVERLAP) ** 2 - rho ** 2)
+
+
 class Polyline:
     """A centreline simplified for set building, with exact arc lengths.
 
@@ -271,52 +290,77 @@ class Polyline:
         return capsules(a, b, rad)
 
     def chains(self, s_a: np.ndarray, s_b: np.ndarray, r: np.ndarray | float,
-               offset: np.ndarray | float | None = None) -> list[np.ndarray]:
+               offset: np.ndarray | float | None = None, max_r: float | None = None) -> list[np.ndarray]:
         """``chain`` for many stretches at once (one per entry of ``s_a``, ``s_b``, ``r``
-        and ``offset``): the same capsules, with the searches and interpolations done
-        for all stretches together."""
-        s_a = np.maximum(np.asarray(s_a, dtype=float), 0.0)
-        s_b = np.minimum(np.asarray(s_b, dtype=float), self.length)
+        and ``offset``): the same capsules, built for all stretches together.
+
+        With ``max_r``, a stretch whose radius is larger is covered by ``n`` side-by-side
+        chains of radius ``r / n <= max_r`` instead: the same band across the path, but
+        the rounded ends reach only ``r / n`` past the stretch instead of ``r``."""
+        s_a = np.asarray(s_a, dtype=float)
+        s_b = np.asarray(s_b, dtype=float)
         n_out = len(s_a)
         r = np.broadcast_to(np.asarray(r, dtype=float), (n_out,))
+        off = np.zeros(n_out) if offset is None else np.broadcast_to(np.asarray(offset, dtype=float), (n_out,))
+        if not n_out:
+            return []
+        split = split_count(r, max_r)
+        if split.max() > 1:
+            # side-by-side chains: row j of stretch k sits at offset base - r + rho (2 j + 1)
+            rows = np.repeat(np.arange(n_out), split)
+            j = np.arange(len(rows)) - np.repeat(np.cumsum(split) - split, split)
+            n = split[rows]
+            rho = r[rows] / n
+            sub_r = rho + np.where(n > 1, SPLIT_OVERLAP, 0.0)
+            sub_off = off[rows] - r[rows] + rho * (2 * j + 1)
+            caps, cnt = self._chain_caps(s_a[rows], s_b[rows], sub_r, sub_off)
+            cnt = np.bincount(rows, weights=cnt, minlength=n_out).astype(int)
+        else:
+            caps, cnt = self._chain_caps(s_a, s_b, r, off)
+        ends = np.cumsum(cnt).tolist()
+        return [caps[a:b] for a, b in zip([0] + ends[:-1], ends)]
+
+    def _chain_caps(self, s_a: np.ndarray, s_b: np.ndarray, r: np.ndarray, off: np.ndarray
+                    ) -> tuple[np.ndarray, np.ndarray]:
+        """The capsules of every stretch, one after another, and how many belong to each."""
+        s_a = np.maximum(s_a, 0.0)
+        s_b = np.minimum(s_b, self.length)
         nseg = len(self.s) - 1
         i0 = np.clip(np.searchsorted(self.s, s_a, side="right") - 1, 0, nseg - 1)
         i1 = np.clip(np.searchsorted(self.s, s_b, side="left"), i0 + 1, nseg)
-        sa = np.clip(s_a, 0.0, self.length)
-        sb = np.clip(s_b, 0.0, self.length)
-        pa = np.column_stack([np.interp(sa, self.s, self.pts[:, 0]), np.interp(sa, self.s, self.pts[:, 1])])
-        pb = np.column_stack([np.interp(sb, self.s, self.pts[:, 0]), np.interp(sb, self.s, self.pts[:, 1])])
-        shifted = offset is not None and np.any(np.asarray(offset) != 0.0)
-        if shifted:
+        cnt = np.where(s_b < s_a, 0, i1 - i0)
+        starts = np.cumsum(cnt) - cnt
+        total = int(cnt.sum())
+        owner = np.repeat(np.arange(len(s_a)), cnt)
+        seg = i0[owner] + (np.arange(total) - starts[owner])
+        caps = np.empty((total, 5))
+        caps[:, 0:2] = self.pts[seg]
+        caps[:, 2:4] = self.pts[seg + 1]
+        used = cnt > 0
+        first, last = starts[used], starts[used] + cnt[used] - 1
+        sa, sb = s_a[used], s_b[used]
+        caps[first, 0] = np.interp(sa, self.s, self.pts[:, 0])
+        caps[first, 1] = np.interp(sa, self.s, self.pts[:, 1])
+        caps[last, 2] = np.interp(sb, self.s, self.pts[:, 0])
+        caps[last, 3] = np.interp(sb, self.s, self.pts[:, 1])
+        caps[:, 4] = r[owner] + self.dev[seg]
+        o = off[owner]
+        if total and np.any(o != 0.0):
             if self._normals is None:
                 self._joints()
-            off = np.broadcast_to(np.asarray(offset, dtype=float), (n_out,))
-        out = []
-        for k in range(n_out):
-            if s_b[k] < s_a[k]:
-                out.append(EMPTY)
-                continue
-            j0, j1 = int(i0[k]), int(i1[k])
-            caps = np.empty((j1 - j0, 5))
-            caps[:, 0:2] = self.pts[j0:j1]
-            caps[:, 2:4] = self.pts[j0 + 1:j1 + 1]
-            caps[0, 0:2] = pa[k]
-            caps[-1, 2:4] = pb[k]
-            caps[:, 4] = r[k] + self.dev[j0:j1]
-            if shifted and off[k]:
-                n = self._normals[j0:j1]
-                caps[:, 0:2] += off[k] * n
-                caps[:, 2:4] += off[k] * n
-                if j1 - j0 > 1:
-                    gap = np.maximum(self._turn_in[j0:j1], self._turn_out[j0:j1])
-                    gap[0] = self._turn_out[j0]
-                    gap[-1] = self._turn_in[j1 - 1]
-                    caps[:, 4] += abs(off[k]) * np.sin(np.minimum(gap, math.pi) / 2.0)
-            out.append(caps)
-        return out
+            nrm = self._normals[seg]
+            caps[:, 0:2] += o[:, None] * nrm
+            caps[:, 2:4] += o[:, None] * nrm
+            # joints: the shifted ends of neighbouring segments are |offset| * angle apart
+            gap = np.maximum(self._turn_in[seg], self._turn_out[seg])
+            gap[first] = self._turn_out[seg[first]]
+            gap[last] = self._turn_in[seg[last]]
+            gap[first[first == last]] = 0.0
+            caps[:, 4] += np.abs(o) * np.sin(np.minimum(gap, math.pi) / 2.0)
+        return caps, cnt
 
 
 __all__ = ["EMPTY", "capsules", "body_cover", "box_capsule", "point_segment_distance", "segment_distance",
            "capsule_gap", "capsule_bounds", "contains_points", "capsule_area", "box_corner_array", "box_gaps", "swept_capsules",
            "simplify",
-           "Polyline"]
+           "SPLIT_OVERLAP", "split_count", "seam_reach", "Polyline"]

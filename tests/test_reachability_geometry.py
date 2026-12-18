@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 
 from hpr.env.geometry import box_corners, box_distance, straight
-from hpr.reachability.geometry import (Polyline, body_cover, box_capsule, box_corner_array, box_gaps,
-                                       capsule_gap, contains_points, point_segment_distance, segment_distance,
-                                       swept_capsules)
+from hpr.reachability.geometry import (SPLIT_OVERLAP, Polyline, body_cover, box_capsule, box_corner_array, box_gaps,
+                                       capsule_gap, contains_points, point_segment_distance, seam_reach,
+                                       segment_distance, swept_capsules)
 
 
 def brute_segment_distance(p0, p1, q0, q1, n=2001):
@@ -115,3 +115,26 @@ def test_polyline_chains_match_chain():
     for i in range(300):
         one = pl.chain(a[i], b[i], r[i], offset=off[i])
         assert one.shape == many[i].shape and np.allclose(one, many[i])
+    # split side by side: the same as one chain per strip of the band
+    split = pl.chains(a, b, r, offset=off, max_r=1.0)
+    for i in range(300):
+        n = int(np.ceil(r[i] - 1e-9))
+        rho = r[i] / n
+        rad = rho + (SPLIT_OVERLAP if n > 1 else 0.0)
+        parts = [pl.chain(a[i], b[i], rad, offset=off[i] - r[i] + rho * (2 * j + 1)) for j in range(n)]
+        one = np.vstack(parts)
+        assert one.shape == split[i].shape and np.allclose(one, split[i])
+
+
+def test_split_chains_cover_the_band_and_reach_a_little_past_the_ends():
+    pl = Polyline(np.array([[0.0, 0.0], [50.0, 0.0]]), np.array([0.0, 50.0]))
+    r, max_r, off = 2.6, 1.0, 0.4
+    caps = pl.chains(np.array([10.0]), np.array([30.0]), r, offset=off, max_r=max_r)[0]
+    assert len(caps) == 3 and caps[:, 4].max() <= max_r + SPLIT_OVERLAP + 1e-9
+    ys = off + np.linspace(-r, r, 101) * (1.0 - 1e-6)
+    reach = float(seam_reach(r, max_r))
+    for x in (10.0 - reach + 1e-6, 10.0, 20.0, 30.0, 30.0 + reach - 1e-6):
+        assert contains_points(caps, np.column_stack([np.full_like(ys, x), ys])).all(), x
+    # the rounded ends reach only r / 3 past the stretch, not r
+    assert not contains_points(caps, np.array([[30.0 + r / 3 + SPLIT_OVERLAP + 0.01, off]]))[0]
+

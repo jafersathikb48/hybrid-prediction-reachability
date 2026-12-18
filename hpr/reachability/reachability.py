@@ -22,9 +22,10 @@ low-risk vehicle   worst case along its lanes (hard braking to full
                    that starts later makes it high-risk before it matters
 high-risk vehicle  one set per destination in its destination set: the body
                    swept along that destination's trajectory, grown by the
-                   destination's learned margin; plus the worst case for the
-                   first ``near_future`` seconds, which covers sudden braking
-                   before prediction can notice it
+                   destination's learned margin; plus the worst case along
+                   its lanes (lane changes included) for the first
+                   ``near_future`` seconds, which covers sudden braking or
+                   moving across before prediction can notice it
 speed failure      that destination's whole stretch of path from hard braking
                    to full acceleration (the prediction's along-path envelope)
 behaviour failure  worst case off the lane map (a fan of arcs)
@@ -74,7 +75,7 @@ LANE = "lane"                # worst case along lanes
 FREE = "free"                # worst case off the lane map
 PREDICTED = "predicted"      # per destination, sized by the learned margins
 ENVELOPE = "envelope"        # speed failure: along-path envelope
-NEAR = "near_future"         # worst case for the first moments of a high-risk vehicle
+NEAR = "near_future"         # worst case along lanes for the first moments of a high-risk vehicle
 CV = "constant_velocity"     # baseline
 KINDS = (STATIC, STOPPED, LANE, FREE, PREDICTED, ENVELOPE, NEAR, CV)
 
@@ -122,6 +123,9 @@ class ReachabilityConfig:
     heading_slack: float = 0.1           # rad of heading error allowed for predicted bodies
     lane_heading_slack: float = 0.03     # rad for vehicles following a lane (sensor noise)
     lane_slack: float = 0.3              # m a lane-following centre may stray past "body in its lane"
+    max_radius: float | None = 1.0       # m; wider lane chains are split side by side, so their rounded
+                                         # ends reach less far past the stretch they cover
+    speed_noise: float = 0.3             # m/s of error in a vehicle's measured speed
     cover: float = 1.1                   # capsule radius / half width when covering a box
     stopped_pull_away: bool = True       # stopped vehicles may drive off along their lane
     rear_yield: bool = True              # vehicles behind the ego in its lane keep their distance
@@ -383,7 +387,8 @@ class Reachability:
         self.map = lane_map
         self.config = cfg = config or ReachabilityConfig()
         self.ego_params = ego_params or VehicleParams()
-        self.lanes = LaneReach(lane_map, lane_slack=cfg.lane_slack)
+        self.lanes = LaneReach(lane_map, lane_slack=cfg.lane_slack, max_radius=cfg.max_radius,
+                               speed_noise=cfg.speed_noise)
         self._static: dict[str, list] = {}       # id -> [n, sum x, sum y, sum cos, sum sin, last seen]
         self._line_cache: dict[int, object] = {}
 
@@ -537,8 +542,15 @@ class Reachability:
         start = int(math.ceil(pol.near_future / cfg.dt - 1e-9)) if pol.near_future > 0 else 0
         parts, kinds = self._mode_parts(o, modes, K)
         if start > 0:
-            near = kinematic_fan(x, y, yaw, v, o.length, o.width, lim, times, cfg.fan_arcs,
-                                 grow=cfg.sensor_margin, upto=start)
+            # hard braking, speeding up or moving across lanes before prediction can notice;
+            # leaving the road altogether is a behaviour failure, handled above
+            accel = p.kinematics.accel if p.kinematics is not None else o.accel
+            near = self.lanes.sets(x, y, yaw, v, o.length, o.width, lim, times, lane_changes=True,
+                                   lane_id=p.lane, grow=cfg.sensor_margin, heading_slack=cfg.lane_heading_slack,
+                                   upto=start, accel=accel)
+            if near is None:
+                near = kinematic_fan(x, y, yaw, v, o.length, o.width, lim, times, cfg.fan_arcs,
+                                     grow=cfg.sensor_margin, upto=start)
             for k in range(start):
                 parts[k].append(near[k])
             kinds.append(NEAR)
