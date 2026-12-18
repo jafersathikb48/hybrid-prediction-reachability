@@ -320,8 +320,8 @@ class TrafficVehicle(Obstacle):
             return None
         lanes = tuple(x.lane_id for x in run)
         dist = run[0].s0 - self.s - self.length / 2.0
-        if self._reserved == lanes:
-            return None
+        if self._reserved is not None and set(lanes) <= set(self._reserved):
+            return None           # committed: part way through a junction drawn as several lanes
         if dist < -0.5:           # past the stop point (just spawned, or overshot)
             if self.manager.reserve(self, lanes):
                 self._take(lanes, run[-1].s1)
@@ -385,6 +385,8 @@ class TrafficVehicle(Obstacle):
             lead, follow = self.manager.neighbours_on_lane(self, nb, s_nb)
             if lead is not None and lead[0] < self.length:
                 continue
+            if not self.ego_allows_change(nb_lane, s_nb, safe_decel):
+                continue
             if follow is not None:
                 f_gap, f = follow
                 if f_gap < f.length * 0.5 + (0.0 if self.aggressive else 3.0):
@@ -398,6 +400,22 @@ class TrafficVehicle(Obstacle):
                 best = (gain, nb, move, s_nb)
         if best is not None:
             self._change_to(best[1], best[2], best[3], t)
+
+    def ego_allows_change(self, lane, s_here: float, safe_decel: float) -> bool:
+        """Drivers check their mirror for the ego too: no change into ``lane`` while the ego is
+        alongside or close behind on it, or when it would have to brake harder than
+        ``safe_decel`` for the vehicle moving in. (The ego ahead counts as a leader.)"""
+        e = self.manager.ego
+        if e is None:
+            return True
+        so, d = lane.centerline.project_window(e.x, e.y, s_here - 60.0, s_here + 60.0)
+        if abs(d) > (lane.width + e.width) / 2.0 or so >= s_here or so <= 0.0:
+            return True
+        gap = s_here - so - (self.length + e.length) / 2.0
+        if gap < e.length * 0.5 + (0.0 if self.aggressive else 3.0):
+            return False
+        closing = e.v - self.v
+        return closing <= 0.0 or closing * closing / (2.0 * gap) <= safe_decel
 
     def _change_to(self, nb: str, move: str, s_nb: float, t: float) -> None:
         m = self.manager.lane_map
@@ -606,22 +624,23 @@ class TrafficManager:
         for o in self.vehicles:
             if o.active:
                 x, y = o.xy()
-                rows.append((x, y, o.v, o.length, o.width))
+                rows.append((x, y, o.v, o.length, o.width, math.nan))   # heading only needed for others
                 objs.append(o)
         if self.ego is not None:
             e = self.ego
-            rows.append((e.x, e.y, e.v, e.length, e.width))
+            rows.append((e.x, e.y, e.v, e.length, e.width, e.yaw))
             objs.append(None)
         for s in self.static:
-            rows.append((s.x, s.y, 0.0, s.length, s.width))
+            rows.append((s.x, s.y, 0.0, s.length, s.width, s.yaw))
             objs.append(None)
-        arr = np.array(rows, dtype=float).reshape(-1, 5)
+        arr = np.array(rows, dtype=float).reshape(-1, 6)
         self._snap_key, self._snap = key, (arr, objs)
         return self._snap
 
     def _others(self, veh: TrafficVehicle, radius: float = math.inf):
-        """(x, y, v, length, width, object) of every other road user within ``radius``
-        (box distance per axis) of ``veh``, ego and static objects included."""
+        """(x, y, v, length, width, yaw, object) of every other road user within ``radius``
+        (box distance per axis) of ``veh``, ego and static objects included (``object`` None;
+        ``yaw`` is given for those only)."""
         arr, objs = self._snapshot()
         if not len(arr):
             return
@@ -635,10 +654,10 @@ class TrafficManager:
                 if not o.active:
                     continue
                 x, y = o.xy()                 # its current position
-                yield x, y, o.v, o.length, o.width, o
+                yield x, y, o.v, o.length, o.width, None, o
             else:
-                x, y, v, length, width = arr[i]
-                yield x, y, v, length, width, None
+                x, y, v, length, width, yaw = arr[i]
+                yield x, y, v, length, width, yaw, None
 
     def leader(self, veh: TrafficVehicle, horizon: float = 80.0) -> tuple[float | None, float]:
         """Bumper-to-bumper gap and speed of the nearest road user ahead on the route."""
@@ -651,12 +670,30 @@ class TrafficManager:
             return None, 0.0
         s_all, d_all = path.project_window_many([o[0] for o in near], [o[1] for o in near],
                                                 s - 2.0, s + horizon)
-        for (x, y, v, length, width, _), so, d in zip(near, s_all, d_all):
+        reach = veh.width / 2.0 + 0.3
+        for (x, y, v, length, width, yaw, obj), so, d in zip(near, s_all, d_all):
             if so <= s + 0.1 or so - s > horizon:
                 continue
-            if abs(d) > (veh.width + width) / 2.0 + 0.3:
-                continue
-            gap = so - s - (veh.length + length) / 2.0
+            if obj is not None:           # traffic: bodies roughly along the path, as before
+                if abs(d) > reach + width / 2.0:
+                    continue
+                gap = so - s - (veh.length + length) / 2.0
+            else:
+                # the ego or a parked object may stand at an angle to the path (an ego caught
+                # mid-turn): it reaches further across the path than its half width, and a
+                # driver brakes for the corner that sticks out. In a bend a long vehicle's
+                # ends also swing out past its lane (about length^2 x curvature / 8), so a
+                # bus or truck turning keeps that much more room
+                bend = max(abs(path.curvature_at(max(so - veh.length / 2.0, 0.0))), abs(path.curvature_at(so)))
+                wide = reach + min(veh.length ** 2 * bend / 8.0, 1.5)
+                if abs(d) > wide + (length + width) / 2.0:
+                    continue
+                a = yaw - path.heading_at(so)
+                ca, sa = abs(math.cos(a)), abs(math.sin(a))
+                if abs(d) > wide + sa * length / 2.0 + ca * width / 2.0:
+                    continue
+                gap = so - s - veh.length / 2.0 - (ca * length / 2.0 + sa * width / 2.0)
+                v = max(v * math.cos(a), 0.0)          # its speed along the path
             if best is None or gap < best[0]:
                 best = (gap, v)
         return (None, 0.0) if best is None else (max(best[0], 0.0), best[1])
@@ -667,7 +704,7 @@ class TrafficManager:
         lane = self.lane_map.lanes[lane_id]
         lead = follow = None
         vx, vy = veh.xy()
-        for x, y, v, length, width, obj in self._others(veh, 110.0):
+        for x, y, v, length, width, _, obj in self._others(veh, 110.0):
             if math.hypot(x - vx, y - vy) > 100.0:
                 continue
             so, d = lane.centerline.project_window(x, y, s_here - 100.0, s_here + 100.0)
@@ -724,6 +761,8 @@ class TrafficManager:
                 continue
             if pred.get(a.id, set()) & pred.get(b.id, set()):
                 continue      # same approach lane: handled by car following
+            if b.id in a.successors or a.id in b.successors:
+                continue      # one path through the junction drawn as two lanes: car following too
             pa, pb = pts[a.id], pts[b.id]
             dmin = np.min(np.linalg.norm(pa[:, None, :] - pb[None, :, :], axis=2))
             if dmin < (a.width + b.width) / 2.0 + 0.3:   # room for wide, turning vehicles
