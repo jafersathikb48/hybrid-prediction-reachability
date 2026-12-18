@@ -59,6 +59,27 @@ def test_rollout_follows_a_leader_and_lane_change_settles():
     assert e[0] == pytest.approx(3.5) and abs(e[-1]) < 1e-6
     assert np.all(np.diff(e) <= 1e-9)
 
+@pytest.mark.parametrize("lane_change", [False, True])
+def test_a_stopped_vehicle_does_not_turn_or_change_lanes_and_a_slow_one_turns_little(lane_change):
+    cfg = RolloutConfig()
+    road = PathSampler(straight((0, 0), (300, 0)))
+    e0 = 3.0 if lane_change else 0.3                 # a lane over while changing lanes, or a little off centre
+    stopped = rollout(road, 10.0, e0, 0.0, 0.0, cfg, lane_change=lane_change)
+    assert np.allclose(stopped.xy[:, 0], 10.0, atol=1e-9)   # does not move on
+    assert np.allclose(stopped.yaw, 0.0, atol=1e-9)         # and keeps facing along its lane
+    if lane_change:
+        assert np.allclose(stopped.xy[:, 1], e0, atol=1e-9)  # cannot change lanes without moving
+    else:
+        # a small offset is mostly sensor noise: the predicted position still eases back to the centre
+        assert stopped.e[-1] < 0.1 * e0 and np.all(np.diff(stopped.e) <= 1e-12)
+    slow = rollout(road, 10.0, e0, 0.3, 0.0, cfg, lane_change=lane_change)
+    assert np.abs(slow.yaw).max() <= cfg.max_slip + 1e-9    # turns only as far as it can move across
+    if lane_change:
+        assert np.all(np.abs(np.diff(slow.e)) <= np.diff(slow.s) * math.tan(cfg.max_slip) + 1e-9)
+    fast = rollout(road, 10.0, e0, 10.0, 0.0, cfg, lane_change=lane_change)
+    assert np.array_equal(fast.e, lateral_profile(e0, cfg, lane_change))   # unchanged at normal speed
+
+
 def test_prior_learns_from_traffic():
     m = four_way_intersection()
     prior = DestinationPrior(lane_strength=4.0)
