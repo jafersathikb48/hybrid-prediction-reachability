@@ -1,0 +1,98 @@
+"""Reachability sets: worst-case bounds, sets along the lane graph and the kinematic fan."""
+
+import math
+
+import numpy as np
+import pytest
+
+from hpr.env import four_way_intersection, straight_road
+from hpr.reachability import LaneReach, kinematic_fan, limits_for
+from hpr.reachability.geometry import contains_points
+from hpr.reachability.sets import along_bounds, windowed_bounds
+
+TIMES = np.round(np.arange(0.0, 4.0 + 1e-9, 0.2), 6)
+CAR = limits_for("car")
+
+
+def covered(sets, k, x, y):
+    return bool(contains_points(sets[k], np.array([[x, y]]))[0])
+
+
+def covered_any(sets, x, y):
+    return any(covered(sets, k, x, y) for k in range(len(sets)))
+
+
+# ---------------------------------------------------------------- bounds
+def test_along_bounds_brake_to_stop_and_cap_speed():
+    lo, hi = along_bounds(10.0, TIMES, CAR, v_max=12.0)
+    assert lo[-1] == pytest.approx(10.0 ** 2 / (2 * CAR.max_decel))       # stopped, never reverses
+    assert np.all(np.diff(lo) >= -1e-9) and np.all(np.diff(hi) > 0)
+    t_top = (12.0 - 10.0) / CAR.max_accel
+    expect = 10.0 * t_top + 0.5 * CAR.max_accel * t_top ** 2 + 12.0 * (4.0 - t_top)
+    assert hi[-1] == pytest.approx(expect)
+
+
+@pytest.mark.parametrize("after", ["hold", "nominal"])
+def test_windowed_bounds_match_worst_case_in_window_and_shrink_after(after):
+    lo_w, hi_w = along_bounds(10.0, TIMES, CAR, 16.0)
+    lo, hi = windowed_bounds(10.0, 0.0, TIMES, CAR, 16.0, window=1.0, after=after)
+    early = TIMES <= 1.0
+    assert np.allclose(lo[early], lo_w[early]) and np.allclose(hi[early], hi_w[early])
+    assert np.all(lo >= lo_w - 1e-9) and np.all(hi <= hi_w + 1e-9)
+    assert hi[-1] - lo[-1] < hi_w[-1] - lo_w[-1]
+    # keeping the current speed always stays inside
+    assert np.all(lo <= 10.0 * TIMES + 1e-9) and np.all(hi >= 10.0 * TIMES - 1e-9)
+
+
+# ---------------------------------------------------------------- lane sets
+def test_lane_sets_follow_the_lane_and_stay_out_of_the_next_one():
+    m = straight_road()
+    lr = LaneReach(m)
+    y1 = m.lane("E_1").centerline.point_at(0.0)[1]
+    y2 = m.lane("E_2").centerline.point_at(0.0)[1]
+    sets = lr.sets(50.0, y1, 0.0, 10.0, 4.5, 1.8, CAR, TIMES)
+    assert sets is not None and len(sets) == len(TIMES) - 1
+    lo, hi = along_bounds(10.0, TIMES, CAR, 1.4 * m.lane("E_1").speed_limit)
+    assert covered(sets, 19, 50.0 + lo[-1], y1) and covered(sets, 19, 50.0 + hi[-1] - 0.5, y1)
+    assert not covered(sets, 19, 50.0 + hi[-1] + 6.0, y1)      # cannot get further (body reaches ~5 m past its centre)
+    assert not covered_any(sets, 70.0, y2)                     # no lane change without a reason
+    with_lc = lr.sets(50.0, y1, 0.0, 10.0, 4.5, 1.8, CAR, TIMES, lane_changes=True)
+    assert covered(with_lc, 19, 80.0, y2)
+    assert not covered(with_lc, 0, 52.0, y2)                   # it takes time to move across
+
+
+def test_vehicle_already_moving_across_gets_lane_change_sets():
+    m = straight_road()
+    lr = LaneReach(m)
+    y0 = m.lane("E_0").centerline.point_at(0.0)[1]
+    y1 = m.lane("E_1").centerline.point_at(0.0)[1]
+    drifting = lr.sets(50.0, y0 + 0.6, math.radians(5.0), 10.0, 4.5, 1.8, CAR, TIMES)
+    assert covered(drifting, 19, 70.0, y1)
+    straight = lr.sets(50.0, y0, 0.0, 10.0, 4.5, 1.8, CAR, TIMES)
+    assert not covered_any(straight, 70.0, y1)
+
+
+def test_lane_sets_branch_into_every_exit_of_a_junction():
+    m = four_way_intersection()
+    lr = LaneReach(m)
+    lane = m.lane("S_in_0")
+    s = lane.length - 15.0
+    x, y = lane.centerline.point_at(s)
+    sets = lr.sets(x, y, lane.centerline.heading_at(s), 10.0, 4.5, 1.8, CAR, TIMES)
+    for move in ("left", "straight", "right"):
+        path = m.destinations[f"S_in_0:{move}"].path
+        # somewhere along each exit, past the junction entry
+        far = path.point_at(min(path.length, (path.project(x, y)[0]) + 35.0))
+        assert covered_any(sets, *far), move
+    assert lr.sets(x, y, lane.centerline.heading_at(s) + math.pi, 5.0, 4.5, 1.8, CAR, TIMES) is None
+
+
+def test_kinematic_fan_covers_turning_paths():
+    fan = kinematic_fan(0.0, 0.0, 0.0, 8.0, 4.5, 1.8, CAR, TIMES)
+    # a car turning at its comfortable limit: radius v^2 / a_lat
+    r = 8.0 ** 2 / CAR.lat_accel * 1.2
+    for side in (1.0, -1.0):
+        ang = 8.0 * 2.0 / r
+        assert covered(fan, 9, r * math.sin(ang), side * r * (1.0 - math.cos(ang)))
+    assert covered(fan, 19, 30.0, 0.0)
+    assert not covered_any(fan, -30.0, 0.0) and not covered_any(fan, 80.0, 0.0)
