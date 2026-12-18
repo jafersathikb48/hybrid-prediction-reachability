@@ -91,7 +91,8 @@ class DrivingStack:
                  ego_params: VehicleParams | None = None, memory: TrafficMemory | None = None, model=None,
                  screening: ScreeningConfig | None = None, prediction: PredictionConfig | None = None,
                  reachability: ReachabilityConfig | None = None, planner: PlannerConfig | None = None,
-                 pursuit: PurePursuitConfig | None = None, pid: PIDConfig | None = None):
+                 pursuit: PurePursuitConfig | None = None, pid: PIDConfig | None = None,
+                 use_screening: bool = True):
         self.params = ego_params or VehicleParams()
         self.route = route
         self.screener = ObstacleScreener(screening, ego_params=self.params)
@@ -99,6 +100,7 @@ class DrivingStack:
         self.reach = Reachability(lane_map, reachability, ego_params=self.params)
         self.planner = Planner(lane_map, route, lane_ids, planner, ego_params=self.params)
         self.tracker = TrajectoryTracker(self.params, pursuit, pid)
+        self.use_screening = use_screening     # False: every obstacle goes on to prediction and reachability
         self.last_screening = None
         self.last_prediction = None
         self.last_reach = None
@@ -126,7 +128,7 @@ class DrivingStack:
     def plan(self, state) -> Plan:
         t0 = time.perf_counter()
         intended = self.last_plan.intended_path() if self.last_plan is not None else self.route
-        screened = self.screener.update(state, intended)
+        screened = self.screener.update(state, intended) if self.use_screening else None
         t1 = time.perf_counter()
         predicted = self.predictor.update(state, screened)
         t2 = time.perf_counter()
@@ -144,7 +146,10 @@ class DrivingStack:
 
     def record(self, state, plan: Plan) -> StepRecord:
         tm = self.timing
-        hr = len(self.last_screening.for_prediction) if self.last_screening is not None else 0
+        if self.last_screening is not None:
+            hr = len(self.last_screening.for_prediction)
+        else:
+            hr = sum(1 for o in state.obstacles if o.kind != "static")
         clear = plan.clearance[np.isfinite(plan.clearance)]
         return StepRecord(state.time, state.ego.x, state.ego.y, state.ego.v, plan.status, plan.reason,
                           plan.path.kind, plan.path.lane, plan.profile.name,

@@ -180,6 +180,9 @@ class PredictionConfig:
                                         # (3 saves about half the time in dense traffic; they still
                                         # feed the memory, just with fewer samples)
     extra_policies: tuple = ()          # also compute margins with these policies (evaluation)
+    share_errors: bool = True           # False: each vehicle's margins come only from its own past
+                                        # errors (no shared memory; for comparison). The destination
+                                        # prior and the typical 1 s error stay shared.
     record_outcomes: bool = False       # keep every checked prediction in ``Predictor.outcomes``
 
 
@@ -204,6 +207,7 @@ class _Track:
         self.checks: deque[str | None] = deque(maxlen=cfg.failures.window)
         self.last_seen = born
         self.born = born
+        self.memory = None              # own error memory when errors are not shared
         self.lost = False
         self.kin: Kinematics | None = None
 
@@ -552,7 +556,7 @@ class Predictor:
     def _modes(self, tr: _Track, kin: Kinematics, scale: float, active: dict, me) -> list[Mode]:
         cfg = self.config
         rc = cfg.rollout
-        mem = self.memory
+        mem = self._errors(tr)
         if not tr.hyps:
             # no lane fits: constant turn rate and acceleration, pooled margin
             pts = ctra(kin.x, kin.y, kin.yaw, kin.v, kin.accel, kin.yaw_rate, rc)
@@ -567,7 +571,7 @@ class Predictor:
         near = self._near_ahead(me, kin)
         leaders = [self._leader(h, me, near) for h in hyps]
         rolls = self.model.predict(kin, tr.hist, hyps, rc, leaders)
-        threshold = 1.0 - mem.beta_t
+        threshold = 1.0 - self.memory.beta_t
         widen = INTENT in active
         cum = 0.0
         modes = []
@@ -615,10 +619,19 @@ class Predictor:
             if out is None:
                 break
             tr.pending.popleft()
-            self._use(out, p)
+            self._use(out, p, tr)
 
-    def _use(self, out: Outcome, p: PendingPrediction) -> None:
-        mem = self.memory
+    def _errors(self, tr: _Track) -> TrafficMemory:
+        """The memory a vehicle's margins come from: the shared one, or its own."""
+        if self.config.share_errors:
+            return self.memory
+        if tr.memory is None:
+            tr.memory = TrafficMemory(self.memory.config)
+        return tr.memory
+
+    def _use(self, out: Outcome, p: PendingPrediction, tr: _Track | None = None) -> None:
+        shared = self.memory
+        mem = shared if tr is None else self._errors(tr)
         self.counts["checked"] += 1
         if self.config.learn:
             seen = ~np.isnan(out.errors)
@@ -637,11 +650,11 @@ class Predictor:
                     if r.group != "cold start":     # the level only means something for learned margins
                         mem.feedback(r.dest.move, float(np.mean(~out.covered[seen])))
                     if out.how in ("geometry", "exit lane"):     # only clear-cut cases teach the prior
-                        mem.prior.observe(p.anchor, r.dest)
+                        shared.prior.observe(p.anchor, r.dest)
                 else:
                     mem.add(None, None, p.v0, out.errors, p.scale)
                 if out.how != "most likely":    # a guessed label would always look covered
-                    mem.set_feedback(not out.in_set)
+                    shared.set_feedback(not out.in_set)
         if self.config.record_outcomes:
             self.outcomes.append(out)
 
