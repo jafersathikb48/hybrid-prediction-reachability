@@ -148,25 +148,35 @@ def lateral_profile(e0: float, cfg: RolloutConfig, lane_change: bool) -> np.ndar
     return e0 * (1.0 - w)
 
 
+def slip_limited(e: np.ndarray, s: np.ndarray, max_slip: float) -> np.ndarray:
+    """Lateral profile ``e`` with each step across the lane at most ``max_slip`` steep against the
+    step along it (``s``): a vehicle cannot slide sideways, so a slow one moves across slowly."""
+    if max_slip <= 0 or len(e) < 2:
+        return e
+    room = np.diff(s) * math.tan(max_slip)
+    if not np.any(np.abs(np.diff(e)) > room):
+        return e
+    out = np.empty_like(e)
+    out[0] = e[0]
+    for k in range(len(room)):
+        out[k + 1] = out[k] + max(-room[k], min(room[k], e[k + 1] - out[k]))
+    return out
+
+
 def rollout(path: PathSampler, s0: float, e0: float, v0: float, a0: float, cfg: RolloutConfig,
             lane_change: bool = False, accel_scale: float = 1.0, leader: Leader | None = None,
             v_desired: float | None = None) -> Rollout:
     """Predicted trajectory along ``path`` from arc length ``s0`` and lateral offset ``e0``."""
     s, v = speed_profile(path, s0, v0, a0, cfg, accel_scale, leader, v_desired)
     e = lateral_profile(e0, cfg, lane_change)
-    if cfg.max_slip > 0 and len(e) > 1:
-        # a vehicle cannot slide sideways: a slow or stopped one moves across only as it moves on
-        room = np.diff(s) * math.tan(cfg.max_slip)
-        step = np.diff(e)
-        if np.any(np.abs(step) > room):
-            out = np.empty_like(e)
-            out[0] = e[0]
-            for k in range(len(step)):
-                out[k + 1] = out[k] + max(-room[k], min(room[k], e[k + 1] - out[k]))
-            e = out
+    moved = slip_limited(e, s, cfg.max_slip)
+    if lane_change:
+        e = moved           # a lane change needs forward motion: a stopped vehicle stays where it is
+    # A small offset from the centre line is mostly sensor noise and lane-keeping wobble, so the
+    # predicted position still eases back to the centre. The body, though, only turns as far as
+    # the vehicle can really move sideways, so a stopped one keeps facing along its lane.
     xy, h = path.pose(s, e)
-    # heading: path heading plus the angle of the lateral motion
-    de = np.gradient(e, cfg.dt) if len(e) > 1 else np.zeros_like(e)
+    de = np.gradient(moved, cfg.dt) if len(e) > 1 else np.zeros_like(e)
     yaw = h + np.arctan2(de, np.maximum(v, 0.5))
     return Rollout(cfg.times.copy(), xy, yaw, v, s, e)
 
@@ -195,5 +205,5 @@ def ctra(x: float, y: float, yaw: float, v: float, accel: float, yaw_rate: float
     return np.asarray(pts)
 
 
-__all__ = ["RolloutConfig", "Leader", "Rollout", "rollout", "speed_profile", "lateral_profile",
+__all__ = ["RolloutConfig", "Leader", "Rollout", "rollout", "speed_profile", "lateral_profile", "slip_limited",
            "constant_velocity", "ctra"]
