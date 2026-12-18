@@ -8,7 +8,7 @@ import pytest
 from hpr.env import four_way_intersection, straight_road
 from hpr.reachability import LaneReach, kinematic_fan, limits_for
 from hpr.reachability.geometry import contains_points
-from hpr.reachability.sets import along_bounds, windowed_bounds
+from hpr.reachability.sets import along_bounds, path_sets, strip_extra, windowed_bounds
 
 TIMES = np.round(np.arange(0.0, 4.0 + 1e-9, 0.2), 6)
 CAR = limits_for("car")
@@ -96,3 +96,39 @@ def test_kinematic_fan_covers_turning_paths():
         assert covered(fan, 9, r * math.sin(ang), side * r * (1.0 - math.cos(ang)))
     assert covered(fan, 19, 30.0, 0.0)
     assert not covered_any(fan, -30.0, 0.0) and not covered_any(fan, 80.0, 0.0)
+
+
+def test_sustained_bounds_keep_speeding_up_to_the_road_speed():
+    nominal = windowed_bounds(5.0, 2.0, TIMES, CAR, 20.0, window=1.0, after="nominal")[1]
+    sustained = windowed_bounds(5.0, 2.0, TIMES, CAR, 20.0, window=1.0, after="sustained", v_road=14.0)[1]
+    # speeding up at 2 m/s^2 for the whole 4 s: 5 * 4 + 0.5 * 2 * 16 = 36 m
+    assert sustained[-1] >= 36.0 > nominal[-1]
+    assert np.all(sustained >= nominal - 1e-9)
+    lo_w, hi_w = along_bounds(5.0, TIMES, CAR, 20.0)
+    assert np.all(sustained <= hi_w + 1e-9)
+    # braking or steady vehicles are unchanged
+    for acc in (-2.0, 0.0):
+        a = windowed_bounds(5.0, acc, TIMES, CAR, 20.0, window=1.0, after="nominal")
+        b = windowed_bounds(5.0, acc, TIMES, CAR, 20.0, window=1.0, after="sustained", v_road=14.0)
+        assert np.allclose(a, b)
+
+
+def test_destination_sets_are_kept_to_their_strip():
+    m = straight_road()
+    line = LaneReach(m).line("E_1")
+    y1 = m.lane("E_1").centerline.point_at(0.0)[1]
+    s = 50.0 + 10.0 * TIMES
+    margin = 0.5 + 1.0 * TIMES                                  # 4.5 m at 4 s
+    e = np.zeros(len(TIMES))
+    sets = path_sets(line, s, s, margin, (-1.0, 1.0), e, 4.5, 1.8, heading_slack=0.0)
+    k = 19
+    x_end = 50.0 + 10.0 * TIMES[-1]
+    assert covered(sets, k, x_end + 4.0, y1)                      # along the path: the whole margin
+    assert covered(sets, k, x_end, y1 + 1.0)                      # across: up to the strip edge (+ body)
+    assert not covered(sets, k, x_end, y1 + 3.5)                  # but not the next lane
+    free = path_sets(line, s, s, margin, None, e, 4.5, 1.8, heading_slack=0.0)
+    assert covered(free, k, x_end, y1 + 3.5)                      # unclipped, the margin spills over
+    # vectorised strip_extra matches one at a time
+    mk, c, ek, hk = np.array([3.0, 1.0]), np.array([0.2, -0.5]), np.array([0.5, 0.0]), np.array([1.2, 0.8])
+    one = [strip_extra(float(mk[i]), float(c[i]), float(ek[i]), float(hk[i])) for i in range(2)]
+    assert np.allclose(strip_extra(mk, c, ek, hk), one)

@@ -90,13 +90,17 @@ def along_bounds(v: float, times: np.ndarray, lim: MotionLimits, v_max: float) -
 
 
 def windowed_bounds(v: float, accel: float, times: np.ndarray, lim: MotionLimits, v_max: float, window: float,
-                    after: str = "hold", spread: tuple = (1.0, 0.5)) -> tuple[np.ndarray, np.ndarray]:
+                    after: str = "hold", spread: tuple = (1.0, 0.5), v_road: float | None = None
+                    ) -> tuple[np.ndarray, np.ndarray]:
     """Along-lane bounds that are the worst case only for the first ``window`` seconds.
 
     ``after = "hold"``: any change of speed must start within the window, then the
     speed is held. ``after = "nominal"``: after the window the vehicle keeps doing
     what it does now (its current acceleration fading over 1 s, never reversing),
-    within ``spread = (a, b)`` metres (``a + b * t``) of that.
+    within ``spread = (a, b)`` metres (``a + b * t``) of that. ``after =
+    "sustained"``: as nominal, but a vehicle that is speeding up may keep its
+    acceleration until it reaches ``v_road`` (the lane's speed limit), as traffic
+    pulling away from a stop or a junction does.
     Screening re-checks every vehicle every step, so a change that starts later
     makes the vehicle high-risk before it can matter.
     """
@@ -120,9 +124,16 @@ def windowed_bounds(v: float, accel: float, times: np.ndarray, lim: MotionLimits
     vel = np.clip(v + np.concatenate([[0.0], np.cumsum(acc[:-1] * dt)]), 0.0, max(v, v_max))
     pos = np.concatenate([[0.0], np.cumsum(0.5 * (vel[1:] + vel[:-1]) * dt)])
     nom = np.interp(t, grid, pos)
+    nom_hi = nom
+    if after == "sustained" and accel > 0.0:
+        # a vehicle speeding up may keep doing so until it reaches the road's speed
+        cap = max(v, v_road if v_road is not None else v_max)
+        vel_hi = np.minimum(v + accel * grid, cap)
+        pos_hi = np.concatenate([[0.0], np.cumsum(0.5 * (vel_hi[1:] + vel_hi[:-1]) * dt)])
+        nom_hi = np.maximum(nom, np.interp(t, grid, pos_hi))
     a, b = spread
     lo = np.where(late, nom - (a + b * t), lo_w)
-    hi = np.where(late, nom + a + b * t, hi_w)
+    hi = np.where(late, nom_hi + a + b * t, hi_w)
     # the set never shrinks behind what the window already allowed at its end
     lo = np.where(late, np.maximum(np.minimum(lo, lo_T), 0.0), lo)
     hi = np.where(late, np.maximum(hi, hi_T), hi)
@@ -277,33 +288,31 @@ class LaneReach:
         if not lane_changes and drift is not None:
             lane_changes = abs(v * math.sin(dyaw)) > drift or abs(d) > self.band(lane.id, width) + 0.2
         v_max = max(v, lim.speed_factor * lane.speed_limit if speed_cap is None else speed_cap)
-        lo, hi = windowed_bounds(v, accel, times, lim, v_max, window, after)
+        lo, hi = windowed_bounds(v, accel, times, lim, v_max, window, after, v_road=lane.speed_limit)
         h_body = length / 2.0
         reach = float(hi[upto]) + h_body + 1.0
         nodes = self.tree(lane.id, s, d, x, y, reach, width, lane_changes)
         lat = lateral_reach(times, lim, v * math.sin(dyaw)) if lane_changes else None
         tilt = h_body * math.sin(min(abs(dyaw) + heading_slack, math.pi / 2))
         base_r = width / 2.0 + tilt + grow
-        out = []
-        for k in range(n_int):
-            if k >= upto:
-                out.append(EMPTY)
+        a = lo[:upto] - h_body                    # interval k: from the slowest start to the fastest end
+        b = hi[1:upto + 1] + h_body
+        parts = [[] for _ in range(n_int)]
+        for n in nodes:
+            ks = np.arange(upto)
+            if lat is not None:
+                ks = ks[n.lat_need <= lat[1:upto + 1] + 1e-9]
+            ks = ks[(b[ks] - n.s0_min >= 0.0) & (a[ks] - n.s0_max <= self.map.lanes[n.lane_id].length)]
+            if not len(ks):
                 continue
-            a = float(lo[k]) - h_body
-            b = float(hi[k + 1]) + h_body
-            parts = []
-            for n in nodes:
-                if lat is not None and n.lat_need > lat[k + 1] + 1e-9:
-                    continue
-                band = self.band(n.lane_id, width)
-                if n.lane_id == lane.id:
-                    band = max(band, abs(d))
-                pl = self.line(n.lane_id)
-                caps = pl.chain(a - n.s0_max, b - n.s0_min, band + base_r)
+            band = self.band(n.lane_id, width)
+            if n.lane_id == lane.id:
+                band = max(band, abs(d))
+            chains = self.line(n.lane_id).chains(a[ks] - n.s0_max, b[ks] - n.s0_min, band + base_r)
+            for k, caps in zip(ks, chains):
                 if len(caps):
-                    parts.append(caps)
-            out.append(np.vstack(parts) if parts else EMPTY)
-        return out
+                    parts[k].append(caps)
+        return [(np.vstack(p) if len(p) > 1 else p[0]) if p else EMPTY for p in parts]
 
 
 # ------------------------------------------------------------ free space
@@ -367,6 +376,7 @@ def strip_extra(margin: float, centre: np.ndarray | float, e: np.ndarray | float
     every point of the disc of radius ``margin`` around a point at sideways offset ``e``
     that also lies in the strip ``centre +- half``: the largest along-path reach of the
     cut disc beyond the reach of a capsule of radius ``half``, over the strip's width."""
+    half = np.asarray(half, dtype=float)[..., None]
     y = np.asarray(centre)[..., None] + half * np.linspace(-1.0, 1.0, samples)
     disc = np.sqrt(np.maximum(np.asarray(margin)[..., None] ** 2 - (y - np.asarray(e)[..., None]) ** 2, 0.0))
     cap = np.sqrt(np.maximum(half * half - (y - np.asarray(centre)[..., None]) ** 2, 0.0))
@@ -395,26 +405,29 @@ def path_sets(line: Polyline, s_lo: np.ndarray, s_hi: np.ndarray, margin: np.nda
         lo, hi = -np.inf, np.inf
     else:
         lo, hi = strip
-    out = []
-    for k in range(n_int):
-        if k < start:
-            out.append(EMPTY)
-            continue
-        mk = float(m[k])
-        ek = (float(e[k]), float(e[k + 1]))
-        # the sideways range actually needed: the disc around the prediction, cut to the strip
-        a_side = max(lo, min(ek) - mk)
-        b_side = min(hi, max(ek) + mk)
-        if b_side < a_side:                                  # prediction far outside its own strip
-            a_side, b_side = min(ek) - mk, max(ek) + mk
-        centre, half = 0.5 * (a_side + b_side), 0.5 * (b_side - a_side)
-        extra = float(max(strip_extra(mk, centre, ek[0], half), strip_extra(mk, centre, ek[1], half)))
-        a = min(float(s_lo[k]), float(s_lo[k + 1])) - extra - h
-        b = max(float(s_hi[k]), float(s_hi[k + 1])) + extra + h
-        caps = line.chain(a, b, half + r_side, offset=centre)
-        if fallback is not None and (a < 0.0 or b > line.length or not len(caps)) and len(fallback[k]):
+    ks = np.arange(start, n_int)
+    out = [EMPTY] * n_int
+    if not len(ks):
+        return out
+    mk = m[ks]
+    e0, e1 = e[ks], e[ks + 1]
+    # the sideways range actually needed: the disc around the prediction, cut to the strip
+    e_min, e_max = np.minimum(e0, e1), np.maximum(e0, e1)
+    a_side = np.maximum(lo, e_min - mk)
+    b_side = np.minimum(hi, e_max + mk)
+    outside = b_side < a_side                                # prediction far outside its own strip
+    a_side = np.where(outside, e_min - mk, a_side)
+    b_side = np.where(outside, e_max + mk, b_side)
+    centre, half = 0.5 * (a_side + b_side), 0.5 * (b_side - a_side)
+    extra = np.maximum(strip_extra(mk, centre, e0, half), strip_extra(mk, centre, e1, half))
+    a = np.minimum(s_lo[ks], s_lo[ks + 1]) - extra - h
+    b = np.maximum(s_hi[ks], s_hi[ks + 1]) + extra + h
+    chains = line.chains(a, b, half + r_side, offset=centre)
+    for j, k in enumerate(ks):
+        caps = chains[j]
+        if fallback is not None and (a[j] < 0.0 or b[j] > line.length or not len(caps)) and len(fallback[k]):
             caps = np.vstack([caps, fallback[k]]) if len(caps) else fallback[k]
-        out.append(caps)
+        out[k] = caps
     return out
 
 

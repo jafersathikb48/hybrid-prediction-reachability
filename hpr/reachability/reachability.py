@@ -94,8 +94,9 @@ class ReachabilityPolicy:
     lateral_clip: bool = True            # keep each destination's set inside the strip along its path
     low_risk_window: float | None = 1.0  # low-risk vehicles: worst case for changes that start this soon
                                          # (None: over the whole horizon)
-    after_window: str = "nominal"        # then "nominal" (keep doing what it does now) or "hold" (keep the
-                                         # speed reached at the end of the window)
+    after_window: str = "sustained"      # then "sustained" (keep doing what it does now; a vehicle speeding
+                                         # up may go on to the road's speed), "nominal" (its acceleration
+                                         # fades over 1 s) or "hold" (keep the speed reached by the window end)
     cv_margin: tuple = (1.0, 0.5)        # constant velocity: margin a + b * t (m)
 
 
@@ -534,6 +535,27 @@ class Reachability:
             return self._worst_or_cv(o, x, y, yaw, v, lim, times, LANE, label, p, "no learned margin yet",
                                      lane_changes=True)
         start = int(math.ceil(pol.near_future / cfg.dt - 1e-9)) if pol.near_future > 0 else 0
+        parts, kinds = self._mode_parts(o, modes, K)
+        if start > 0:
+            near = kinematic_fan(x, y, yaw, v, o.length, o.width, lim, times, cfg.fan_arcs,
+                                 grow=cfg.sensor_margin, upto=start)
+            for k in range(start):
+                parts[k].append(near[k])
+            kinds.append(NEAR)
+        sets = [np.vstack(pk) if pk else EMPTY for pk in parts]
+        n = len(modes)
+        main = ENVELOPE if ENVELOPE in kinds else PREDICTED
+        reason = f"high-risk: {n} destination{'s' if n != 1 else ''}"
+        if failure in ("intent", "speed"):
+            reason += f", {failure} failure"
+        if pol.margin_policy:
+            reason += f", {pol.margin_policy} margins"
+        return Occupancy(o.id, main, label, reason, sets, vtype=o.vtype, kinds=kinds)
+
+    def _mode_parts(self, o, modes, K: int) -> tuple[list, list]:
+        """Per-destination sets of ``modes``: capsules per interval, and the kind of each mode's set."""
+        cfg = self.config
+        pol = cfg.policy
         parts = [[] for _ in range(K)]
         kinds = []
         for m in modes:
@@ -556,21 +578,7 @@ class Reachability:
             for k in range(K):
                 if len(sets[k]):
                     parts[k].append(sets[k])
-        if start > 0:
-            near = kinematic_fan(x, y, yaw, v, o.length, o.width, lim, times, cfg.fan_arcs,
-                                 grow=cfg.sensor_margin, upto=start)
-            for k in range(start):
-                parts[k].append(near[k])
-            kinds.append(NEAR)
-        sets = [np.vstack(pk) if pk else EMPTY for pk in parts]
-        n = len(modes)
-        main = ENVELOPE if ENVELOPE in kinds else PREDICTED
-        reason = f"high-risk: {n} destination{'s' if n != 1 else ''}"
-        if failure in ("intent", "speed"):
-            reason += f", {failure} failure"
-        if pol.margin_policy:
-            reason += f", {pol.margin_policy} margins"
-        return Occupancy(o.id, main, label, reason, sets, vtype=o.vtype, kinds=kinds)
+        return parts, kinds
 
     @staticmethod
     def _offsets(m) -> np.ndarray:
