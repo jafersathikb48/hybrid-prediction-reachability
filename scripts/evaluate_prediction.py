@@ -224,11 +224,11 @@ def plot(results: dict, curve: dict, out: str) -> list[str]:
     ax.text(1.005, 0.95, "target\n95 %", color="#c0392b", fontsize=7, ha="left", va="center",
             transform=ax.get_yaxis_transform())
     ax.set_xticks(range(len(MOVE_TYPES)))
-    ax.set_xticklabels([m.replace("_", " ") for m in MOVE_TYPES], fontsize=8)
+    ax.set_xticklabels([m.replace("lane_change_", "lane change\n").replace("_", " ") for m in MOVE_TYPES], fontsize=8)
     ax.set_ylim(bottom, 1.0)
     ax.set_ylabel("coverage")
     ax.set_title("Coverage of the true position, by move type", fontsize=10)
-    ax.legend(fontsize=7, ncol=5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.1))
+    ax.legend(fontsize=7, ncol=5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.17))
     ax.spines[["top", "right"]].set_visible(False)
     ax = axes[1]
     vals = [s["mean_margin_m"][p] for p in pols]
