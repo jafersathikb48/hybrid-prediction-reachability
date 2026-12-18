@@ -615,7 +615,7 @@ The script records scenarios, replays them through the statistical predictor to 
 ## Testing
 
 ```powershell
-pytest                          # all 169 tests, about a minute
+pytest                          # all 170 tests, about a minute
 pytest tests\test_screening.py  # screening only
 ```
 

@@ -36,7 +36,8 @@ import numpy as np
 from hpr.env.geometry import wrap_angle
 from hpr.env.lane_map import LaneMap
 
-from .geometry import EMPTY, Polyline, body_cover, box_capsule, capsules, seam_reach, split_count, swept_capsules
+from .geometry import (EMPTY, Polyline, PolylineSet, body_cover, box_capsule, capsules, seam_reach, split_count,
+                       swept_capsules)
 
 
 # --------------------------------------------------------------- limits
@@ -192,6 +193,8 @@ class LaneNode:
 @dataclass
 class LaneReachCache:
     lines: dict = field(default_factory=dict)       # lane id -> Polyline
+    index: dict = field(default_factory=dict)       # lane id -> its index in ``joined``
+    joined: PolylineSet = field(default_factory=PolylineSet)
 
 
 class LaneReach:
@@ -216,7 +219,16 @@ class LaneReach:
         if pl is None:
             c = self.map.lanes[lane_id].centerline
             pl = self.cache.lines[lane_id] = Polyline(c.points, c.s, self.tol)
+            self.cache.index[lane_id] = self.cache.joined.add(pl)
         return pl
+
+    def line_index(self, lane_id: str) -> int:
+        """Index of the lane's centreline among all the lines built so far (``cache.joined``)."""
+        idx = self.cache.index.get(lane_id)
+        if idx is None:
+            self.line(lane_id)
+            idx = self.cache.index[lane_id]
+        return idx
 
     def band(self, lane_id: str, width: float) -> float:
         """Half-width of the strip the centre of a vehicle of this width keeps to inside a lane."""
@@ -333,7 +345,8 @@ class LaneReach:
                              turn_reach(hi + ahead, abs(dyaw) + heading_slack, lim.min_radius / 2.0))
         lat = lat_all if lane_changes else None
         side = lat_all[1:upto + 1]
-        parts = [[] for _ in range(n_int)]
+        # one stretch of lane per (node, interval), all built in one call
+        rows_k, rows_line, rows_a, rows_b, rows_r, rows_c = [], [], [], [], [], []
         for n in nodes:
             ks = np.arange(upto)
             if lat is not None:
@@ -348,13 +361,25 @@ class LaneReach:
                 hi_side = np.minimum(band, np.maximum(d + side[ks], -band))
                 centre, half = 0.5 * (lo_side + hi_side), 0.5 * (hi_side - lo_side)
             else:
-                centre, half = 0.0, band
-            chains = self.line(n.lane_id).chains(a[ks] - n.s0_max, b[ks] - n.s0_min, half + base_r,
-                                                 offset=centre, max_r=self.max_radius)
-            for k, caps in zip(ks, chains):
-                if len(caps):
-                    parts[k].append(caps)
-        return [(np.vstack(p) if len(p) > 1 else p[0]) if p else EMPTY for p in parts]
+                centre, half = np.zeros(len(ks)), np.full(len(ks), band)
+            rows_k.append(ks)
+            rows_line.append(np.full(len(ks), self.line_index(n.lane_id)))
+            rows_a.append(a[ks] - n.s0_max)
+            rows_b.append(b[ks] - n.s0_min)
+            rows_r.append(half + base_r)
+            rows_c.append(centre)
+        if not rows_k:
+            return [EMPTY] * n_int
+        ks = np.concatenate(rows_k)
+        caps, cnt = self.cache.joined.chains_flat(np.concatenate(rows_line), np.concatenate(rows_a),
+                                                  np.concatenate(rows_b), np.concatenate(rows_r),
+                                                  offset=np.concatenate(rows_c), max_r=self.max_radius)
+        # gather by interval, keeping the order of the lanes within each
+        owner = np.repeat(ks, cnt)
+        order = np.argsort(owner, kind="stable")
+        caps = caps[order]
+        ends = np.cumsum(np.bincount(owner, minlength=n_int)).tolist()
+        return [caps[s0:s1] if s1 > s0 else EMPTY for s0, s1 in zip([0] + ends[:-1], ends)]
 
 
 # ------------------------------------------------------------ free space

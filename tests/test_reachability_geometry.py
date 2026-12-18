@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from hpr.env.geometry import box_corners, box_distance, straight
-from hpr.reachability.geometry import (SPLIT_OVERLAP, Polyline, body_cover, box_capsule, box_corner_array, box_gaps,
+from hpr.reachability.geometry import (SPLIT_OVERLAP, Polyline, PolylineSet, body_cover, box_capsule, box_corner_array, box_gaps,
                                        capsule_gap, contains_points, point_segment_distance, seam_reach,
                                        segment_distance, swept_capsules)
 
@@ -154,3 +154,27 @@ def test_polyline_tails_carry_straight_on_past_the_ends():
     # split side by side like chains
     wide = pl.tails(np.array([pl.length - 1.0]), np.array([pl.length + 4.0]), 2.5, offset=0.5, max_r=1.0)[0]
     assert len(wide) == 3 and wide[:, 4].max() <= 1.0 + SPLIT_OVERLAP + 1e-9
+
+
+def test_polyline_set_matches_each_line():
+    rng = np.random.default_rng(7)
+    lines = []
+    for i in range(5):
+        t = np.linspace(0.0, 1.0, 60 + 20 * i)
+        pts = np.column_stack([30.0 * t + 50.0 * i, 6.0 * np.sin((2.0 + i) * t) - 10.0 * i])
+        s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+        lines.append(Polyline(pts, s, 0.15))
+    joined = PolylineSet()
+    assert [joined.add(pl) for pl in lines] == list(range(5))
+    n = 200
+    which = rng.integers(0, 5, n)
+    lengths = np.array([pl.length for pl in lines])[which]
+    a = rng.uniform(-5.0, lengths + 5.0)
+    b = a + rng.uniform(-3.0, 30.0, n)
+    r = rng.uniform(0.3, 3.0, n)
+    off = np.where(rng.random(n) < 0.3, 0.0, rng.uniform(-2.0, 2.0, n))
+    for max_r in (None, 1.0):
+        many = joined.chains(which, a, b, r, offset=off, max_r=max_r)
+        for i in range(n):
+            one = lines[which[i]].chains(a[i:i + 1], b[i:i + 1], r[i:i + 1], offset=off[i:i + 1], max_r=max_r)[0]
+            assert one.shape == many[i].shape and np.allclose(one, many[i])
