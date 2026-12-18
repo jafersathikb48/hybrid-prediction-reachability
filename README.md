@@ -112,7 +112,7 @@ The system is built module by module. **The environment, obstacle screening, pre
 
 **Planning measured on 80 drives** (4 built-in maps x 20 random scenarios, realistic sensor, the same scenarios driven by a simple reference driver):
 
-<img src="docs/results/planning/builtin_outcomes.png" alt="Drives that reached the goal per map: four-way junction and straight road 100 percent for both drivers, grid 80 against 90 percent and area 50 against 65 percent; no collisions for either driver">
+<img src="docs/results/planning/builtin_outcomes.png" alt="Drives that reached the goal per map: four-way junction and straight road 100 percent for both drivers, grid 75 against 90 percent and area 65 percent for both; no collisions for either driver">
 
 ## Tech Stack
 
@@ -285,7 +285,7 @@ Planning runs last at every planning step (`Planner.plan(state, reach)`), and th
 
 1. **Candidate paths.** The ego's place on its route is found, and new paths start from where the last plan said the ego would be, so plans join up smoothly. From there, quintic moves across the lane: keep the lane, nudge 0.75 m left or right, change to a lane beside it over 3 s or, to evade, 1.6 s, go back to the route lane and, only when a parked car or barrier blocks the lane within 40 m, borrow the oncoming lane. A path is blocked from the first place where the body leaves the road or the path bends tighter than the car can steer.
 2. **Clearance tables.** For each path, the gap between the ego's body at every station (every 0.5 m) and the reachable sets of every 0.2 s interval. Any speed profile on that path is then checked by reading the table (path-velocity decomposition).
-3. **Speed profiles.** On every path: 100% to 20% of the speed limit at three comfort levels, keeping the current speed, crawling at 1 or 2 m/s, stopping, stopping 1 m before the first blocked place, and stopping at a junction's stop line. Each profile has two **fail-safe branches**: the same motion for one planning period, then braking to a stop at 3 m/s² (comfortable) or 6.5 m/s² (hard; the car can do 8).
+3. **Speed profiles.** On every path: 100% to 20% of the speed limit at three comfort levels, keeping the current speed, crawling at 1 or 2 m/s, stopping, stopping 1 m before the first blocked place, stopping at a junction's stop line, and stopping where the route ends or a lane beside it runs out. Each profile has two **fail-safe branches**: the same motion for one planning period, then braking to a stop at 3 m/s² (comfortable) or 6.5 m/s² (hard; the car can do 8).
 4. **Tiers.** First choice: profiles clear of every set for 4 s, and profiles that only run into moving traffic while their comfortable branch stays clear (those sets may yet clear, and the next plan can still stop). Next: profiles that drive at something that stays where it is (a parked car, a stopped vehicle, a vehicle held at a junction) and rely on the comfortable stop. Last: profiles whose hard branch stays clear. A standing ego cannot cause a collision, so no set counts while it is at rest, but no profile may come to rest with its body in a junction or on the oncoming lane, or enter a junction at a speed that would not clear it within 4 s. Once the ego is in a junction and a queue blocks the way out, waiting where it is counts as a fail-safe stop, since there is nowhere else to stop.
 5. **Cost.** The cheapest candidate of the first non-empty tier wins: shortfall from the speed limit, acceleration, jerk and sideways acceleration, being off the route lane, starting or switching a lane change, small gaps to the sets, following closer than 1.5 s, and changes from the last plan.
 6. **Right of way.** A vehicle waiting within 8 m of a junction gives way to an ego already inside it, or to one that reached its stop line first and has waited 2 s; its set is held where it is until it moves off. Vehicles joining behind the ego are left out, like those behind it in its own lane.
@@ -301,37 +301,37 @@ The whole system drives random scenarios from start to goal in closed loop: 4 bu
 
 | Measure | Planner | Reference driver |
 |---|---:|---:|
-| Reached the goal | 82.5% | 88.8% |
+| Reached the goal | 85.0% | 88.8% |
 | Collisions | **0 of 80** | 0 of 80 |
-| Timed out (90 s) | 17.5% | 11.2% |
-| Route driven | 95.8% | 96.7% |
-| Smallest true gap, 5th percentile | **0.75 m** | 0.41 m |
-| Mean speed | 25.4 km/h | 27.0 km/h |
-| Time stopped | 13.9% | 11.4% |
-| Hard brakes (below -4 m/s²) per km | 7.8 | 5.0 |
+| Timed out (90 s) | 15.0% | 11.2% |
+| Route driven | **96.9%** | 96.7% |
+| Smallest true gap, 5th percentile | **0.74 m** | 0.41 m |
+| Mean speed | 24.7 km/h | 27.0 km/h |
+| Time stopped | 12.5% | 11.4% |
+| Hard brakes (below -4 m/s²) per km | 9.2 | 5.0 |
 | RMS jerk | **3.00 m/s³** | 4.09 m/s³ |
-| Sideways acceleration, 95th percentile | **1.04 m/s²** | 1.17 m/s² |
+| Sideways acceleration, 95th percentile | **0.99 m/s²** | 1.17 m/s² |
 
-Planning steps were clear 57.6% of the time, fail-safe (only a comfortable stop clear) 41.2%, hard-stop only 0.2% and fallback 1.0%. Pure pursuit and the PID loop tracked the plans to 0.07 m RMS across the path and 0.01 m/s RMS in speed.
+Planning steps were clear 59.4% of the time, fail-safe (only a comfortable stop clear) 39.3%, hard-stop only 0.3% and fallback 1.0%. Pure pursuit and the PID loop tracked the plans to 0.06 m RMS across the path and 0.01 m/s RMS in speed.
 
 | Map | Goal: planner | Goal: reference | Fallback steps |
 |---|---:|---:|---:|
-| sample_grid | 80% | 90% | 1.8% |
-| sample_area | 50% | 65% | 1.3% |
+| sample_grid | 75% | 90% | 1.9% |
+| sample_area | 65% | 65% | 1.5% |
 | four_way_intersection | 100% | 100% | 0.5% |
-| straight_road | 100% | 100% | 0.4% |
+| straight_road | 100% | 100% | 0.2% |
 
-Neither driver collided. The planner kept larger gaps and drove more smoothly, but it is more careful than the reference driver: it waits its turn at junctions and slows where the sets leave little room. 14 of its 80 drives ran out of time, against 9 for the reference driver; in 6 of those 14 the reference driver timed out in the same traffic too, and 8 of them ended with more than 90% of the route driven. The planner reached the goal on 3 scenarios where the reference driver did not. Of the remaining fallback steps on the two busy maps, half involved an oncoming vehicle whose set the ego was already inside, most often one turning across its path at a junction; 30% came from creeping up behind a stopped vehicle whose rounded destination set reaches about 2 m behind it once it turns high-risk; and 19% were stops that could only have ended inside a junction. In each case the fallback braked or kept going, whichever met a set latest.
+Neither driver collided. The planner kept larger gaps and drove more smoothly, but it is more careful than the reference driver: it waits its turn at junctions and slows where the sets leave little room. 12 of its 80 drives ran out of time, against 9 for the reference driver; in 6 of those 12 the reference driver timed out in the same traffic too, and 6 of them ended with more than 90% of the route driven. The planner reached the goal on 3 scenarios where the reference driver did not. Of the remaining fallback steps on the two busy maps, 42% involved an oncoming vehicle whose set the ego was already inside, most often one turning across its path at a junction; 27% a vehicle ahead in the same direction, usually one the ego had closed up on in a queue, whose rounded destination set reaches about 2 m behind it once it turns high-risk; 18% were stops that could only have ended inside a junction; and 12% came from a vehicle the sensor had just lost, whose sets are kept and moved on for 0.6 s. In each case the fallback braked or kept going, whichever met a set latest.
 
 | Compute per planning step (Linux container, 4 drives in parallel) | Mean | Worst drive's 99th percentile |
 |---|---:|---:|
-| Screening | 4.0 ms | 21.7 ms |
-| Prediction | 12.4 ms | 115.4 ms |
-| Reachability | 4.7 ms | 29.4 ms |
-| Planning | 29.5 ms | 114.8 ms |
-| Whole system | 50.6 ms | 282.1 ms |
+| Screening | 4.0 ms | 24.9 ms |
+| Prediction | 12.7 ms | 101.3 ms |
+| Reachability | 4.9 ms | 30.5 ms |
+| Planning | 30.1 ms | 108.4 ms |
+| Whole system | 51.6 ms | 232.1 ms |
 
-Half of the drives kept the whole system's 99th percentile under 94 ms; the worst figures come from the busiest sample_area drive while three other drives shared the container's four cores.
+Half of the drives kept the whole system's 99th percentile under 95 ms; the worst figures come from the busiest sample_area drive while three other drives shared the container's four cores.
 
 Full report: [docs/results/planning/builtin_maps.md](docs/results/planning/builtin_maps.md).
 
@@ -397,6 +397,7 @@ docs/results/     full evaluation reports and figures
 - **Fail-safe branches instead of a clear 4 s:** against worst-case sets, some vehicle can nearly always reach the ego's path within 4 s, so demanding a fully clear horizon would stop the ego whenever a car could turn in front of it. A candidate is taken when braking after the next planning period still stays clear; the plan is renewed every 0.2 s, so the ego never drives the rest of a profile it could not stop from.
 - **Moving traffic and things that stay put are treated differently:** driving towards moving traffic on the strength of a comfortable stop is fine, since its sets may clear. Driving at a parked car or a stopped vehicle the same way is only a second choice, so the ego does not creep up to things that will not move.
 - **Never stand in a junction:** a car stopped in a junction is in crossing traffic's way, and standing still there is not passively safe. The ego only enters a junction at a speed that lets it leave within 4 s, and otherwise waits at the stop line. If a queue still blocks the way out once it is inside, waiting there counts as a fail-safe stop, since there is nowhere else to stop, but only when no clear way out is left: ranking it with the others let the ego settle into waiting where it could have driven on.
+- **Lanes that run out are hard stops:** after passing in a lane beside its route, an ego that found no gap back drove on to the end of the road in the wrong lane, crept past it and was hit by a bus that did not expect anyone there. The end of the route now has a speed limit of zero just before it, and a lane beside the route that runs out (at a junction, a narrowing or the route's end) slows the ego to a stop where the move back still fits. Slowing down lets the traffic beside it pass, which opens a gap; waiting there still costs what any stop costs, so the way back wins as soon as it is safe.
 - **Right of way at junction mouths:** with worst-case sets, every car waiting at every arm could still pull out, so nobody could ever go. Vehicles that must give way have their sets held where they are, as drivers do, until they move off.
 - **Responsibility rules only while keeping the lane:** counting vehicles alongside in the next lane, and the drifting room of traffic keeping to its own lane, froze the ego beside every queue. The rules apply only to paths that stay in the ego's lane, so a lane change or a swerve still sees every set in full.
 - **Lanes measured where the sets are:** measuring lane lines from the ego path's own stations broke in bends: half way through a turn, oncoming traffic on the road ahead seemed to reach into the ego's lane, and the ego stopped and started at corners. Lanes are now measured across the route at each set's own place.
@@ -788,13 +789,13 @@ The script records scenarios, replays them through the statistical predictor to 
 ## Testing
 
 ```powershell
-pytest                          # all 216 tests, about two minutes
+pytest                          # all 218 tests, about two minutes
 pytest tests\test_screening.py  # screening only
 ```
 
 GitHub Actions runs the suite on Windows and Linux with Python 3.10 and 3.13 on every push, and once with SUMO installed so the OpenStreetMap conversion is tested too.
 
-The scenario tests check, for example, that the braking lead car becomes high-risk within 0.4 s of braking, that the cut-in car becomes high-risk within 0.7 s of starting to move across and is predicted as a lane change, that a sudden brake is flagged as a speed failure within a second, that conformal margins cover new errors at the requested rate, that a parked car blocks driving through it but not stopping short of it, that the cut-in car's set reaches the ego lane while it moves across, that worst-case sets along a junction lane branch into every exit, that a stopped car's set widens only as fast as it could steer across, that destination sets hold every body their margin allows but never reach behind the vehicle, and that a vehicle the sensor misses for a moment keeps its sets, moved on in time. For planning, they check that every scripted scenario reaches its goal without a collision, that a parked car makes the ego change lanes or stop short of it, that the ego never comes to rest inside a junction unless a queue traps it there, that vehicles waiting at a junction give way to an ego that got there first, that a turning bus keeps room for its swing, that traffic keeping to its lane does not hold a lane-keeping path while a car cutting in still does, that pure pursuit and the PID loop hold a line and a speed, and that corners drawn tighter than the car can steer are widened only where needed.
+The scenario tests check, for example, that the braking lead car becomes high-risk within 0.4 s of braking, that the cut-in car becomes high-risk within 0.7 s of starting to move across and is predicted as a lane change, that a sudden brake is flagged as a speed failure within a second, that conformal margins cover new errors at the requested rate, that a parked car blocks driving through it but not stopping short of it, that the cut-in car's set reaches the ego lane while it moves across, that worst-case sets along a junction lane branch into every exit, that a stopped car's set widens only as fast as it could steer across, that destination sets hold every body their margin allows but never reach behind the vehicle, and that a vehicle the sensor misses for a moment keeps its sets, moved on in time. For planning, they check that every scripted scenario reaches its goal without a collision, that a parked car makes the ego change lanes or stop short of it, that the ego never comes to rest inside a junction unless a queue traps it there, that vehicles waiting at a junction give way to an ego that got there first, that a turning bus keeps room for its swing, that an ego unable to get back to its route lane waits on the road instead of driving past its end, that traffic keeping to its lane does not hold a lane-keeping path while a car cutting in still does, that pure pursuit and the PID loop hold a line and a speed, and that corners drawn tighter than the car can steer are widened only where needed.
 
 ## Roadmap
 
@@ -824,10 +825,10 @@ Also planned: a MetaDrive 3D demo on converted Coimbatore roads.
 - Prediction: about half of the destinations decided from observations are guesses, made when a vehicle left sight before choosing, and those are right only 45 to 48% of the time. Their errors are filed under every destination that fitted, so margins stay calibrated, but they never teach the destination prior.
 - Prediction: the adaptive level keeps margins about 5% wider than the non-adaptive per-destination ones in steady traffic; that is the price of correcting itself when traffic changes.
 - Prediction time grows with the number of vehicles in view, since every visible vehicle is predicted to feed the memory. On busy Coimbatore places it takes 47 ms per planning step on the laptop (110 ms in the slowest 1%), which fits the 200 ms step but leaves less room for reachability and planning. Predicting low-risk vehicles every third step brings it to 19 ms (53 ms), at the cost of slower learning and fewer failure checks for those vehicles: in a 24-run check, hard brakes caught fell from 40% to 13%.
-- Planning: the planner reaches the goal within 90 s less often than the simple reference driver (82.5% against 88.8%) and brakes hard more often (7.8 against 5.0 times per km), because it waits its turn at junctions and slows wherever the sets leave little room. Most of its timeouts are long waits in queues at busy junctions, where background vehicles waiting to turn can be starved by the traffic model's junction rules; the ego keeps to its route and does not re-route around a jam.
+- Planning: the planner reaches the goal within 90 s less often than the simple reference driver (85.0% against 88.8%) and brakes hard more often (9.2 against 5.0 times per km), because it waits its turn at junctions and slows wherever the sets leave little room. Most of its timeouts are long waits in queues at busy junctions, where background vehicles waiting to turn can be starved by the traffic model's junction rules; the ego keeps to its route and does not re-route around a jam.
 - Planning: while the ego keeps its lane, vehicles beside or behind it in the next lanes, and the drifting room of traffic keeping to its own lane, are left to keep clear of it, as in responsibility-sensitive safety. A driver who cuts in from there without looking is covered only once it starts to move across.
 - Planning: background traffic gives way to the ego, checks its mirror for it and keeps its distance, so it is more considerate than real traffic; the reference driver, which never gives way, relies on that.
-- Planning compute: the whole system averages 51 ms per planning step in the container, but on the busiest drive the slowest 1% of steps took 282 ms, longer than the 0.2 s planning period, with four drives sharing four cores. Prediction is the largest share in those moments (see the prediction timing above for the option of predicting low-risk vehicles less often).
+- Planning compute: the whole system averages 52 ms per planning step in the container, but on the busiest drive the slowest 1% of steps took 232 ms, longer than the 0.2 s planning period, with four drives sharing four cores. Prediction and planning are the largest shares in those moments (see the prediction timing above for the option of predicting low-risk vehicles less often).
 - The neural refinement is trained on simulated traffic only; on real sensor data it would need training again.
 - Timing figures were measured in a Linux container unless they say laptop; the laptop on battery was about half as fast as when plugged in.
 - Road layouts come from OpenStreetMap, but the traffic on them is simulated: vehicle counts follow the chosen level, not measured counts for that road and hour, and traffic signals are treated as priority junctions.

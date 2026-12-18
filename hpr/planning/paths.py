@@ -15,6 +15,13 @@ Each path is sampled every ``step`` metres and comes with what the speed
 planner needs: arc length, heading, curvature, the speed limit along it
 (curves, the lane's limit, the goal) and the stations the ego must not
 enter (off the drivable corridor, or bends tighter than the ego can steer).
+The route's end is a hard stop: the limit falls to zero there, so an ego
+that arrives in the wrong lane waits at the end instead of rolling on. A
+lane beside the route that runs out (at a junction, where the road narrows,
+or at the route's end) does the same, early enough that the move back to
+the route lane still fits after the stop: an ego that cannot find a gap to
+return slows down in it, which lets the traffic beside it pass and opens
+one.
 """
 
 from __future__ import annotations
@@ -57,7 +64,9 @@ class PathConfig:
     oncoming_slack: float = 0.2
     cruise_speed: float = 16.7         # never plan faster than this (m/s)
     speed_limit_factor: float = 1.0    # share of each lane's speed limit used as the cruise speed
-    goal_decel: float = 1.5            # comfortable braking towards the end of the route (m/s^2)
+    goal_decel: float = 1.5            # comfortable braking towards the end of the route, or of a lane
+                                       # beside it that runs out (m/s^2) ...
+    end_margin: float = 1.0            # ... to stop with the body this far short of the end (m)
     rest_clearance: float = 1.0        # m kept between the ego body and a junction when stopping
     decel: float = 2.0                 # comfortable braking used to slow down before bends (m/s^2)
     junction_speed: float = 7.0        # m/s through junctions that other traffic crosses (about 25 km/h) ...
@@ -90,6 +99,8 @@ class CandidatePath:
                                                   # is in the way there (what fail-safe stops must avoid)
     rest_line: float | None = None                # exact distance where the first no-rest stretch begins
     rest_line_strict: float | None = None         # (0 if the ego is in one, inf if there is none)
+    end_stop: float = math.inf                    # distance to where the speed limit comes down to zero:
+                                                  # the end of the route, or of the side lane the path keeps to
 
     def __post_init__(self):
         if self.no_rest_strict is None:
@@ -176,6 +187,11 @@ def lane_offsets(ref: RouteReference, idx: np.ndarray, lane: int) -> np.ndarray:
         if len(offs) > k:
             out[j] = offs[k]
     return out
+
+
+def _stop_cap(rem: np.ndarray, decel: float) -> np.ndarray:
+    """Speed limit that brings the ego to rest ``rem`` metres ahead with gentle braking."""
+    return np.sqrt(2.0 * decel * np.maximum(np.asarray(rem, dtype=float), 0.0))
 
 
 def lane_room(ref: RouteReference, s0: float, lane: int, horizon: float = 400.0) -> float:
@@ -345,10 +361,21 @@ class PathGenerator:
         no_rest = self._no_rest(s, d, lo if oncoming else None)
         strict = self._no_rest(s, d, lo if oncoming else None, clearance=0.0)
         room = math.inf if oncoming else lane_room(ref, fr.s, lane)
+        s_stop = ref.goal_s - 0.5 * self.length - cfg.end_margin
+        if lane != 0 and math.isfinite(room):
+            # a lane off the route that runs out: stop in it, if it comes to that, where the move
+            # back to the route lane still fits before its end (the lane's own limit stays, so waiting
+            # there costs what any stop does, and the way back wins as soon as it is safe)
+            v_road = min(cfg.cruise_speed, float(ref.speed_limit[idx[0]]) * cfg.speed_limit_factor)
+            back = min(cfg.max_length, max(cfg.min_length, cfg.plan_speed_share * v_road * cfg.change_time)) \
+                + 0.5 * self.length + cfg.end_margin
+            s_stop = min(s_stop, fr.s + room - back)
+            v_max = np.minimum(v_max, _stop_cap(s_stop - s, cfg.goal_decel))
+        end_stop = float(np.interp(s_stop, s, sigma)) if s_stop <= s[-1] else math.inf
         return CandidatePath(kind, lane, float(tgt[j_end]), float(length), s, d, xy, yaw, sigma, kappa,
                              v_max, v_lane, blocked, no_rest, reasons, room, strict,
                              self._rest_line(s, sigma, no_rest, cfg.rest_clearance),
-                             self._rest_line(s, sigma, strict, 0.0))
+                             self._rest_line(s, sigma, strict, 0.0), end_stop)
 
     def _rest_line(self, s: np.ndarray, sigma: np.ndarray, zone: np.ndarray, clearance: float) -> float:
         """Distance along the path where the first no-rest stretch begins, between stations: half a
@@ -392,9 +419,8 @@ class PathGenerator:
         ref = self.ref
         idx = ref.index(s)
         lane = np.minimum(cfg.cruise_speed, ref.speed_limit[idx] * cfg.speed_limit_factor)
-        # stop at the end of the route
-        rem = np.maximum(ref.goal_s - s, 0.0)
-        lane = np.minimum(lane, np.sqrt(2.0 * cfg.goal_decel * rem) + 0.5)
+        # stop at the end of the route, the body a little short of it (the goal is reached before)
+        lane = np.minimum(lane, _stop_cap(ref.goal_s - 0.5 * self.length - cfg.end_margin - s, cfg.goal_decel))
         v = np.minimum(lane, np.sqrt(cfg.lat_accel / np.maximum(np.abs(kappa), 1e-4)))
         # junctions other traffic crosses: approach and cross at a moderate speed
         if ref.crossing.any():

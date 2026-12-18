@@ -8,7 +8,8 @@ import pytest
 
 from hpr.env import (SCENARIOS, Goal, VehicleState, WorldState, four_way_intersection, make_scenario,
                      straight_road)
-from hpr.env.obstacles import ObstacleState
+from hpr.env.obstacles import ObstacleState, StaticObstacle
+from hpr.env.sim2d import Sim2D
 from hpr.planning import (CLEAR, FAIL_SAFE, FALLBACK, DrivingStack, PathConfig, PathGenerator, Planner, PlannerConfig,
                           RouteReference, drive)
 from hpr.planning.control import PurePursuit, SpeedPID, TrajectoryTracker
@@ -118,6 +119,24 @@ def test_no_nudges_or_lane_changes_away_from_the_route_near_a_junction():
     s_junction = float(ref.s[np.argmax(ref.in_junction)])
     paths = gen.generate(ref.locate(*ref.xy[int(ref.index(s_junction - 15.0))], ref.heading[0]), 8.0)
     assert all(p.kind not in (NUDGE_LEFT, CHANGE_LEFT) for p in paths)
+
+
+def test_the_route_end_and_a_lane_beside_it_that_runs_out_are_hard_stops():
+    m, route = straight_setup()
+    ref = RouteReference(m, route, ["E_0"])
+    gen = PathGenerator(ref)
+    cfg = gen.config
+    paths = gen.generate(ref.locate(200.0, 1.75 + 3.5, 0.0), 8.0)     # a lane left of the route, 50 m to go
+    side = next(p for p in paths if p.kind == KEEP and p.lane == 1)
+    home = next(p for p in paths if p.kind == KEEP and p.lane == 0)
+    # the lane beside stops where the move back to the route lane still fits before the road ends ...
+    v_road = min(cfg.cruise_speed, float(ref.speed_limit[0]))
+    stop = ref.goal_s - (cfg.plan_speed_share * v_road * cfg.change_time + 0.5 * gen.length)
+    assert side.v_max[side.s >= stop].max() == 0.0 and side.v_max[side.s < stop - 5.0].min() > 1.0
+    assert np.allclose(side.v_lane, home.v_lane)        # ... but waiting there still costs like any stop
+    # the route lane goes on to the end of the route, with the body still on the road
+    end = ref.goal_s - 0.5 * gen.length
+    assert home.v_max[home.s >= end].max() == 0.0 and home.v_max[home.s < end - 5.0].min() > 1.0
 
 
 def test_offset_paths_are_slowed_for_junctions_that_traffic_crosses():
@@ -255,6 +274,22 @@ def test_an_ego_caught_in_a_junction_behind_a_queue_waits_there_as_a_fail_safe(v
     # the ego may close up to the queue, as long as its fail-safe stop stays behind it
     assert plan.status == FAIL_SAFE
     assert plan.branch_v[-1] < 0.05 and plan.branch_sigma[-1] < 8.0 - 4.5
+
+
+def test_an_ego_that_cannot_get_back_to_the_route_lane_never_drives_past_the_end_of_the_road():
+    # roadworks close the route lane and the lane beside it up to the end of the road, and the ego is
+    # two lanes over: it cannot reach the goal, so it has to wait, on the road
+    m, route = straight_setup()
+    works = [StaticObstacle(f"works_{lane}_{k}", x, y, length=25.0, width=2.0, label="barrier")
+             for lane, y in enumerate((1.75, 5.25)) for k, x in enumerate((162.5, 187.5, 212.5, 237.5))]
+    ego = VehicleState(120.0, 1.75 + 7.0, 0.0, 11.0)
+    end = route.point_at(route.length - 2.0)
+    sim = Sim2D(m, ego, Goal(float(end[0]), float(end[1])), works, max_time=40.0, route=route)
+    xs = []
+    ep = drive(sim, DrivingStack(m, route, ["E_0"]), on_plan=lambda state, plan, stack: xs.append(state.ego.x))
+    assert not ep.collisions and ep.outcome == "timeout"
+    assert sim.get_ego_state().v < 0.1
+    assert max(xs) < route.length - 4.5 / 2.0          # the body never leaves the end of the road
 
 
 def test_keeps_a_time_gap_behind_a_slower_car():
