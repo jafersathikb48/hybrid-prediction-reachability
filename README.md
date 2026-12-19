@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?style=flat-square&logo=python&logoColor=white) ![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white) ![Matplotlib](https://img.shields.io/badge/Matplotlib-11557C?style=flat-square) ![SUMO](https://img.shields.io/badge/SUMO-netconvert-4CAF50?style=flat-square) ![PyTorch](https://img.shields.io/badge/PyTorch-optional-EE4C2C?style=flat-square&logo=pytorch&logoColor=white) [![Tests](https://img.shields.io/github/actions/workflow/status/jafersathikb48/hybrid-prediction-reachability/tests.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=Tests)](https://github.com/jafersathikb48/hybrid-prediction-reachability/actions/workflows/tests.yml) ![Status](https://img.shields.io/badge/Status-in%20development-orange?style=flat-square)
 
-[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Usage](#usage) · [Roadmap](#roadmap) · [Limitations](#limitations)
+[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Usage](#usage) · [Limitations](#limitations)
 
 </div>
 
@@ -20,7 +20,7 @@ This project screens out obstacles that cannot matter, predicts only the risky o
 
 Everything is tested on real road layouts from OpenStreetMap with reactive mixed traffic (cars, two-wheelers, auto-rickshaws, buses, trucks) and noisy sensors, and every module is measured against ground truth over hundreds of random runs.
 
-The system is built module by module. **The environment, obstacle screening, prediction, reachability and planning are done**, so the ego drives itself through random traffic with the whole system in the loop; the overall evaluation against baselines is next (see [Roadmap](#roadmap)).
+The system is built module by module. **The environment, obstacle screening, prediction, reachability and planning are built and measured**, so the ego drives itself through random traffic with the whole system in the loop. `scripts/evaluate_methods.py` compares the whole system with fixed-margin, constant-velocity and pure worst-case baselines over many closed-loop drives.
 
 ## Features
 
@@ -796,20 +796,6 @@ pytest tests\test_screening.py  # screening only
 GitHub Actions runs the suite on Windows and Linux with Python 3.10 and 3.13 on every push, and once with SUMO installed so the OpenStreetMap conversion is tested too.
 
 The scenario tests check, for example, that the braking lead car becomes high-risk within 0.4 s of braking, that the cut-in car becomes high-risk within 0.7 s of starting to move across and is predicted as a lane change, that a sudden brake is flagged as a speed failure within a second, that conformal margins cover new errors at the requested rate, that a parked car blocks driving through it but not stopping short of it, that the cut-in car's set reaches the ego lane while it moves across, that worst-case sets along a junction lane branch into every exit, that a stopped car's set widens only as fast as it could steer across, that destination sets hold every body their margin allows but never reach behind the vehicle, and that a vehicle the sensor misses for a moment keeps its sets, moved on in time. For planning, they check that every scripted scenario reaches its goal without a collision, that a parked car makes the ego change lanes or stop short of it, that the ego never comes to rest inside a junction unless a queue traps it there, that vehicles waiting at a junction give way to an ego that got there first, that a turning bus keeps room for its swing, that an ego unable to get back to its route lane waits on the road instead of driving past its end, that traffic keeping to its lane does not hold a lane-keeping path while a car cutting in still does, that pure pursuit and the PID loop hold a line and a speed, and that corners drawn tighter than the car can steer are widened only where needed.
-
-## Roadmap
-
-| Module | Package | Status |
-|---|---|---|
-| Environment: 2D simulator, lane maps, scripted obstacles | `hpr/env` | **done** |
-| Real roads, background traffic, sensor noise, random scenarios | `hpr/env`, `scripts` | **done** |
-| Obstacle screening, measured on 200 runs | `hpr/screening` | **done** |
-| Prediction and confidence: Bayesian destination update, adaptive conformal margins, shared error memory, failure responses; optional neural refinement trained on GPU | `hpr/prediction` | **done** |
-| Adaptive reachability: interval sets sized by risk, learned margins and failure type; safety check and safe region; measured against worst case and constant velocity | `hpr/reachability` | **done** |
-| Planning and control: candidate paths, speed profiles with fail-safe branches, safety tiers, junction right of way, pure pursuit, PID speed control, fallback; closed-loop evaluation against a reference driver | `hpr/planning` | **done** |
-| Evaluation: the whole system against fixed-margin, constant-velocity and pure worst-case baselines over hundreds of closed-loop drives, graphs, computation time | `hpr/evaluation` | next |
-
-Also planned: a MetaDrive 3D demo on converted Coimbatore roads.
 
 ## Limitations
 
