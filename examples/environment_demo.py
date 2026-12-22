@@ -91,7 +91,7 @@ def main():
         plot_snapshot(sim, png, show_destinations=True)
         print("   saved", png)
         if args.show:
-            anim = animate(sim)  # keep a reference so it is not garbage-collected
+            anim = animate(sim)  # noqa: F841 - keep a reference so it is not garbage-collected  # noqa: F841
             plt.show()
         elif not args.no_gif:
             gif = os.path.join(args.out, f"{name}.gif")

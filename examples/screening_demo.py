@@ -251,7 +251,7 @@ def main():
             plot_timeline(name, results, png)
             print("   saved", png)
         if args.show:
-            anim = animate(sim, results)  # keep a reference so it is not garbage-collected
+            anim = animate(sim, results)  # noqa: F841 - keep a reference so it is not garbage-collected
             plt.show()
         elif not args.no_gif:
             gif = os.path.join(args.out, f"screening_{name}.gif")

@@ -398,10 +398,10 @@ def test_pure_pursuit_and_pid_follow_a_line():
     from hpr.env.vehicle import KinematicBicycle
     model = KinematicBicycle(stack.params)
     tracker: TrajectoryTracker = stack.tracker
-    plan = stack.plan(world(sim_ego))
+    stack.plan(world(sim_ego))
     for k in range(80):                              # 4 s at 0.05 s, replanning every 0.2 s
         if k % 4 == 0:
-            plan = stack.plan(world(sim_ego, t=k * 0.05))
+            stack.plan(world(sim_ego, t=k * 0.05))
         steer, accel = tracker(sim_ego, k * 0.05)
         sim_ego = model.step(sim_ego, steer, accel, 0.05)
     assert abs(sim_ego.y - 1.75) < 0.25

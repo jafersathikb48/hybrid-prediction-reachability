@@ -262,7 +262,7 @@ pytest                          # all 290 tests, about three minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 
-GitHub Actions runs the suite on Windows and Linux with Python 3.10 and 3.13 on every push, and once with MetaDrive, SUMO, PyTorch and Stable-Baselines3 installed; tests that need one of these are skipped where it is missing.
+GitHub Actions lints the code with `ruff check .` and runs the suite on Windows and Linux with Python 3.10 and 3.13 on every push, and once with MetaDrive, SUMO, PyTorch and Stable-Baselines3 installed; tests that need one of these are skipped where it is missing.
 
 ## Limitations
 

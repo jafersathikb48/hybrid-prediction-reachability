@@ -159,7 +159,7 @@ def main(argv=None):
                 print(m)
                 if not ok:
                     failed.append(name)
-            except Exception as exc:          # keep going with the other places
+            except (Exception, SystemExit) as exc:   # keep going with the other places (netconvert errors exit)
                 print(f"FAILED: {exc}")
                 failed.append(name)
             time.sleep(2)                      # be polite to the public Overpass server

@@ -30,7 +30,7 @@ real powertrain and brake dynamics, such as MetaDrive.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 

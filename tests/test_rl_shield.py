@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from hpr.env import Goal, ObstacleState, StaticObstacle, VehicleState, WorldState
+from hpr.env import Goal, ObstacleState, VehicleState, WorldState
 from hpr.env.maps import straight_road
 from hpr.env.sim2d import Sim2D
 from hpr.planning import DrivingStack

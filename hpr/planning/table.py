@@ -44,7 +44,7 @@ import math
 
 import numpy as np
 
-from hpr.reachability.geometry import capsule_bounds, segment_distance
+from hpr.reachability.geometry import segment_distance
 
 from .paths import CandidatePath, lane_offsets
 

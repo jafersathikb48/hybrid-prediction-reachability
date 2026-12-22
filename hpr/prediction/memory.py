@@ -111,7 +111,7 @@ class ScoreBuffer:
         return int(np.count_nonzero(~np.isnan(col)))
 
     def quantile(self, level: float, normalised: bool, min_samples: int) -> np.ndarray | None:
-        """Conformal quantile per step (``inf`` where there are too few errors for the level).
+        """Conformal quantile per step (``nan`` where there are too few errors for the level).
 
         Recomputed only after about 2 % new rows, since a few new errors barely move it.
         """
