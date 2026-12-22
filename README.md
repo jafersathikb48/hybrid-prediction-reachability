@@ -136,6 +136,7 @@ These three were measured in the built-in simulator on random traffic; each page
 hpr/
   rl/             the learning agent: action model, safety shield, observation, reward,
                   Gymnasium environment, PPO training, evaluation, figures
+    baselines/    published methods rebuilt for comparison: LSTM predictors, MPC, zonotope shield, TD3
   env/            MetaDrive scenarios and the built-in 2D simulator, maps, traffic, sensor model
   screening/      which obstacles matter
   prediction/     destinations, paths, learned margins, failure detection
@@ -202,6 +203,13 @@ python scripts\train_agent.py --method no_shield              # a variant
 | `no_shield` | the same agent without the shield |
 | `shared_margin` | one learned margin for all vehicles instead of one per destination |
 | `no_screening` | every obstacle predicted, none given priority |
+| `ppo` | published: PPO on the present places and speeds of the obstacles |
+| `cls_td3` | published: TD3 with trajectories predicted by a CM-LSTM and composite prioritised replay |
+| `mpc_ppo` | published: PPO sets the speed a model predictive controller drives at |
+| `td3_zonotope` | published: TD3 behind a shield of reachable zonotopes |
+| `conformal_mpc` | published: model predictive control outside conformal prediction regions; only its predictors are trained |
+
+The published methods are rebuilt on the same roads, traffic, reward and controllers; what each keeps from its paper and what had to change is on the page about the [comparison](docs/modules/comparison.md). `cls_td3` and `conformal_mpc` first record 240 episodes of traffic to train their predictors on, once, in about half an hour.
 
 Agents are saved in `outputs\agents\<method>\seed_<n>`. The same command continues a run that was stopped. A run of 600,000 decisions, 33 hours of driving, takes about two hours on four CPU cores.
 

@@ -120,9 +120,9 @@ def test_a_stuck_episode_is_cut_off():
     assert info["outcome"]["outcome"] == "timeout" and info["outcome"]["time"] < 8.0
 
 
-@pytest.mark.parametrize("name", list(RL_METHODS))
-def test_every_method_runs(name):
-    env = DrivingEnv(BuiltInScenarios(), RL_METHODS[name].config())
+@pytest.mark.parametrize("name", [m.name for m in RL_METHODS.values() if not m.published])
+def test_every_variant_runs(name):
+    env = RL_METHODS[name].env(BuiltInScenarios())
     seen, rewards, _ = play(env, 2, "mostly_dynamic", 5)
     assert np.isfinite(seen).all() and np.isfinite(rewards).all()
     assert env.shield.enabled == (name != "no_shield")

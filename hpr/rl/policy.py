@@ -1,6 +1,7 @@
 """The trained policy in plain NumPy: two layers of a small network per call.
 
-Training uses PyTorch; driving does not need it. The simulators' processes
+Training uses PyTorch; driving does not need it. ``Policy`` is what PPO trains, ``Actor`` what TD3
+trains. The simulators' processes
 use this class while collecting experience, and ``policy.npz`` in a run's
 folder is all it takes to drive with a trained agent.
 """
@@ -69,4 +70,47 @@ class Policy:
             return cls({k: f[k] for k in f.files})
 
 
-__all__ = ["Policy"]
+class Actor:
+    """The policy TD3 trains: one network with rectified layers and a tanh at the end, and Gaussian
+    noise of a fixed spread while it explores. Its weights carry ``noise``; a negative one stands
+    for actions drawn evenly from the whole range."""
+
+    def __init__(self, weights: dict[str, np.ndarray]):
+        self.weights = {k: np.asarray(v, dtype=np.float32) for k, v in weights.items()}
+        n = sum(k.startswith("relu.w") for k in self.weights)
+        self._layers = [(self.weights[f"relu.w{i}"], self.weights[f"relu.b{i}"]) for i in range(n)]
+        self.noise = float(self.weights["noise"])
+
+    def __call__(self, obs: np.ndarray) -> np.ndarray:
+        x = obs
+        for w, b in self._layers[:-1]:
+            x = np.maximum(w @ x + b, 0.0)
+        w, b = self._layers[-1]
+        return np.tanh(w @ x + b)
+
+    def value(self, obs: np.ndarray) -> float:
+        return 0.0                               # TD3's critics judge actions; they stay with the training
+
+    def sample(self, obs: np.ndarray, rng: np.random.Generator) -> tuple[np.ndarray, float]:
+        size = len(self._layers[-1][1])
+        if self.noise < 0.0:
+            return rng.uniform(-1.0, 1.0, size).astype(np.float32), 0.0
+        noise = self.noise * rng.standard_normal(size).astype(np.float32)
+        return np.clip(self(obs) + noise, -1.0, 1.0), 0.0
+
+    def save(self, path) -> None:
+        np.savez_compressed(path, **self.weights)
+
+
+def policy_from(weights: dict[str, np.ndarray]):
+    """The policy that ``weights`` belong to."""
+    return Actor(weights) if "relu.w0" in weights else Policy(weights)
+
+
+def load_policy(path):
+    """A trained policy of either kind."""
+    with np.load(path) as f:
+        return policy_from({k: f[k] for k in f.files})
+
+
+__all__ = ["Policy", "Actor", "policy_from", "load_policy"]

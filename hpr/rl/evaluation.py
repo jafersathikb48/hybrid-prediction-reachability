@@ -26,8 +26,8 @@ from pathlib import Path
 import numpy as np
 
 from .env import COLLISION, GOAL, OFF_ROAD, TIMEOUT, DrivingEnv
-from .methods import RL_METHODS
-from .policy import Policy
+from .methods import NETWORKS, NO_LEARNING, RL_METHODS
+from .policy import load_policy
 from .rollouts import full_speed
 from .scenarios import MIX_NAMES
 
@@ -44,20 +44,32 @@ class Trained:
 
 
 def find_agents(root) -> list[Trained]:
-    """All trained agents below ``root`` (``<root>/<method>/seed_<n>``)."""
-    out = [Trained(p.parent.parent.name, int(p.parent.name.split("_")[1]), str(p.parent))
-           for p in Path(root).glob("*/seed_*/policy.npz")]
-    order = list(RL_METHODS)
-    return sorted((a for a in out if a.method in RL_METHODS), key=lambda a: (order.index(a.method), a.seed))
+    """All trained agents below ``root`` (``<root>/<method>/seed_<n>``), and the methods that only have
+    their predictors trained."""
+    out = []
+    for m in RL_METHODS.values():
+        needs = NETWORKS if m.algorithm == NO_LEARNING else "policy.npz"
+        found = [Trained(m.name, int(p.parent.name.split("_")[1]), str(p.parent))
+                 for p in Path(root).glob(f"{m.name}/seed_*/{needs}")]
+        out += sorted(found, key=lambda a: a.seed)
+    return out
 
 
 def make_driver(agent: Trained, scenarios, record: bool = False):
     """The environment as ``agent`` was trained in it (with the margins it learned) and its policy."""
     from hpr.prediction import TrafficMemory
-    memory = Path(agent.folder) / "memory.npz"
-    env = DrivingEnv(scenarios, RL_METHODS[agent.method].config(keep_memory=False, record=record),
-                     TrafficMemory.load(str(memory)) if memory.exists() else None)
-    return env, Policy.load(Path(agent.folder) / "policy.npz")
+    method, folder = RL_METHODS[agent.method], Path(agent.folder)
+    memory = folder / "memory.npz"
+    env = method.env(scenarios, TrafficMemory.load(str(memory)) if memory.exists() else None, folder,
+                     keep_memory=False, record=record)
+    if method.algorithm == NO_LEARNING:
+        return env, no_choice
+    return env, load_policy(folder / "policy.npz")
+
+
+def no_choice(obs) -> np.ndarray:
+    """The action of a method whose environment decides by itself."""
+    return np.zeros(2)
 
 
 def run_episode(env: DrivingEnv, driver, seed: int, mix: str) -> dict:

@@ -1,4 +1,4 @@
-"""Training the driving agent with PPO (Stable-Baselines3).
+"""Training the driving agent with PPO (Stable-Baselines3), and the runs of the other methods.
 
 ``train`` runs a number of simulators in parallel processes, saves the agent
 as it goes and can pick up an interrupted run. A run's folder holds::
@@ -9,7 +9,9 @@ as it goes and can pick up an interrupted run. A run's folder holds::
     settings.json      method, seed, hyperparameters and the scale of the rewards
     episodes.jsonl     one line per finished training episode (the learning curve)
 
-Every hyperparameter is in ``PPOSettings``.
+Every hyperparameter is in ``PPOSettings``. Methods that learn with TD3 (``hpr.rl.baselines.td3``)
+or not at all go through ``train`` as well and leave the same files, as far as they apply; those
+with motion predictors of their own have them in ``networks.npz``.
 """
 
 from __future__ import annotations
@@ -25,8 +27,7 @@ import numpy as np
 
 from hpr.prediction import TrafficMemory
 
-from .env import DrivingEnv
-from .methods import RL_METHODS
+from .methods import NO_LEARNING, RL_METHODS, TD3
 from .policy import Policy
 from .rollouts import RewardScale, Simulators, full_speed
 
@@ -57,24 +58,42 @@ class PPOSettings:
 class make_env:
     """Builds one training environment inside a worker process (a picklable factory)."""
 
-    def __init__(self, scenarios, method: str, seed: int, rank: int, stuck_after: float, memory: str | None = None):
-        self.args = scenarios, method, seed, rank, stuck_after, memory
+    def __init__(self, scenarios, method: str, seed: int, rank: int, stuck_after: float, memory: str | None = None,
+                 folder: str | None = None):
+        self.args = scenarios, method, seed, rank, stuck_after, memory, folder
 
     def __call__(self):
-        scenarios, method, seed, rank, stuck_after, memory = self.args
-        env = DrivingEnv(scenarios, RL_METHODS[method].config(stuck_after=stuck_after),
-                         TrafficMemory.load(memory) if memory else None)
+        scenarios, method, seed, rank, stuck_after, memory, folder = self.args
+        env = RL_METHODS[method].env(scenarios, TrafficMemory.load(memory) if memory else None, folder,
+                                     stuck_after=stuck_after)
         env.reset(seed=10_000 * seed + rank)
         return env
 
 
-def train(scenarios, out, method: str = "hybrid", seed: int = 0, settings: PPOSettings | None = None,
-          resume: bool = True, max_minutes: float | None = None, save_every: int = 20_000, verbose: bool = True) -> Path:
+def train(scenarios, out, method: str = "hybrid", seed: int = 0, settings=None, resume: bool = True,
+          max_minutes: float | None = None, save_every: int = 20_000, verbose: bool = True,
+          tracks: str = "outputs/tracks.npz") -> Path:
     """Train one agent into the folder ``out``, which is returned.
 
-    An unfinished run in ``out`` is continued when ``resume`` is set. ``max_minutes`` stops (and
-    saves) a run early, to be continued by the next call.
+    ``settings`` are ``PPOSettings``, or ``TD3Settings`` for a method that learns with TD3. An
+    unfinished run in ``out`` is continued when ``resume`` is set. ``max_minutes`` stops (and saves)
+    a run early, to be continued by the next call. ``tracks`` is the recorded traffic that methods
+    with motion predictors of their own train them on; it is recorded first if it is missing.
     """
+    kind = RL_METHODS[method]
+    if kind.networks:
+        from .baselines.pretrain import prepare
+        prepare(scenarios, out, kind.networks, seed, tracks, resume, verbose)
+    if kind.algorithm == NO_LEARNING:
+        return Path(out)
+    if kind.algorithm == TD3:
+        from .baselines.td3 import train_td3
+        return train_td3(scenarios, out, method, seed, settings, resume, max_minutes, save_every, verbose)
+    return _train_ppo(scenarios, out, method, seed, settings, resume, max_minutes, save_every, verbose)
+
+
+def _train_ppo(scenarios, out, method: str, seed: int, settings: PPOSettings | None, resume: bool,
+               max_minutes: float | None, save_every: int, verbose: bool) -> Path:
     import torch
 
     full_speed()
@@ -93,7 +112,7 @@ def train(scenarios, out, method: str = "hybrid", seed: int = 0, settings: PPOSe
     notes = {"method": method, "seed": seed, "ppo": asdict(cfg)}
 
     makers = [make_env(scenarios, method, seed, i + cfg.simulators * (steps // cfg.rollout), cfg.stuck_after,
-                       str(memory) if going_on and memory.exists() else None) for i in range(cfg.simulators)]
+                       str(memory) if going_on and memory.exists() else None, str(out)) for i in range(cfg.simulators)]
     simulators = Simulators(makers, seed + steps)
     try:
         model = _make_model(cfg, simulators, seed)
@@ -158,7 +177,7 @@ def _make_model(cfg: PPOSettings, simulators: Simulators, seed: int):
             return [*super()._excluded_save_params(), "scale", "simulators_"]
 
     obs = gymnasium.spaces.Box(-2.0, 2.0, (simulators.observation_size,), np.float32)
-    act = gymnasium.spaces.Box(-1.0, 1.0, (2,), np.float32)
+    act = gymnasium.spaces.Box(-1.0, 1.0, (simulators.action_size,), np.float32)
     lr0, lr1 = cfg.learning_rate, cfg.final_learning_rate
     model = ParallelPPO(
         "MlpPolicy", Spaces(len(simulators), obs, act), learning_rate=lambda left: lr1 + (lr0 - lr1) * max(0.0, left),
@@ -182,6 +201,36 @@ def _save(model, out: Path, notes: dict) -> None:
         os.replace(out / name.format(".new"), out / name.format(""))
 
 
+class EpisodeLog:
+    """Writes finished training episodes down and prints how it is going."""
+
+    def __init__(self, out: Path, steps: int, verbose: bool):
+        self.path, self.verbose = out / "episodes.jsonl", verbose
+        self.t0, self.n0 = time.time(), steps
+        self.recent: list[dict] = []
+
+    @property
+    def minutes(self) -> float:
+        return (time.time() - self.t0) / 60.0
+
+    def add(self, episodes) -> None:
+        """``episodes``: (training step, summary) of each."""
+        with open(self.path, "a", encoding="utf-8") as f:
+            for step, row in episodes:
+                row = {"step": step, **_rounded(row)}
+                f.write(json.dumps(row) + "\n")
+                self.recent.append(row)
+
+    def report(self, now: int, least: int = 40) -> None:
+        if self.verbose and len(self.recent) >= least:
+            rows, self.recent = self.recent, []
+            share = {k: sum(r["outcome"] == k for r in rows) / len(rows) for k in ("goal", "collision", "off_road")}
+            print(f"{now:>9} steps  {(now - self.n0) / (time.time() - self.t0):4.0f}/s"
+                  f"  reward {np.mean([r['reward'] for r in rows]):6.1f}  goal {share['goal']:.0%}"
+                  f"  collision {share['collision']:.0%}  off road {share['off_road']:.0%}"
+                  f"  shield {np.mean([r['interventions'] for r in rows]):.0%}", flush=True)
+
+
 def _Progress(out: Path, notes: dict, save_every: int, max_minutes: float | None, verbose: bool):
     from stable_baselines3.common.callbacks import BaseCallback
 
@@ -189,31 +238,21 @@ def _Progress(out: Path, notes: dict, save_every: int, max_minutes: float | None
         """Writes finished episodes down, saves now and then, and stops when time is up."""
 
         def _on_training_start(self) -> None:
-            self.t0, self.n0, self.saved = time.time(), self.num_timesteps, self.num_timesteps
-            self.recent: list[dict] = []
+            self.saved = self.num_timesteps
+            self.log = EpisodeLog(out, self.num_timesteps, verbose)
 
         def finished(self, episodes) -> None:
-            with open(out / "episodes.jsonl", "a", encoding="utf-8") as f:
-                for step, row in episodes:
-                    row = {"step": step, **_rounded(row)}
-                    f.write(json.dumps(row) + "\n")
-                    self.recent.append(row)
+            self.log.add(episodes)
 
         def _on_step(self) -> bool:
-            return max_minutes is None or time.time() - self.t0 < 60.0 * max_minutes
+            return max_minutes is None or self.log.minutes < max_minutes
 
         def _on_rollout_end(self) -> None:
             now = self.model.num_timesteps
             if now - self.saved >= save_every:
                 _save(self.model, out, notes)
                 self.saved = now
-            if verbose and len(self.recent) >= 40:
-                rows, self.recent = self.recent, []
-                share = {k: sum(r["outcome"] == k for r in rows) / len(rows) for k in ("goal", "collision", "off_road")}
-                print(f"{now:>9} steps  {(now - self.n0) / (time.time() - self.t0):4.0f}/s"
-                      f"  reward {np.mean([r['reward'] for r in rows]):6.1f}  goal {share['goal']:.0%}"
-                      f"  collision {share['collision']:.0%}  off road {share['off_road']:.0%}"
-                      f"  shield {np.mean([r['interventions'] for r in rows]):.0%}", flush=True)
+            self.log.report(now)
 
     return Progress()
 
@@ -229,4 +268,4 @@ def _rounded(row: dict) -> dict:
     return out
 
 
-__all__ = ["PPOSettings", "train", "make_env"]
+__all__ = ["PPOSettings", "train", "make_env", "EpisodeLog"]

@@ -16,7 +16,8 @@ from .scenarios import MIX_NAMES
 
 TEXT, TEXT_2, AXIS, GRID = "#191919", "#666666", "#bbbbbb", "#e6e6e6"
 STANDING, MOVING = "#3d3d3d", "#8f8f8f"
-PALETTE = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
+PALETTE = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647",
+           "#8a5a2b")
 COLOURS = {m: PALETTE[i % len(PALETTE)] for i, m in enumerate(RL_METHODS)}
 
 

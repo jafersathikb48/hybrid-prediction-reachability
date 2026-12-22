@@ -13,17 +13,18 @@ import sys
 
 import numpy as np
 
-from .policy import Policy
+from .policy import policy_from
 
-FIELDS = ("observations", "actions", "rewards", "values", "log_probs", "episode_starts", "cut_off_values")
+FIELDS = ("observations", "actions", "rewards", "values", "log_probs", "episode_starts", "cut_off_values", "taken")
 
 
 class Rollout(dict):
-    """Arrays (steps, simulators, ...) named as in ``FIELDS``, plus ``last_values`` and ``last_dones``
-    (per simulator) and ``episodes``: ``(step, simulator, summary)`` of every finished episode."""
+    """Arrays (steps, simulators, ...) named as in ``FIELDS``, plus ``last_values``, ``last_dones`` and
+    ``last_observations`` (per simulator) and ``episodes``: ``(step, simulator, summary)`` of every
+    finished episode. ``taken`` is the action really driven, where the environment tells."""
 
 
-def _drive(env, policy: Policy, steps: int, obs: np.ndarray, starts: bool, rng) -> tuple[dict, np.ndarray, bool]:
+def _drive(env, policy, steps: int, obs: np.ndarray, starts: bool, rng) -> tuple[dict, np.ndarray, bool]:
     """``steps`` decisions from where the simulator is; episodes start again as they end."""
     out = {k: [] for k in FIELDS}
     episodes = []
@@ -37,13 +38,14 @@ def _drive(env, policy: Policy, steps: int, obs: np.ndarray, starts: bool, rng) 
         obs, reward, terminated, truncated, info = env.step(np.clip(action, -1.0, 1.0))
         starts = terminated or truncated
         out["rewards"].append(reward)
+        out["taken"].append(info.get("taken", action))
         # an episode that is only cut off would have gone on: count what was still to come
         out["cut_off_values"].append(policy.value(obs) if truncated and not terminated else 0.0)
         if starts:
             episodes.append((i, info["outcome"]))
             obs, _ = env.reset()
     result = {k: np.asarray(v, dtype=np.float32) for k, v in out.items()}
-    result.update(last_values=policy.value(obs), last_dones=starts, episodes=episodes)
+    result.update(last_values=policy.value(obs), last_dones=starts, last_observations=obs, episodes=episodes)
     return result, obs, starts
 
 
@@ -73,12 +75,12 @@ def _process(pipe, make_env, seed: int) -> None:
         rng = np.random.default_rng(seed)
         obs, _ = env.reset()
         starts = True
-        pipe.send(len(obs))
+        pipe.send((len(obs), env.action_space.shape[0]))
         while True:
             order, args = pipe.recv()
             if order == "drive":
                 weights, steps = args
-                result, obs, starts = _drive(env, Policy(weights), steps, obs, starts, rng)
+                result, obs, starts = _drive(env, policy_from(weights), steps, obs, starts, rng)
                 pipe.send(result)
             elif order == "save_memory":
                 env.save_memory(args)
@@ -107,7 +109,7 @@ class Simulators:
             theirs.close()
             self.pipes.append(ours)
             self.processes.append(p)
-        self.observation_size = self._answers()[0]
+        self.observation_size, self.action_size = self._answers()[0]
 
     def __len__(self) -> int:
         return len(self.pipes)
@@ -119,13 +121,21 @@ class Simulators:
                 raise RuntimeError("a simulator process failed") from a
         return out
 
-    def drive(self, policy: Policy, steps: int) -> Rollout:
+    def drive(self, policy, steps: int) -> Rollout:
         """``steps`` decisions in every simulator with ``policy``."""
+        self.start(policy, steps)
+        return self.finish()
+
+    def start(self, policy, steps: int) -> None:
+        """Set the simulators driving; ``finish`` waits for them and returns the experience."""
         for p in self.pipes:
             p.send(("drive", (policy.weights, steps)))
+
+    def finish(self) -> Rollout:
         parts = self._answers()
         out = Rollout({k: np.stack([q[k] for q in parts], axis=1) for k in FIELDS})
         out["last_values"] = np.array([q["last_values"] for q in parts], dtype=np.float32)
+        out["last_observations"] = np.stack([q["last_observations"] for q in parts])
         out["last_dones"] = np.array([q["last_dones"] for q in parts])
         out["episodes"] = sorted((step, i, row) for i, q in enumerate(parts) for step, row in q["episodes"])
         return out
