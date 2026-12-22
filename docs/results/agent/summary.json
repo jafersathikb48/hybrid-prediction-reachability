@@ -18,84 +18,36 @@
         0.0
       ],
       "reward": [
-        40.772436,
-        0.0
+        40.6632872,
+        0.17146561293507345
       ],
       "length": [
-        355.293572,
-        0.0
+        355.4127144,
+        0.3754392891491253
       ],
       "length_ratio": [
-        0.9694105798769906,
-        0.0
+        0.9696701159753982,
+        0.001218102903388169
       ],
       "time": [
-        32.642,
-        0.0
+        32.7028,
+        0.056579148102457316
       ],
       "min_gap": [
-        1.0548419999999998,
-        0.0
+        1.0428884,
+        0.03941684503863798
       ],
       "interventions": [
-        0.147002,
-        0.0
+        0.1697344,
+        0.022157412908550497
       ],
-      "agents": 1,
-      "episodes": 50
-    },
-    "all": {
-      "success": [
-        1.0,
-        0.0
-      ],
-      "collision": [
-        0.0,
-        0.0
-      ],
-      "off_road": [
-        0.0,
-        0.0
-      ],
-      "timeout": [
-        0.0,
-        0.0
-      ],
-      "reward": [
-        35.8474705,
-        0.0
-      ],
-      "length": [
-        357.0909085,
-        0.0
-      ],
-      "length_ratio": [
-        0.9736628786177062,
-        0.0
-      ],
-      "time": [
-        45.268,
-        0.0
-      ],
-      "min_gap": [
-        2.231707,
-        0.0
-      ],
-      "convergence": [
-        108536.0,
-        0.0
-      ],
-      "interventions": [
-        0.18281650000000002,
-        0.0
-      ],
-      "agents": 1,
-      "episodes": 200
+      "agents": 5,
+      "episodes": 250
     },
     "mostly_static": {
       "success": [
-        1.0,
-        0.0
+        0.992,
+        0.010954451150103331
       ],
       "collision": [
         0.0,
@@ -106,123 +58,488 @@
         0.0
       ],
       "timeout": [
-        0.0,
-        0.0
+        0.008,
+        0.010954451150103323
       ],
       "reward": [
-        35.692788,
-        0.0
+        35.2795576,
+        0.5713855866127542
       ],
       "length": [
-        357.0797519999999,
-        0.0
+        356.01995039999997,
+        1.6173492425264149
       ],
       "length_ratio": [
-        0.9739799185169952,
-        0.0
+        0.973717983703399,
+        0.0010017032130597455
       ],
       "time": [
-        42.746,
-        0.0
+        41.7676,
+        0.9351528217355713
       ],
       "min_gap": [
-        1.000092,
-        0.0
+        0.8991583999999999,
+        0.07050715284848763
       ],
       "interventions": [
-        0.281384,
-        0.0
+        0.3414168,
+        0.038817927059542984
       ],
-      "agents": 1,
-      "episodes": 50
+      "agents": 5,
+      "episodes": 250
     },
     "mostly_dynamic": {
       "success": [
-        1.0,
-        0.0
+        0.992,
+        0.010954451150103331
       ],
       "collision": [
-        0.0,
-        0.0
+        0.004,
+        0.00894427190999916
       ],
       "off_road": [
         0.0,
         0.0
       ],
       "timeout": [
-        0.0,
-        0.0
+        0.004,
+        0.00894427190999916
       ],
       "reward": [
-        32.90401799999999,
-        0.0
+        32.5454036,
+        0.31620488210145997
       ],
       "length": [
-        357.897634,
-        0.0
+        357.2135268,
+        1.8276404410034364
       ],
       "length_ratio": [
-        0.9755399235894471,
-        0.0
+        0.9764039847178893,
+        0.0021198969339395997
       ],
       "time": [
-        52.37999999999999,
-        0.0
+        49.90599999999999,
+        1.9330280649799125
       ],
       "min_gap": [
-        1.33809,
-        0.0
+        1.238958,
+        0.14513401503438128
       ],
       "interventions": [
-        0.19719,
-        0.0
+        0.285796,
+        0.06722094041293977
       ],
-      "agents": 1,
-      "episodes": 50
+      "agents": 5,
+      "episodes": 250
     },
     "only_dynamic": {
       "success": [
-        1.0,
-        0.0
+        0.9879999999999999,
+        0.026832815729997503
       ],
       "collision": [
-        0.0,
-        0.0
+        0.004,
+        0.00894427190999916
       ],
       "off_road": [
-        0.0,
-        0.0
+        0.008,
+        0.01788854381999832
       ],
       "timeout": [
         0.0,
         0.0
       ],
       "reward": [
-        34.02064,
-        0.0
+        33.427528,
+        1.1914950750716513
       ],
       "length": [
-        358.092676,
-        0.0
+        357.6185352,
+        1.357111995450345
       ],
       "length_ratio": [
-        0.9757210924873914,
-        0.0
+        0.9759762184974783,
+        0.0032678724577803646
       ],
       "time": [
-        53.303999999999995,
-        0.0
+        50.0304,
+        2.405983956721239
       ],
       "min_gap": [
-        5.533803999999999,
-        0.0
+        3.5158407999999994,
+        1.1485465614955273
       ],
       "interventions": [
-        0.10568999999999999,
-        0.0
+        0.20869799999999997,
+        0.08193648924624486
       ],
-      "agents": 1,
-      "episodes": 50
+      "agents": 5,
+      "episodes": 250
+    },
+    "all": {
+      "success": [
+        0.993,
+        0.008366600265340763
+      ],
+      "collision": [
+        0.002,
+        0.0027386127875258306
+      ],
+      "off_road": [
+        0.002,
+        0.00447213595499958
+      ],
+      "timeout": [
+        0.003,
+        0.0027386127875258306
+      ],
+      "reward": [
+        35.478894100000005,
+        0.41408014118531405
+      ],
+      "length": [
+        356.5681817000001,
+        1.0767113278750453
+      ],
+      "length_ratio": [
+        0.9739285757235413,
+        0.001310414408694942
+      ],
+      "time": [
+        43.5778,
+        1.3087177694216579
+      ],
+      "min_gap": [
+        1.6742214,
+        0.3170677186182788
+      ],
+      "convergence": [
+        126918.4,
+        26867.579511373926
+      ],
+      "interventions": [
+        0.2514093,
+        0.05083642478528559
+      ],
+      "agents": 5,
+      "episodes": 1000
+    }
+  },
+  "seeds": {
+    "0": {
+      "only_static": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 40.772436,
+        "length": 355.293572,
+        "length_ratio": 0.9694105798769906,
+        "time": 32.642,
+        "min_gap": 1.0548419999999998,
+        "interventions": 0.147002
+      },
+      "mostly_static": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 35.692788,
+        "length": 357.0797519999999,
+        "length_ratio": 0.9739799185169952,
+        "time": 42.746,
+        "min_gap": 1.000092,
+        "interventions": 0.281384
+      },
+      "mostly_dynamic": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 32.90401799999999,
+        "length": 357.897634,
+        "length_ratio": 0.9755399235894471,
+        "time": 52.37999999999999,
+        "min_gap": 1.33809,
+        "interventions": 0.19719
+      },
+      "only_dynamic": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 34.02064,
+        "length": 358.092676,
+        "length_ratio": 0.9757210924873914,
+        "time": 53.303999999999995,
+        "min_gap": 5.533803999999999,
+        "interventions": 0.10568999999999999
+      },
+      "all": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 35.8474705,
+        "length": 357.0909085,
+        "length_ratio": 0.9736628786177062,
+        "time": 45.268,
+        "min_gap": 2.231707,
+        "interventions": 0.18281650000000002,
+        "convergence": 108536.0
+      }
+    },
+    "1": {
+      "all": {
+        "success": 0.98,
+        "collision": 0.005,
+        "off_road": 0.01,
+        "timeout": 0.005,
+        "reward": 34.777,
+        "length": 356.18,
+        "length_ratio": 0.9731,
+        "time": 41.792,
+        "min_gap": 1.4678,
+        "interventions": 0.31227,
+        "convergence": 104496.0
+      },
+      "only_static": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 40.483,
+        "length": 355.24,
+        "length_ratio": 0.96895,
+        "time": 32.706,
+        "min_gap": 1.0306,
+        "interventions": 0.18368
+      },
+      "mostly_static": {
+        "success": 0.98,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.02,
+        "reward": 34.85,
+        "length": 355.53,
+        "length_ratio": 0.9729,
+        "time": 40.39,
+        "min_gap": 0.88744,
+        "interventions": 0.38128
+      },
+      "mostly_dynamic": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 32.392,
+        "length": 357.73,
+        "length_ratio": 0.97561,
+        "time": 47.454,
+        "min_gap": 1.1461,
+        "interventions": 0.36544
+      },
+      "only_dynamic": {
+        "success": 0.94,
+        "collision": 0.02,
+        "off_road": 0.04,
+        "timeout": 0.0,
+        "reward": 31.384,
+        "length": 356.21,
+        "length_ratio": 0.97506,
+        "time": 46.898,
+        "min_gap": 2.807,
+        "interventions": 0.31869
+      }
+    },
+    "2": {
+      "all": {
+        "success": 0.995,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.005,
+        "reward": 35.64,
+        "length": 357.3,
+        "length_ratio": 0.97503,
+        "time": 42.945,
+        "min_gap": 1.6179,
+        "interventions": 0.28753,
+        "convergence": 116328.0
+      },
+      "only_static": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 40.507,
+        "length": 355.03,
+        "length_ratio": 0.96844,
+        "time": 32.788,
+        "min_gap": 1.0015,
+        "interventions": 0.20066
+      },
+      "mostly_static": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 35.935,
+        "length": 357.6,
+        "length_ratio": 0.97532,
+        "time": 41.474,
+        "min_gap": 0.93701,
+        "interventions": 0.36594
+      },
+      "mostly_dynamic": {
+        "success": 0.98,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.02,
+        "reward": 32.335,
+        "length": 358.68,
+        "length_ratio": 0.97991,
+        "time": 48.943,
+        "min_gap": 1.4199,
+        "interventions": 0.33911
+      },
+      "only_dynamic": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 33.783,
+        "length": 357.93,
+        "length_ratio": 0.97653,
+        "time": 48.696,
+        "min_gap": 3.1132,
+        "interventions": 0.24442
+      }
+    },
+    "3": {
+      "all": {
+        "success": 0.99,
+        "collision": 0.005,
+        "off_road": 0.0,
+        "timeout": 0.005,
+        "reward": 35.474,
+        "length": 354.85,
+        "length_ratio": 0.97236,
+        "time": 43.678,
+        "min_gap": 1.5594,
+        "interventions": 0.22671,
+        "convergence": 135096.0
+      },
+      "only_static": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 40.67,
+        "length": 355.48,
+        "length_ratio": 0.96994,
+        "time": 32.662,
+        "min_gap": 1.0229,
+        "interventions": 0.16372
+      },
+      "mostly_static": {
+        "success": 0.98,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.02,
+        "reward": 34.562,
+        "length": 353.48,
+        "length_ratio": 0.97348,
+        "time": 41.716,
+        "min_gap": 0.84084,
+        "interventions": 0.32867
+      },
+      "mostly_dynamic": {
+        "success": 0.98,
+        "collision": 0.02,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 32.229,
+        "length": 354.02,
+        "length_ratio": 0.97434,
+        "time": 49.527,
+        "min_gap": 1.0572,
+        "interventions": 0.2584
+      },
+      "only_dynamic": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 34.436,
+        "length": 356.37,
+        "length_ratio": 0.97174,
+        "time": 50.886,
+        "min_gap": 3.3166,
+        "interventions": 0.15606
+      }
+    },
+    "4": {
+      "all": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 35.656,
+        "length": 357.42,
+        "length_ratio": 0.97549,
+        "time": 44.206,
+        "min_gap": 1.4943,
+        "interventions": 0.24772,
+        "convergence": 170136.0
+      },
+      "only_static": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 40.884,
+        "length": 356.02,
+        "length_ratio": 0.97161,
+        "time": 32.716,
+        "min_gap": 1.1046,
+        "interventions": 0.15361
+      },
+      "mostly_static": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 35.358,
+        "length": 356.41,
+        "length_ratio": 0.97291,
+        "time": 42.512,
+        "min_gap": 0.83041,
+        "interventions": 0.34981
+      },
+      "mostly_dynamic": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 32.867,
+        "length": 357.74,
+        "length_ratio": 0.97662,
+        "time": 51.226,
+        "min_gap": 1.2335,
+        "interventions": 0.26884
+      },
+      "only_dynamic": {
+        "success": 1.0,
+        "collision": 0.0,
+        "off_road": 0.0,
+        "timeout": 0.0,
+        "reward": 33.514,
+        "length": 359.49,
+        "length_ratio": 0.98083,
+        "time": 50.368,
+        "min_gap": 2.8086,
+        "interventions": 0.21863
+      }
     }
   }
 }

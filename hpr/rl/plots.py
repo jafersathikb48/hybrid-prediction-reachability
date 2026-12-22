@@ -92,12 +92,13 @@ def plot_metrics(summary: dict, path, keys=("success", "collision", "reward", "m
             vals = [summary[m].get(g, {}).get(key, (math.nan, 0.0)) for g in groups]
             mean, std = factor * np.array([v[0] for v in vals]), factor * np.array([v[1] for v in vals])
             ax.bar(x, mean, width * 0.92, color=COLOURS[m], label=RL_METHODS[m].label)
-            if summary[m]["all"]["agents"] > 1:
-                ax.errorbar(x, mean, yerr=std, fmt="none", ecolor=TEXT_2, elinewidth=1, capsize=2)
+            spread = std if summary[m]["all"]["agents"] > 1 else 0.0 * std
+            if spread.any():
+                ax.errorbar(x, mean, yerr=spread, fmt="none", ecolor=TEXT_2, elinewidth=1, capsize=2)
             if len(methods) <= 2:
-                for q, v in zip(x, mean):
+                for q, v, top in zip(x, mean, mean + spread):
                     if math.isfinite(v):
-                        ax.annotate(f"{v:.{digits}f}", (q, max(v, 0.0)), (0, 2), textcoords="offset points",
+                        ax.annotate(f"{v:.{digits}f}", (q, max(top, 0.0)), (0, 3), textcoords="offset points",
                                     ha="center", va="bottom", fontsize=7, color=TEXT)
         ax.set_title(label, loc="left", fontsize=9.5, color=TEXT)
         ax.set_xticks(range(len(groups)), [g.replace("_", "\n") for g in groups])

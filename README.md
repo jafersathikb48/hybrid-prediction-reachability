@@ -37,28 +37,29 @@ The agent is trained and tested in MetaDrive, on a new random road every episode
 
 ## Results
 
-200 test episodes: 50 roads that were not used in training, each with the four obstacle mixes. These are the results of the first of five training seeds; the other four and the comparison with published methods follow.
+Five agents, trained with different random seeds, each drove the same 200 test episodes: 50 roads that were not used in training, each with the four obstacle mixes. Mean ± standard deviation over the five agents:
 
 | Metric | Only static | Mostly static | Mostly dynamic | Only dynamic | All |
 |---|---:|---:|---:|---:|---:|
-| Success rate | 100% | 100% | 100% | 100% | 100% |
-| Collision rate | 0% | 0% | 0% | 0% | 0% |
-| Average episodic reward | 40.8 | 35.7 | 32.9 | 34.0 | 35.8 |
-| Path length | 355 m | 357 m | 358 m | 358 m | 357 m |
-| Path length / route length | 0.97 | 0.97 | 0.98 | 0.98 | 0.97 |
-| Time to goal | 32.6 s | 42.7 s | 52.4 s | 53.3 s | 45.3 s |
-| Minimum obstacle distance | 1.05 m | 1.00 m | 1.34 m | 5.53 m | 2.23 m |
-| Actions changed by the shield | 15% | 28% | 20% | 11% | 18% |
+| Success rate | 100.0 ± 0.0% | 99.2 ± 1.1% | 99.2 ± 1.1% | 98.8 ± 2.7% | 99.3 ± 0.8% |
+| Collision rate | 0.0 ± 0.0% | 0.0 ± 0.0% | 0.4 ± 0.9% | 0.4 ± 0.9% | 0.2 ± 0.3% |
+| Average episodic reward | 40.7 ± 0.2 | 35.3 ± 0.6 | 32.5 ± 0.3 | 33.4 ± 1.2 | 35.5 ± 0.4 |
+| Path length | 355 ± 0 m | 356 ± 2 m | 357 ± 2 m | 358 ± 1 m | 357 ± 1 m |
+| Path length / route length | 0.970 ± 0.001 | 0.974 ± 0.001 | 0.976 ± 0.002 | 0.976 ± 0.003 | 0.974 ± 0.001 |
+| Time to goal | 32.7 ± 0.1 s | 41.8 ± 0.9 s | 49.9 ± 1.9 s | 50.0 ± 2.4 s | 43.6 ± 1.3 s |
+| Minimum obstacle distance | 1.04 ± 0.04 m | 0.90 ± 0.07 m | 1.24 ± 0.15 m | 3.52 ± 1.15 m | 1.67 ± 0.32 m |
+| Actions changed by the shield | 17 ± 2% | 34 ± 4% | 29 ± 7% | 21 ± 8% | 25 ± 5% |
 
-- **No collision and no failure in 200 episodes.** The true failure rate can still be up to about 1.5% (95% confidence): in an earlier pass over the same episodes, when the simulator was not yet rebuilt for each, the car left the road once.
-- **Convergence:** 109,000 of 600,000 training decisions until the average reward reached 90% of its final value. The shield already prevents nearly all failures in the first episodes. What the agent learns is to drive well inside it: from the first to the last tenth of the training the average speed rises from 7.0 to 8.5 m/s, the penalties for jerk and weaving fall by about two thirds, and the shield has to change 16% of the actions instead of 24%.
+- **993 of 1,000 episodes reached the destination.** Of the other seven, two ended in a collision, two off the road and three out of time.
+- **Convergence:** 127,000 ± 27,000 of 600,000 training decisions until the average reward reached 90% of its final value. The shield already prevents nearly all failures in the first episodes, so what the agent learns is to drive well inside it. In the first agent's training, from the first to the last tenth, the average speed rose from 7.0 to 8.5 m/s, the penalties for jerk and weaving fell by about two thirds, and the shield changed 16% of the actions instead of 24%.
 - **Minimum obstacle distance** is the smallest gap between the two bodies in an episode, averaged over episodes. It is about 1 m where parked cars have to be passed; episodes without any obstacle nearby count as 10 m.
+- These numbers belong to the agent and the shield together. The comparison with published methods, and with the agent without its shield, follows.
 
 <img src="docs/results/agent/trajectories.png" alt="Four test roads seen from above, one for each obstacle mix, with the path of the agent from source to destination around parked and moving vehicles">
 
-<img src="docs/results/agent/learning.png" alt="Average reward and share of episodes that reach the goal over 600,000 training decisions">
+<img src="docs/results/agent/learning.png" alt="Average reward and share of episodes that reach the goal over 600,000 training decisions, mean and spread over five training seeds">
 
-All tables are in [docs/results/agent](docs/results/agent/results.md).
+All tables, with the numbers of each agent, are in [docs/results/agent](docs/results/agent/results.md).
 
 ### Prediction on real traffic
 
