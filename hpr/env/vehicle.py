@@ -21,6 +21,7 @@ class VehicleParams:
     max_accel: float = 3.0       # m/s^2
     max_decel: float = 8.0       # m/s^2 (positive number)
     max_speed: float = 25.0      # m/s
+    side_slip: float = 0.0       # rad the car drifts outwards in a bend per m/s^2 sideways (0: tyres that never slip)
 
     @property
     def lf(self) -> float:

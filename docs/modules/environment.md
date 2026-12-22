@@ -62,7 +62,7 @@ for mix in ("only_static", "mostly_static", "mostly_dynamic", "only_dynamic"):
 sim.close()
 ```
 
-An episode ends at the end of the route, at the first collision, when the car leaves the road or touches a solid line, or after 100 s. MetaDrive allows one simulator per process.
+An episode ends at the end of the route, at the first collision, when the car leaves the road or touches a solid line, or when time runs out: after 100 s, or after the time the route takes at 4 m/s if that is longer. MetaDrive allows one simulator per process.
 
 ## Environment demo
 

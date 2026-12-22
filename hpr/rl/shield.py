@@ -22,7 +22,11 @@ Two rules keep the check from freezing the ego:
   anything), and an action never counts as unsafe for coming no closer to a set
   than standing still would, so the ego can always move away from trouble. But
   a place to stop outside every set comes first, and where another vehicle is
-  *likely* to run into the ego, standing or not, the shield looks for a way out;
+  *likely* to run into the ego, standing or not, the shield looks for a way out.
+  Likewise it keeps room to steer round something that stands in the way: the
+  ego does not reverse, so close behind a parked car it would be stuck. And
+  waiting does not help against something that stands: a slow ego then takes
+  the closest safe action that moves on, if there is one;
 * while an action keeps to the ego's own lane, vehicles beside or behind it
   in the next lanes, and other lanes' traffic, are taken to stay on their
   side of the line until they start to move over (the responsibility rules of
@@ -53,6 +57,8 @@ class ShieldConfig:
     horizon: float = 2.0             # s an action is rolled out
     dt: float = 0.2                  # interval of the reachable sets (s)
     buffer: float = 0.15             # m: closer than this to a set is a conflict
+    crawl: float = 5.0               # m/s below which static objects need less buffer, down to none: their
+                                     # place is known well and their sets have a margin of their own
     speeds: tuple = (0.0, 1.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0)    # target speeds tried (m/s)
     shares: tuple = (0.25, 0.5, 0.75)                        # ... and these shares of the proposed one
     offset_weight: float = 0.5       # a change of place against one of speed, in "closest" (both as shares
@@ -60,6 +66,12 @@ class ShieldConfig:
     lane_slack: float = 0.6          # m off its centre at which an action still keeps to a lane
     merge_speed: float = 0.5         # m/s towards the ego's lane at which a vehicle beside it is moving over
     rest_speed: float = 0.05         # m/s below which the ego counts as standing
+    waiting_speed: float = 1.0       # m/s below which the ego should not wait for what never moves
+    moves_on: float = 1.0            # m an action must gain to count as moving on
+    room: float = 2.2                # m kept before something standing in the way, to steer round it, ...
+    room_per_shift: float = 2.2      # ... more for every metre the ego has to move over, ...
+    room_decel: float = 8.0          # ... and to brake in (m/s^2)
+    room_side: float = 0.5           # m between the bodies when passing
     road: bool = True                # also keep the body on the road, ...
     road_margin: float = 0.05        # ... this far from its edge (m)
 
@@ -74,6 +86,7 @@ class Check:
     nearest: np.ndarray              # (C, K) index of the closest obstacle, -1 for none or the road's edge
     off_road: np.ndarray             # (C, K) bool: over the edge of the road (also a conflict)
     body: np.ndarray                 # (C, K, 5) capsules swept by the ego
+    trapped: np.ndarray              # (C,) bool: ends too close behind something standing to steer round it
     rollout: Rollout
 
     @property
@@ -82,8 +95,8 @@ class Check:
 
     @property
     def clear(self) -> np.ndarray:
-        """Safe, and not even standing inside a set."""
-        return ~self.exposed.any(axis=1)
+        """Safe, not even standing inside a set, and with a way to go on."""
+        return ~self.exposed.any(axis=1) & ~self.trapped
 
     @property
     def first(self) -> np.ndarray:
@@ -138,7 +151,7 @@ class SafetyShield:
         hit = bool((meets < 0.0).any())
         ok = bool(first.clear[0]) and not hit
         gap = float(first.clearance[0].min())
-        why = "" if ok else self._why(first, reach) or self._why_likely(meets, who)
+        why = "" if ok else self._why(first, reach) or self._why_likely(meets, who) or "no way round"
         if ok or not self.enabled:
             return Decision(action, first.rollout, PROPOSED, 0.0, gap, ok, why)
         tried = self._alternatives(action, ctx)
@@ -147,6 +160,9 @@ class SafetyShield:
         free = ~(gaps < 0.0).any(axis=1)
         for good in (res.clear & free, res.safe & free):
             if good.any():
+                if ctx.ego_speed < self.config.waiting_speed and self._stands(first, ctx):
+                    on = good & (res.rollout.s[:, -1] - res.rollout.s[:, 0] >= self.config.moves_on)
+                    good = on if on.any() else good
                 far = np.array([self.distance(action, a) for a in tried])
                 i, kind = int(np.argmin(np.where(good, far, np.inf))), REPLACED
                 break
@@ -186,6 +202,14 @@ class SafetyShield:
         return int(np.argmax(dt * (res.first + contact) + np.clip(gaps.min(axis=1), -1.0, 1.0)
                              - 0.05 * impact - 0.02 * speed[rows, res.first]))
 
+    def _stands(self, check: Check, ctx: "_Context") -> bool:
+        """Whether what the first of the checked actions meets first will never move out of the way."""
+        if not check.exposed[0].any():
+            return bool(check.trapped[0])
+        k = int(np.argmax(check.exposed[0]))
+        j = int(check.nearest[0, k])
+        return bool(check.off_road[0, k] or (j >= 0 and ctx.static[j]))
+
     def _why(self, check: Check, reach) -> str:
         """What the first of the checked actions meets first."""
         if not check.exposed[0].any():
@@ -196,7 +220,10 @@ class SafetyShield:
         return f"{what} in {k * self.config.dt:.1f} s"
 
     def _why_likely(self, gaps: np.ndarray, who: list[str]) -> str:
-        k, j = np.argwhere(gaps < 0.0)[0]
+        hits = np.argwhere(gaps < 0.0)
+        if not len(hits):
+            return ""
+        k, j = hits[0]
         return f"{who[j]} in {k * self.config.dt:.1f} s"
 
     # ------------------------------------------------------------ checking
@@ -221,11 +248,28 @@ class SafetyShield:
             if stacks is None:
                 continue
             for k in range(K):
-                self._interval(caps[rows, k], rows, k, stacks[k], ctx.standing, clearance, nearest, conflict)
+                self._interval(caps[rows, k], speed[rows, k], rows, k, stacks[k], ctx, clearance, nearest, conflict)
         off_road = self._off_road(ro, K) if cfg.road else np.zeros_like(conflict)
-        return Check(clearance, (conflict & ~rest) | off_road, conflict | off_road, nearest, off_road, caps, ro)
+        return Check(clearance, (conflict & ~rest) | off_road, conflict | off_road, nearest, off_road, caps,
+                     self._trapped(ro, ctx.in_the_way), ro)
 
-    def _interval(self, ego, rows, k, stack, standing, clearance, nearest, conflict) -> None:
+    def _trapped(self, ro: Rollout, things: list[tuple]) -> np.ndarray:
+        """(C,) actions after which the ego is too close behind something standing to steer round it."""
+        cfg, road, front = self.config, self.motion.road, self.motion.params.length / 2.0
+        s, d, v = ro.s[:, -1], ro.d[:, -1], ro.v[:, -1]
+        turned = np.tan(np.clip(ro.yaw[:, -1] - road.heading[road.station(s)], -0.8, 0.8))
+        out = np.zeros(len(s), dtype=bool)
+        for rear, right, left in things:                 # where it begins, and the places that pass it
+            gap = rear - s - front
+            ahead = (gap > 0.0) | (s + front < rear + 1.0)
+            there = d + turned * np.clip(gap, 0.0, 4.0)
+            shift = np.minimum(there - right, left - there)
+            need = cfg.room + cfg.room_per_shift * shift + v * v / (2.0 * cfg.room_decel)
+            out |= ahead & (shift > 0.0) & (gap < need)
+        return out
+
+    def _interval(self, ego, speed, rows, k, stack, ctx: "_Context", clearance, nearest, conflict) -> None:
+        cfg, standing = self.config, ctx.standing
         caps, owners, bounds = stack
         if not len(caps):
             return
@@ -244,7 +288,8 @@ class SafetyShield:
         clearance[rows, k] = gap[np.arange(len(rows)), j]
         nearest[rows, k] = own[j]
         # closer than the buffer, and closer than the ego would be if it just stood where it is
-        bad = gap < np.minimum(self.config.buffer, stand - 0.01)[None, :]
+        buffer = np.where(ctx.static[own][None, :], np.minimum(speed / cfg.crawl, 1.0)[:, None], 1.0) * cfg.buffer
+        bad = gap < np.minimum(buffer, stand[None, :] - 0.01)
         hit = bad.any(axis=1)
         conflict[rows[hit], k] = True
         nearest[rows[hit], k] = own[np.argmax(bad[hit], axis=1)]
@@ -255,8 +300,12 @@ class SafetyShield:
         road, p = self.motion.road, self.motion.params
         i = road.station(ro.s)
         rel = ro.yaw - road.heading[i]
-        reach = 0.5 * p.length * np.abs(np.sin(rel)) + 0.5 * p.width * np.abs(np.cos(rel))
-        over = np.maximum(ro.d + reach - road.left_edge[i], road.right_edge[i] - (ro.d - reach))
+        side = 0.5 * p.width * np.abs(np.cos(rel))
+        ends = side + 0.5 * p.length * np.abs(np.sin(rel))
+        # in a bend the road curves away from under both ends of the body, towards the inner edge
+        bend = road.curvature[i] * (0.5 * p.length) ** 2 / 2.0
+        over = np.maximum(ro.d + np.maximum(ends - bend, side) - road.left_edge[i],
+                          road.right_edge[i] - (ro.d - np.maximum(ends + bend, side)))
         out = over > np.maximum(-self.config.road_margin, over[:, :1] + 0.02)
         return out[:, 1:1 + n * self.every].reshape(len(out), n, self.every).any(axis=2)
 
@@ -269,6 +318,8 @@ class _Context:
         motion, e = shield.motion, state.ego
         fr = motion.ref.locate(e.x, e.y, e.yaw, motion._s)
         self.fr, self.s = fr, fr.s
+        self.ego_speed = max(e.v, 0.0)
+        self.static = np.array([o.kind == "static" for o in reach.occupancies], dtype=bool)
         self.offset = float(motion.road.to_offset(fr.s, fr.d))
         self.limits = motion.road.limits(fr.s)
         self.lane = current_lane(motion.ref, fr.s, fr.d)
@@ -277,11 +328,47 @@ class _Context:
         h, r = reach.ego_body
         c, s = math.cos(e.yaw), math.sin(e.yaw)
         self.standing = np.array([e.x - h * c, e.y - h * s, e.x + h * c, e.y + h * s, r])
-        self._full = self._lane = None
+        self._full = self._lane = self._things = None
 
     def keeps_lane(self, action: Action) -> bool:
         slack = self.shield.config.lane_slack
         return abs(action.offset - self.lane_centre) <= slack and abs(self.offset - self.lane_centre) <= 2.0 * slack
+
+    @property
+    def in_the_way(self) -> list[tuple[float, float, float]]:
+        """What stands on the road ahead and can be passed: where it begins along the route, and the
+        nearest places of the ego's centre (route offsets, right and left) that pass it. Things side by
+        side with no way between them count as one."""
+        if self._things is None:
+            motion, e = self.shield.motion, self.state.ego
+            ref, road = motion.ref, motion.road
+            wide = motion.params.width / 2.0 + self.shield.config.room_side
+            found = []
+            for o in self.state.obstacles:
+                if o.kind != "static" or math.hypot(o.x - e.x, o.y - e.y) > 60.0:
+                    continue
+                s, d = ref.path.project(o.x, o.y)
+                turn = o.yaw - float(np.interp(s, ref.s, road.heading))
+                c, q = abs(math.cos(turn)), abs(math.sin(turn))
+                along, across = (o.length * c + o.width * q) / 2.0, (o.length * q + o.width * c) / 2.0
+                if s + along > self.s:
+                    found.append([s - along, d - across - wide, d + across + wide, s + along])
+            found.sort()
+            things = []
+            for f in found:
+                same = next((g for g in things if f[0] < g[3] + 6.0 and f[1] < g[2] and f[2] > g[1]), None)
+                if same is None:
+                    things.append(f)
+                else:
+                    same[1], same[2], same[3] = min(same[1], f[1]), max(same[2], f[2]), max(same[3], f[3])
+            self._things = []
+            for rear, right, left, _ in things:
+                i = road.station(rear)
+                right = right if right >= road.lo[i] else -math.inf      # no room between it and the edge
+                left = left if left <= road.hi[i] else math.inf
+                if math.isfinite(right) or math.isfinite(left):
+                    self._things.append((rear, right, left))
+        return self._things
 
     @property
     def full_stacks(self) -> list:

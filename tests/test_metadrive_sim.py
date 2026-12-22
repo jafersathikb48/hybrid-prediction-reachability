@@ -12,6 +12,7 @@ from hpr.env import SimulatorInterface  # noqa: E402
 from hpr.env.metadrive_sim import MetaDriveConfig, MetaDriveSim  # noqa: E402
 from hpr.env.metadrive_traffic import MIXES  # noqa: E402
 from hpr.planning import DrivingStack  # noqa: E402
+from hpr.rl.motion import Action, MotionModel  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -114,6 +115,40 @@ def test_driving_into_an_obstacle_ends_the_episode(sim):
     assert sim.step() is sim.last_result and sim.time == before           # nothing moves after the end
 
 
+def test_longer_routes_get_more_time(sim):
+    limits = []
+    for seed in (4, 9, 11):
+        sim.load(seed, "only_static")
+        limits.append(sim.max_time)
+        assert sim.max_time == pytest.approx(max(100.0, sim.route.length / 4.0))
+    assert max(limits) > 100.0
+
+
+def test_the_agents_motion_model_fits_the_car_in_bends(sim):
+    """The tyres slip outwards in a bend. The rollouts know that, so their errors do not add up to one side."""
+    sim.load(4, "only_static")
+    manager = sim.env.engine.obstacle_manager
+    manager.clear_objects([o.id for o in manager.static])
+    manager.static.clear()
+    motion = MotionModel(DrivingStack.for_sim(sim).planner.ref, sim.model.params)
+    outwards = []
+    while not sim.done:
+        ego = sim.get_ego_state()
+        action = Action(9.0, 0.0)
+        plan = motion.rollout(ego, [action], 1.0)
+        motion.start(action, plan, sim.time)
+        for _ in range(sim.steps_per(1.0)):
+            sim.apply_control(*motion.control(sim.get_ego_state(), sim.time))
+            sim.step()
+        after = sim.get_ego_state()
+        d = motion.ref.locate(after.x, after.y, after.yaw, motion._s).d
+        bend = motion.road.curvature[motion.road.station(plan.s[0])].mean()
+        if abs(bend) > 0.015:
+            outwards.append(-np.sign(bend) * (d - plan.d[0, -1]))
+    assert sim.last_result.goal_reached and len(outwards) >= 5
+    assert abs(np.mean(outwards)) < 0.05
+
+
 def test_leaving_the_road_ends_the_episode(sim):
     sim.load(0, "only_dynamic")
     for _ in range(100):
@@ -185,8 +220,27 @@ def test_traffic_brakes_for_a_vehicle_that_only_reaches_into_its_path(sim):
         return SimpleNamespace(position=lane.position(s + 12.0, side), heading_theta=lane.heading_theta_at(s) + math.pi / 2,
                                heading=(0.0, 0.0), LENGTH=4.5, WIDTH=1.85, speed=0.0, velocity=(0.0, 0.0))
 
-    assert driver._keep_clear([across(3.0)], lane, None) < -0.1              # its nose is in the way
-    assert driver._keep_clear([across(4.5)], lane, None) == 1.0
+    path = driver._road_ahead(lane)
+    assert driver._keep_clear([across(3.0)], path, None) < -0.1              # its nose is in the way
+    assert driver._keep_clear([across(4.5)], path, None) == 1.0
+
+
+def test_traffic_keeps_its_lane_to_the_end_of_the_map(sim):
+    """Drivers go on past their first destination, and slow down for bends they could not hold."""
+    lost = {}
+    for seed in (900005, 910006):                   # two roads with roundabouts
+        sim.load(seed, "only_dynamic")
+        manager = sim.env.engine.obstacle_manager
+        for _ in range(300):
+            run(sim, sim.dt, accel=0.6 if sim.get_ego_state().v < 5.0 else 0.0)
+            for car in manager.driving:
+                lane = sim.env.engine.get_policy(car.name).routing_target_lane
+                if lane is not None and car.id not in manager.leaving:
+                    s, lat = lane.local_coordinates(car.position)
+                    lost[car.id] = max(lost.get(car.id, 0.0), s - lane.length, abs(lat))
+            if sim.done:
+                break
+    assert len(lost) > 8 and max(lost.values()) < 4.5
 
 
 def test_jammed_vehicles_are_taken_off_the_road(sim):

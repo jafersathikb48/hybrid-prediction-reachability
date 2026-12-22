@@ -59,7 +59,7 @@ class MotionConfig:
     min_lookahead: float = 3.5       # m
     max_lookahead: float = 14.0      # m
     max_angle: float = math.radians(40.0)    # steepest angle to the road when moving across it slowly
-    edge_margin: float = 0.55        # m kept between the body and the edge of the road (a turned body needs more)
+    edge_margin: float = 0.35        # m kept between the body and the edge of the road
     funnel: float = 0.12             # m sideways per metre: how early the road narrows before a lane ends
     dt: float = 0.1                  # rollout step (s)
 
@@ -76,7 +76,9 @@ class RoadFrame:
         lo[last:], hi[last:] = lo[last], hi[last]            # past the goal the road goes on as it was
         self.right_edge, self.left_edge = lo, hi
         self.middle = _smooth(0.5 * (lo + hi), 10)
-        lo, hi = lo + half, hi - half
+        # in a bend both ends of the body reach further towards the outer edge than its middle does
+        bend = ref.curvature * params.length ** 2 / 8.0
+        lo, hi = lo + half + np.maximum(bend, 0.0), hi - half - np.maximum(-bend, 0.0)
         tight = lo > hi
         lo[tight] = hi[tight] = (0.5 * (lo + hi))[tight]
         # move over in time where the road narrows further on
@@ -189,7 +191,8 @@ class MotionModel:
         most = np.minimum(cfg.lat_accel * ld * ld / (2.0 * np.maximum(v, 1.0) ** 2), ld * math.tan(cfg.max_angle))
         px, py, _ = road.pose(s + ld, d + np.clip(goal - d, -most, most))
         rx, ry = x - p.lr * np.cos(yaw), y - p.lr * np.sin(yaw)
-        alpha = np.arctan2(py - ry, px - rx) - yaw
+        # tyres slip outwards in a bend: point the car that much further in
+        alpha = np.arctan2(py - ry, px - rx) - yaw + p.side_slip * v * v * road.curvature[road.station(s)]
         dist = np.maximum(np.hypot(px - rx, py - ry), 1.0)
         return np.clip(np.arctan2(2.0 * p.wheelbase * np.sin(alpha), dist), -p.max_steer, p.max_steer)
 
@@ -229,7 +232,7 @@ class MotionModel:
             mean = 0.5 * (v + v_next)
             slip = np.arctan(p.lr / p.wheelbase * np.tan(steer))
             rate = mean * np.cos(slip) * np.tan(steer) / p.wheelbase
-            mid = rel + slip + 0.5 * rate * dt
+            mid = rel + slip + 0.5 * rate * dt - p.side_slip * mean * rate
             kappa = self.road.curvature[self.road.station(s)]
             ds = mean * np.cos(mid) / np.clip(1.0 - kappa * d, 0.2, None) * dt
             d = d + mean * np.sin(mid) * dt

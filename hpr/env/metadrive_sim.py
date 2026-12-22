@@ -38,6 +38,7 @@ from .vehicle import VehicleParams, VehicleState
 
 DRAG_BRAKE = 2.0              # brake force MetaDrive keeps on each wheel while the throttle is open
 WHEELS = 4
+SIDE_SLIP = 0.009             # rad the car drifts outwards in a bend per m/s^2 sideways (measured)
 
 
 @dataclass
@@ -50,7 +51,8 @@ class MetaDriveConfig:
     lane_width: float = 3.5
     speed_limit: float = 12.0             # m/s, for the ego and for predicting traffic
     start_speed: float = 6.0              # m/s of the ego at the start
-    max_time: float = 100.0               # s
+    max_time: float = 100.0               # s an episode may take, ...
+    min_pace: float = 4.0                 # ... or the time the route takes at this speed (m/s), if that is longer
     sensor: dict | None = field(default_factory=lambda: dict(REALISTIC))   # SensorModel fields; None = perfect
     obstacles: object | None = None       # ``metadrive_traffic.ObstacleConfig``; None = defaults
     max_decel: float = 8.0                # m/s^2 the ego may brake with (the tyres hold a little more)
@@ -99,6 +101,7 @@ class MetaDriveSim(SimulatorInterface):
         self.route = self.lane_map.lane_path(self.route_lanes)
         gx, gy = self.route.end
         self.goal = Goal(float(gx), float(gy), None, tolerance=5.0)
+        self.max_time = max(cfg.max_time, self.route.length / cfg.min_pace)
         self.model = SimpleNamespace(params=self._ego_params(car))
         self.sensor = SensorModel(**cfg.sensor, seed=self.seed) if cfg.sensor else None
         car.set_velocity([1.0, 0.0], cfg.start_speed, in_local_frame=True)
@@ -198,7 +201,7 @@ class MetaDriveSim(SimulatorInterface):
         return VehicleParams(length=car.LENGTH, width=car.WIDTH, wheelbase=base, lr=car.REAR_WHEELBASE,
                              max_steer=math.radians(float(car.config["max_steering"])),
                              max_accel=self._per_throttle, max_decel=min(self.config.max_decel, self._per_brake),
-                             max_speed=float(car.max_speed_m_s))
+                             max_speed=float(car.max_speed_m_s), side_slip=SIDE_SLIP)
 
     def _read_obstacles(self) -> list[ObstacleState]:
         manager = self.env.engine.obstacle_manager

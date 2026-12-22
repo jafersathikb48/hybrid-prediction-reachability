@@ -12,8 +12,9 @@ An episode has a set number of obstacles along the ego's route, and an
 
 Moving vehicles are driven by ``TrafficDriver``: MetaDrive's own car-following
 and lane-change model, with a cruising speed per vehicle, attention to
-whatever is on the road ahead and to crossing vehicles, and one planned event
-for some of them:
+whatever is on the road ahead and to crossing vehicles, less speed in bends, a
+route that goes on to the end of the map, and one planned event for some of
+them:
 
 * **sudden brake**  the vehicle ahead of the ego brakes hard to a stop, waits and drives on;
 * **cut-in**        a vehicle in the next lane moves into the ego's lane just ahead of it;
@@ -96,6 +97,8 @@ class TrafficDriver(IDMPolicy):
     CONFLICT_TIME = 3.0               # s ahead that crossing vehicles are checked for
     CHANGE_GAP = 2.0                  # m to the vehicles in the next lane to change into it ...
     CHANGE_TIME = 2.0                 # ... and s of closing in on them
+    BEND_ACCEL = 4.0                  # m/s^2 sideways in bends
+    BEND_BRAKING = 1.5                # m/s^2 of braking towards a bend from which it is worth starting
     BRAKE_PER_ACTION = 16.3           # m/s^2 of braking at full brake action (MetaDrive's cars, about)
 
     def __init__(self, control_object, random_seed, event: str = CRUISE, speed: float = 8.3, polite: bool = True,
@@ -134,12 +137,25 @@ class TrafficDriver(IDMPolicy):
             wait = -0.05
         else:
             wait = 1.0
-        acc = min(self.acceleration(front, dist), wait, self._keep_clear(objects, lane, ego))
+        path = self._road_ahead(lane)
+        acc = min(self.acceleration(front, dist), wait, self._keep_clear(objects, path, ego), self._ease_off(path))
         if self.event == BRAKE and self.phase == "active":
             acc = -self.decel / self.BRAKE_PER_ACTION
         action = [self.steering_control(lane), float(np.clip(acc, -0.5, 1.0))]
         self.action_info["action"] = action
         return action
+
+    def move_to_next_road(self) -> bool:
+        """Follow the route onto the next road, in the lane that carries on from the car's own.
+        (MetaDrive takes the first lane of the next road, and the car jerks towards it.)"""
+        lanes, lane = self.control_object.navigation.current_ref_lanes, self.routing_target_lane
+        if lane is None or lane in lanes:
+            return super().move_to_next_road()
+        onward = next((n for n in lanes if lane.is_previous_lane_of(n)), None)
+        if onward is None:
+            onward = min(lanes, key=lambda n: abs(n.local_coordinates(self.control_object.position)[1]))
+        self.routing_target_lane = onward
+        return True
 
     def _room_beside(self, objects, lane) -> bool:
         """Is there room in ``lane`` next to the car? MetaDrive's own check only sees vehicles on the
@@ -171,19 +187,29 @@ class TrafficDriver(IDMPolicy):
                 pts += [nxt.position(q, 0.0)[:2] for q in rest if q <= nxt.length]
         return np.array(pts, dtype=float).reshape(-1, 2)
 
-    def _keep_clear(self, objects, lane, ego) -> float:
-        """Brake for whatever stands on the road ahead, and for a vehicle about to cross it first."""
-        car = self.control_object
-        path = self._road_ahead(lane)
-        if not len(path):
+    def _ease_off(self, path) -> float:
+        """Slow down in time for the bends ahead (MetaDrive's drivers do not, and slide out of tight ones)."""
+        if len(path) < 4:
             return 1.0
+        heading = np.unwrap(np.arctan2(*np.diff(path, axis=0).T[::-1]))
+        bend = np.maximum(np.abs(heading[2:] - heading[:-2]) / 5.0, 1e-3)          # 1/m
+        away = 1.0 + 2.5 * np.arange(len(bend))
+        v = self.control_object.speed
+        need = float(np.max((v * v - self.BEND_ACCEL / bend) / (2.0 * away)))
+        return -need / self.BRAKE_PER_ACTION if need > self.BEND_BRAKING else 1.0
+
+    def _keep_clear(self, objects, path, ego) -> float:
+        """Brake for whatever stands on the road ahead (``path``), and for a vehicle about to cross it first."""
+        car = self.control_object
         v = max(car.speed, 0.1)
-        out = 1.0
-        t = np.arange(0.5, self.CONFLICT_TIME + 0.01, 0.5)
-        own = path[np.minimum((v * t / 2.5).astype(int), len(path) - 1)]
         heading = np.asarray(car.heading)
         front = np.asarray(car.position) + heading * car.LENGTH / 2.0
         straight = front + np.arange(1.0, max(v * v / 10.0, 1.0) + 2.5, 2.5)[:, None] * heading
+        if not len(path):
+            path = straight
+        out = 1.0
+        t = np.arange(0.5, self.CONFLICT_TIME + 0.01, 0.5)
+        own = path[np.minimum((v * t / 2.5).astype(int), len(path) - 1)]
         half = car.WIDTH / 2.0 + 0.5
         for o in objects:
             pos = np.asarray(o.position, dtype=float)
@@ -268,6 +294,7 @@ class ObstacleManager(BaseManager):
         self.asleep: list = []        # vehicles that have not set off yet
         self.driving: list = []
         self.stood: dict = {}         # vehicle id -> s it has been standing
+        self.leaving = set()                      # ids of vehicles whose road ends with the map
         self.names: dict[str, str] = {}
 
     # ------------------------------------------------------------- episode
@@ -433,8 +460,28 @@ class ObstacleManager(BaseManager):
                 self.driving.append(car)
             self.asleep = waiting
         for car in self.driving:
+            self._drive_on(car)
             car.before_step(self.engine.get_policy(car.name).act())
         return {}
+
+    def _drive_on(self, car) -> None:
+        """Give a vehicle on the last road of its route a new destination further on, if there is one,
+        and one that took another way than planned a route from where it is. Either would otherwise go
+        straight on without a lane."""
+        nav, driver = car.navigation, self.engine.get_policy(car.name)
+        if driver.routing_target_lane is not None:
+            s, lat = driver.routing_target_lane.local_coordinates(car.position)
+            if s > driver.routing_target_lane.length + 3.0 or abs(lat) > 4.0:
+                nav.set_route(car.lane.index, self._destination(car.lane))
+                driver.routing_target_lane = car.lane
+                self.leaving.discard(car.id)
+        if nav.next_ref_lanes is None and car.id not in self.leaving:
+            lane = nav.current_ref_lanes[0]
+            onward = self._destination(lane)
+            if onward == lane.index[1]:
+                self.leaving.add(car.id)             # the road ends there, and so does the map
+            else:
+                nav.set_route(lane.index, onward)
 
     def after_step(self, *args, **kwargs) -> dict:
         gone = []

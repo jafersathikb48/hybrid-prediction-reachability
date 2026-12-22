@@ -114,11 +114,11 @@ An episode is cut off in training when the ego has not moved on for 25 s; its va
 ### The safety shield
 
 1. **Roll out.** The action is simulated 2 s ahead with the same control law that will drive it, on a bicycle model. In MetaDrive the car ends up within about 0.45 m of this in 95% of cases after 2 s, and it is renewed every 0.2 s.
-2. **Check.** The body swept over each 0.2 s interval must stay 0.15 m clear of every reachable set of that interval, and inside the road.
+2. **Check.** The body swept over each 0.2 s interval must stay 0.15 m clear of every reachable set of that interval, and inside the road. Static objects need less below 5 m/s: their sets have a margin of their own.
 3. **Replace.** If it does not, other speeds are tried on every lane, on the current line and on the one asked for, and the safe action closest to the agent's is taken.
 4. **Fail-safe.** If none is safe, the action is taken that meets a set latest and stays clear, for longest and by most, of where each vehicle will most likely be. Full braking is among the options.
 
-Two rules keep it from freezing the car. Standing still is allowed even inside a set, and moving away from a set that is already too close is never forbidden; but a stopping place outside every set comes first, and when a vehicle is likely to run into the ego, standing or not, the shield looks for a way out. While an action keeps to the ego's lane, traffic beside it is trusted to stay in its own lane until it starts to move over, as in responsibility-sensitive safety; an action that leaves the lane is checked against every set in full.
+Two rules keep it from freezing the car. Standing still is allowed even inside a set, and moving away from a set that is already too close is never forbidden; but a stopping place outside every set comes first, and when a vehicle is likely to run into the ego, standing or not, the shield looks for a way out. In the same way it keeps enough room behind a parked car to steer round it, since the ego does not reverse. While an action keeps to the ego's lane, traffic beside it is trusted to stay in its own lane until it starts to move over, as in responsibility-sensitive safety; an action that leaves the lane is checked against every set in full.
 
 ### Prediction, margins and reachable sets
 
@@ -250,7 +250,7 @@ Demos and evaluations of the single modules are listed on their pages under [doc
 ## Testing
 
 ```powershell
-pytest                          # all 280 tests, about three minutes
+pytest                          # all 290 tests, about three minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 
@@ -261,7 +261,7 @@ GitHub Actions runs the suite on Windows and Linux with Python 3.10 and 3.13 on 
 - **Simulated traffic only.** MetaDrive's drivers keep lanes, follow and yield by rules; they do not negotiate the way people do. The sensor model adds noise and missed detections but no wrong ones.
 - **The shield is as good as its assumptions.** Cars may brake at up to 8 m/s² and steer to their limits, but one that drives into the ego's lane from right beside it is only counted once it moves over at 0.5 m/s, and then there may be no time left to avoid it.
 - **Two seconds ahead.** The shield sees 2 s. At 12 m/s the ego needs up to 1.8 s to stop, so higher speeds would need a longer horizon.
-- **It can still get stuck.** An ego that has stopped within about 4 m of an obstacle has no room to steer round it and does not reverse. It then waits until the time runs out.
+- **The ego does not reverse.** The shield keeps room to steer round what stands in the way, but this is a preference: braking for something else can still leave the ego too close behind an obstacle, and it then waits until the time runs out.
 - **One road type.** Training roads have three lanes per direction, no traffic lights and no pedestrians.
 - **Stuck traffic is removed.** Simulated vehicles that have stood still for 10 s, usually because two of them block each other, are taken off the road.
 - **Module measurements** (screening, prediction, reachability) come from the built-in simulator with mixed Indian traffic, not from MetaDrive. Their own limits are listed on their pages.

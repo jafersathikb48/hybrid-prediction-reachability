@@ -75,6 +75,20 @@ def test_driving_an_action_follows_its_rollout():
     assert e.v == pytest.approx(ro.v[0, -1], abs=0.4)
 
 
+def test_the_body_reaches_further_out_in_a_bend():
+    """Both ends of a straight body hang over the outer side of a curved road."""
+    w = World()
+    road = w.motion.road
+    out = 0.5 * w.motion.params.width + 0.1                       # 0.1 m between the side of the body and the edge
+    ro = w.motion.rollout(w.ego, [Action(8.0, w.lane_offset)] * 2, 0.4)
+    ro.d[0], ro.d[1] = road.right_edge[0] + out, road.left_edge[0] - out
+    ro.d[:, 0] = 0.0
+    ro.yaw[:] = road.heading[0]
+    assert not w.shield._off_road(ro, 1).any()
+    road.curvature = np.full_like(road.curvature, 0.05)            # to the left with 20 m radius
+    assert w.shield._off_road(ro, 1)[:, 0].tolist() == [True, False]
+
+
 def test_a_free_road_leaves_the_action_alone():
     w = World()
     act = Action(12.0, w.lane_offset)
@@ -141,3 +155,62 @@ def test_a_disabled_shield_only_reports():
     act = Action(12.0, w.lane_offset)
     d = w.decide(act)
     assert d.action is act and not d.intervened and not d.proposed_safe
+
+
+@pytest.mark.parametrize("v", [0.0, 6.0, 12.0])
+def test_it_keeps_room_to_steer_round_what_stands_in_the_way(v):
+    """The agent insists on driving straight at a parked car: the shield never lets it get stuck there."""
+    w = World(v=v)
+    left = 1.0 if w.lane.left_id else -1.0
+    car = w.at(40.0, side=-0.5 * left, kind="static")
+    ego = w.ego
+    for k in range(60):
+        state = WorldState(0.2 * k, ego, [car], w.sim.goal)
+        reach = w.stack.perceive(state)[2]
+        ro = w.shield.filter(Action(12.0, w.lane_offset), state, reach).rollout
+        ego = VehicleState(ro.x[0, 2], ro.y[0, 2], ro.yaw[0, 2], ro.v[0, 2])
+        past = (ego.x - car.x) * math.cos(w.yaw) + (ego.y - car.y) * math.sin(w.yaw)
+        if past > 5.0:
+            break
+        assert np.hypot(ego.x - car.x, ego.y - car.y) > 1.85
+    assert past > 5.0
+
+
+def test_a_slow_ego_does_not_wait_for_what_never_moves():
+    """Stopping would be the closest safe action, but a parked car will not drive away."""
+    w = World([dict(ahead=11.0, kind="static")], v=0.0)
+    lo, hi = w.motion.road.limits(20.0)
+    blocked = w.decide(Action(3.0, w.lane_offset))
+    assert blocked.kind == REPLACED
+    assert blocked.rollout.s[0, -1] - blocked.rollout.s[0, 0] > 1.0
+    assert abs(blocked.action.offset - w.lane_offset) > 0.5 and lo <= blocked.action.offset <= hi
+
+
+def test_static_objects_need_less_buffer_at_walking_speed():
+    """Passing a parked car 5 cm outside its set is fine at 1 m/s, but not at 8 m/s."""
+    conflicts = []
+    for v, ahead in ((1.0, 5.2), (8.0, 14.0)):
+        w = World([dict(ahead=ahead, side=2.25, kind="static")], v=v)
+        action = Action(v, w.lane_offset)
+        w.decide(action, steps=30)                               # its place is known well by now
+        state = WorldState(6.2, w.ego.copy(), w.obstacles, w.sim.goal)
+        _, _, reach = w.stack.perceive(state)
+        check = w.shield.check([action], state, reach)
+        assert 0.0 < check.clearance[0].min() < w.shield.config.buffer
+        conflicts.append(bool(check.exposed[0].any()))
+    assert conflicts == [False, True]
+
+
+def test_stopping_in_the_path_of_another_vehicle_is_the_second_choice():
+    w = World([dict(ahead=30.0, side=20.0, v=6.0)], v=3.0)
+    w.shield.config.rest_speed = 0.3                         # what counts as standing, wide for a clear case
+    state = WorldState(0.0, w.ego, w.obstacles, w.sim.goal)
+    reach = w.stack.perceive(state)[2]
+    c, s = math.cos(w.yaw), math.sin(w.yaw)
+    x, y = w.ego.x + 5.5 * c, w.ego.y + 5.5 * s              # something may cross just ahead after 1.8 s
+    crossing = np.array([[x - 9.0 * s, y + 9.0 * c, x + 9.0 * s, y - 9.0 * c, 1.0]])
+    reach.occupancies[0].sets = [np.zeros((0, 5)) if k < 9 else crossing for k in range(reach.steps)]
+    gentle, hard = Action(0.0, w.lane_offset), Action(0.0, w.lane_offset, full_brake=True)
+    stop = w.shield.check([gentle, hard], state, reach)
+    assert stop.safe.all() and list(stop.clear) == [False, True]     # both stop in time, one with its nose in the way
+    assert w.shield.filter(gentle, state, reach).clearance > 0.0
