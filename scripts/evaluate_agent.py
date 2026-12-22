@@ -4,6 +4,8 @@
     python scripts/evaluate_agent.py --episodes 20 --workers 8
     python scripts/evaluate_agent.py --dense --out outputs/evaluation_dense    # with more obstacles
     python scripts/evaluate_agent.py --replot                      # tables and figures from saved results
+    python scripts/evaluate_agent.py --map maps/avinashi_road_peelamedu.net.xml --first-seed 100 --episodes 10
+                                                                   # on a real road network
 
 Writes to ``--out``: ``episodes.jsonl`` (one line per episode; a stopped run is continued),
 ``summary.json``, ``results.md``, the learning curves, the metrics per mix and the trajectories
@@ -48,20 +50,28 @@ def main() -> None:
     ap.add_argument("--methods", nargs="*", help="only these methods")
     ap.add_argument("--episodes", type=int, default=50, help="test episodes per obstacle mix")
     ap.add_argument("--dense", action="store_true", help="the harder test: up to twice as many obstacles, on other roads")
+    ap.add_argument("--first-seed", type=int, help="seed of the first test episode (default 0, or 100 with --dense)")
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--out", default="outputs/evaluation")
+    ap.add_argument("--out", help="default: outputs/evaluation, or outputs/evaluation_<name of the map>")
     ap.add_argument("--plot-seeds", type=int, nargs=4, default=(3, 4, 11, 22), help="episode drawn for each mix")
     ap.add_argument("--replot", action="store_true", help="no new test episodes")
     ap.add_argument("--no-trajectories", action="store_true")
     ap.add_argument("--built-in", action="store_true", help="use the built-in 2D simulator instead of MetaDrive")
+    ap.add_argument("--map", help="drive MetaDrive's car on this road network (.net.xml) instead of generated roads")
     a = ap.parse_args()
     logging.disable(logging.INFO)
-    out = Path(a.out)
+    out = Path(a.out or "outputs/evaluation" + (f"_{Path(a.map).name.removesuffix('.net.xml')}" if a.map else ""))
     agents = [g for g in find_agents(a.agents) if not a.methods or g.method in a.methods]
     if not agents:
         raise SystemExit(f"no trained agents in {a.agents}; train one with scripts/train_agent.py")
-    scenarios = BuiltInScenarios() if a.built_in else MetaDriveScenarios(dense_traffic() if a.dense else None, fresh=True)
-    first = 100 if a.dense else 0                # seed of the first test episode
+    if a.map:
+        from hpr.env.metadrive_roads import RealRoadScenarios
+        scenarios = RealRoadScenarios(a.map)
+    elif a.built_in:
+        scenarios = BuiltInScenarios()
+    else:
+        scenarios = MetaDriveScenarios(dense_traffic() if a.dense else None, fresh=True)
+    first = a.first_seed if a.first_seed is not None else 100 if a.dense else 0
     t0 = time.time()
 
     def progress(n, total, row):

@@ -10,7 +10,8 @@ dist/
 .vscode/
 .idea/
 
-# downloaded and converted road networks (re-create with scripts/osm_to_net.py)
+# downloaded and converted road networks (re-create with scripts/osm_to_net.py or scripts/overture_to_net.py)
+maps/*.buildings.json
 maps/*.osm
 !maps/sample_area.osm
 maps/*.net.xml

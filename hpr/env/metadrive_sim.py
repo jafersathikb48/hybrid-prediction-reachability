@@ -181,6 +181,13 @@ class MetaDriveSim(SimulatorInterface):
         """Where every obstacle really is, without sensor noise (evaluation only)."""
         return [o.copy() for o in self._truth]
 
+    def active_events(self) -> dict[str, str]:
+        """What traffic is up to right now: obstacle id -> "sudden_brake" or "cut_in" (for videos and figures)."""
+        engine = self.env.engine
+        drivers = {engine.obstacle_manager.names[c.id]: engine.get_policy(c.name)
+                   for c in engine.obstacle_manager.driving}
+        return {i: d.event for i, d in drivers.items() if d.phase == "active"}
+
     def top_down(self, **kwargs) -> np.ndarray:
         """MetaDrive's top-down picture of the scene (H, W, 3)."""
         return self.env.render(mode="topdown", window=False, **kwargs)

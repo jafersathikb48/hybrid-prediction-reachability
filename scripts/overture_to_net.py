@@ -1,0 +1,264 @@
+"""Roads and buildings of an area from Overture Maps, as a lane network and building outlines.
+
+An alternative to the download in ``scripts/osm_to_net.py``. Overture Maps publishes the roads of
+OpenStreetMap every month as files that can be read in parts, so nothing but the wanted area is
+downloaded. Its buildings are used as scenery by the 3D films (``scripts/record_demo.py``)::
+
+    pip install -e ".[maps]"
+    python scripts/overture_to_net.py --preset avinashi_road_peelamedu
+    python scripts/overture_to_net.py --bbox 11.018,76.995,11.032,77.015 --name my_area
+
+writes ``maps/<name>.net.xml`` and ``maps/<name>.buildings.json``. The simulator is flat, so long
+elevated roads are left out: on the ground they would lie on top of the road below them.
+
+Data: (c) OpenStreetMap contributors, Overture Maps Foundation. Say so wherever a map is shown.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from xml.sax.saxutils import quoteattr
+
+import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
+import pyproj
+import shapely
+from shapely.geometry import LineString, Point
+from shapely.ops import substring
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from osm_to_net import PRESETS, convert  # noqa: E402
+
+BUCKET = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/"
+RELEASE = "2026-12-16.0"
+ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street"}
+SMALL = {"unclassified", "residential", "living_street"}
+ELEVATED = 300.0                 # m: longer stretches above the ground are left out, shorter bridges stay
+DEGREE = 110_000.0               # m, roughly
+FLOOR = 3.2                      # m per floor, where only the number of floors is known
+
+
+# ---------------------------------------------------------------- download
+def _get(url: str, headers: dict | None = None) -> bytes:
+    for attempt in range(5):
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "hpr-overture-to-net/1.0", **(headers or {})})
+            with urllib.request.urlopen(request, timeout=60) as reply:
+                return reply.read()
+        except OSError:
+            if attempt == 4:
+                raise
+            time.sleep(2.0 ** attempt)
+    raise AssertionError
+
+
+class _Remote(io.RawIOBase):
+    """A file on the web, read in parts."""
+
+    def __init__(self, url: str, size: int):
+        self.url, self.length, self.at = url, size, 0
+
+    def seekable(self) -> bool:
+        return True
+
+    def readable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self.at
+
+    def seek(self, offset: int, whence: int = 0) -> int:
+        self.at = offset + (0, self.at, self.length)[whence]
+        return self.at
+
+    def read(self, n: int = -1) -> bytes:
+        n = self.length - self.at if n < 0 else min(n, self.length - self.at)
+        if n <= 0:
+            return b""
+        data = _get(self.url, {"Range": f"bytes={self.at}-{self.at + n - 1}"})
+        self.at += len(data)
+        return data
+
+
+def _files(prefix: str) -> list[tuple[str, int]]:
+    out, token = [], None
+    while True:
+        query = {"list-type": "2", "prefix": prefix, **({"continuation-token": token} if token else {})}
+        page = ET.fromstring(_get(BUCKET + "?" + urllib.parse.urlencode(query)))
+        ns = page.tag.split("}")[0] + "}"
+        out += [(c.find(ns + "Key").text, int(c.find(ns + "Size").text)) for c in page.findall(ns + "Contents")]
+        more = page.find(ns + "NextContinuationToken")
+        if more is None:
+            return out
+        token = more.text
+
+
+def fetch(kind: str, bbox, columns: list[str], release: str = RELEASE) -> list[dict]:
+    """The records of a kind ("transportation/type=segment") that touch south, west, north, east."""
+    s, w, n, e = bbox
+
+    def parts(file):
+        """The row groups of a file that may hold something in the area."""
+        meta = pq.ParquetFile(_Remote(BUCKET + file[0], file[1])).metadata
+        names = [meta.schema.column(i).path for i in range(meta.num_columns)]
+        at = {k: names.index("bbox." + k) for k in ("xmin", "xmax", "ymin", "ymax")}
+        found = []
+        for g in range(meta.num_row_groups):
+            b = {k: meta.row_group(g).column(i).statistics for k, i in at.items()}
+            if b["xmin"].min <= e and b["xmax"].max >= w and b["ymin"].min <= n and b["ymax"].max >= s:
+                found.append(g)
+        return file, found
+
+    with ThreadPoolExecutor(16) as pool:
+        hits = [h for h in pool.map(parts, _files(f"release/{release}/theme={kind}/")) if h[1]]
+    tables = []
+    for (key, size), groups in hits:
+        table = pq.ParquetFile(_Remote(BUCKET + key, size)).read_row_groups(groups, columns=columns + ["bbox"])
+        box = {k: pc.struct_field(table["bbox"].combine_chunks(), k) for k in ("xmin", "xmax", "ymin", "ymax")}
+        inside = pc.and_(pc.and_(pc.less_equal(box["xmin"], e), pc.greater_equal(box["xmax"], w)),
+                         pc.and_(pc.less_equal(box["ymin"], n), pc.greater_equal(box["ymax"], s)))
+        tables.append(table.filter(inside))
+    if not tables:
+        raise SystemExit("nothing found there in the Overture data")
+    return pa.concat_tables(tables).to_pylist()
+
+
+# ------------------------------------------------------------------- roads
+def _flagged(road: dict, flag: str) -> list[tuple[float, float]]:
+    return [tuple(f["between"] or (0.0, 1.0)) for f in road["road_flags"] or [] if flag in f["values"]]
+
+
+def _one_way(road: dict) -> bool:
+    """True if driving against the direction of the line is forbidden to everyone."""
+    for r in road["access_restrictions"] or []:
+        when = r["when"] or {}
+        if r["access_type"] == "denied" and when.get("heading") == "backward" \
+                and not when.get("mode") and not when.get("vehicle"):
+            return True
+    return False
+
+
+def ground_roads(roads: list[dict]) -> list[tuple[LineString, dict]]:
+    """The stretches of the roads that lie on the ground (lines in degrees)."""
+    kept, elevated = [], []
+    for road in roads:
+        if road["subtype"] != "road" or road["class"] not in ROADS:
+            continue
+        line = shapely.from_wkb(road["geometry"])
+        above = [tuple(r["between"] or (0.0, 1.0)) for r in road["level_rules"] or [] if r["value"] >= 1]
+        pieces = [(0.0, 1.0)]
+        for a, b in above + _flagged(road, "is_bridge"):
+            if (b - a) * line.length * DEGREE < ELEVATED:
+                continue
+            elevated.append(substring(line, a, b, normalized=True))
+            pieces = [p for x, y in pieces for p in ((x, min(y, a)), (max(x, b), y)) if p[1] - p[0] > 1e-6]
+        kept += [(line if p == (0.0, 1.0) else substring(line, *p, normalized=True), road) for p in pieces]
+    # a one-way road that only an elevated road led to is the foot of a ramp, and nobody can reach it now
+    while elevated:
+        ends = Counter(c for line, _ in kept for c in {_key(p) for p in line.coords})
+        feet = [k for k, (line, road) in enumerate(kept)
+                if _one_way(road) and ends[_key(line.coords[0])] == 1
+                and any(e.distance(Point(line.coords[0])) * DEGREE < 1.0 for e in elevated)]
+        if not feet:
+            break
+        elevated += [kept[k][0] for k in feet]
+        kept = [r for k, r in enumerate(kept) if k not in feet]
+    return kept
+
+
+def _key(p) -> tuple[float, float]:
+    return round(p[0], 7), round(p[1], 7)
+
+
+def write_osm(roads: list[tuple[LineString, dict]], bbox, path: Path) -> None:
+    """The part of the roads inside the area as an OpenStreetMap file for netconvert."""
+    s, w, n, e = bbox
+    nodes: dict[tuple[float, float], int] = {}
+    ways = []
+    for line, road in roads:
+        tags = {"highway": road["class"]}
+        if _flagged(road, "is_link") and road["class"] not in SMALL:
+            tags["highway"] += "_link"
+        names = road["names"] or {}
+        name = dict(names.get("common") or []).get("en") or names.get("primary")
+        if name:
+            tags["name"] = name
+        if _one_way(road):
+            tags["oneway"] = "yes"
+        run = []
+        for p in [*line.coords, None]:
+            if p is not None and w <= p[0] <= e and s <= p[1] <= n:
+                run.append(nodes.setdefault(_key(p), len(nodes) + 1))
+                continue
+            if len(run) > 1:
+                ways.append((run, tags))
+            run = []
+    with open(path, "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<osm version="0.6">\n')
+        for (x, y), i in nodes.items():
+            f.write(f'<node id="{i}" lat="{y}" lon="{x}" version="1"/>\n')
+        for k, (run, tags) in enumerate(ways, 1):
+            f.write(f'<way id="{k}" version="1">' + "".join(f'<nd ref="{i}"/>' for i in run)
+                    + "".join(f"<tag k={quoteattr(a)} v={quoteattr(b)}/>" for a, b in tags.items()) + "</way>\n")
+        f.write("</osm>\n")
+
+
+# --------------------------------------------------------------- buildings
+def write_buildings(buildings: list[dict], net_path: Path, path: Path) -> int:
+    """Outlines in the coordinates of the network; heights only where the data has them."""
+    with open(net_path, encoding="utf-8") as f:
+        head = f.read(20_000)
+    dx, dy = (float(v) for v in re.search(r'netOffset="([^"]+)"', head).group(1).split(","))
+    project = pyproj.Proj(re.search(r'projParameter="([^"]+)"', head).group(1))
+    out = []
+    for b in buildings:
+        shape = shapely.from_wkb(b["geometry"])
+        height = b["height"] or (b["num_floors"] * FLOOR if b["num_floors"] else None)
+        for part in getattr(shape, "geoms", [shape]):
+            corners = [project(x, y) for x, y, *_ in part.exterior.coords[:-1]]
+            out.append({"outline": [[round(x + dx, 2), round(y + dy, 2)] for x, y in corners], "height": height})
+    path.write_text(json.dumps(out), encoding="utf-8")
+    return len(out)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    where = ap.add_mutually_exclusive_group(required=True)
+    where.add_argument("--preset", choices=sorted(PRESETS))
+    where.add_argument("--bbox", help="south,west,north,east in degrees")
+    ap.add_argument("--name", help="output name (default: the preset)")
+    ap.add_argument("--out-dir", default="maps")
+    ap.add_argument("--release", default=RELEASE, help="Overture release; old ones are removed after some months")
+    ap.add_argument("--right-hand", action="store_true", help="right-hand traffic")
+    a = ap.parse_args()
+    bbox = PRESETS[a.preset] if a.preset else tuple(float(v) for v in a.bbox.split(","))
+    if len(bbox) != 4:
+        raise SystemExit("--bbox needs four numbers: south,west,north,east")
+    out, name = Path(a.out_dir), a.name or a.preset or "area"
+    out.mkdir(parents=True, exist_ok=True)
+    osm, net = out / f"{name}.osm", out / f"{name}.net.xml"
+
+    print("downloading roads ...")
+    roads = fetch("transportation/type=segment", bbox,
+                  ["geometry", "subtype", "class", "names", "access_restrictions", "road_flags", "level_rules"], a.release)
+    write_osm(ground_roads(roads), bbox, osm)
+    convert(str(osm), str(net), lefthand=not a.right_hand)
+    print("downloading buildings ...")
+    buildings = fetch("buildings/type=building", bbox, ["geometry", "height", "num_floors"], a.release)
+    print(f"saved {write_buildings(buildings, net, out / f'{name}.buildings.json')} buildings")
+
+
+if __name__ == "__main__":
+    main()

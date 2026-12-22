@@ -53,9 +53,9 @@ jobs:
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install stable-baselines3 gymnasium
-      - name: Install pyarrow (reading Argoverse 2 recordings; its tests are skipped without it)
+      - name: Install pyarrow, pyproj and shapely (Argoverse 2 and Overture Maps; their tests are skipped without them)
         if: matrix.argoverse
-        run: pip install pyarrow
+        run: pip install pyarrow pyproj shapely
       - name: Run tests
         env:
           MPLBACKEND: Agg
