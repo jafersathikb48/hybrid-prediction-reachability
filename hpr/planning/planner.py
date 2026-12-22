@@ -135,7 +135,7 @@ class PlannerConfig:
     queue_gap: float = 8.0             # m: a waiting vehicle this close behind a held one is held too
     junction_patience: float = 2.0     # s the ego waits at its stop line before taking its turn
     hold_steps: int = 1                # a held vehicle may still creep as far as in this many intervals
-    # vehicles level with or behind the ego in the next lanes give way to it (see ``Planner._alongside``)
+    # vehicles level with or behind the ego in the next lanes give way to it (see ``Planner.alongside``)
     alongside: bool = True
     alongside_reach: float = 8.0       # m sideways (two lanes over)
     alongside_behind: float = 40.0     # m behind the ego
@@ -243,15 +243,15 @@ class Planner:
         p = self.params
         band = reach_band(v, self.times, p.max_accel, p.max_decel, max(p.max_speed, v))
         held = self._give_way(state, reach, paths[0]) if paths else frozenset()
-        behind = self._followers(state, reach, fr)
-        stacks = self._held_stacks(reach, held, behind) if (held or behind) else None
+        behind = self.followers(state, reach, fr)
+        stacks = self.held_stacks(reach, held, behind) if (held or behind) else None
         # paths that stay in the ego's lane leave out vehicles level with or behind it in the next lanes:
         # if one of them cuts in, it is the one that has to keep its distance (braking would not help)
-        beside = self._alongside(state, reach) - behind if cfg.alongside else frozenset()
+        beside = self.alongside(state, reach) - behind if cfg.alongside else frozenset()
         lane_now = current_lane(self.ref, fr.s, fr.d)
-        stacks_keep = self._held_stacks(reach, held, behind | beside) if beside else stacks
+        stacks_keep = self.held_stacks(reach, held, behind | beside) if beside else stacks
         if cfg.lane_keeping and any(self._stays(path, lane_now) for path in paths):
-            stacks_keep = self._keeping_stacks(state, reach, stacks_keep, fr.s, lane_now, band)
+            stacks_keep = self.keeping_stacks(state, reach, stacks_keep, fr.s, lane_now, band)
         tables = []
         for path in paths:
             if self._stays(path, lane_now):
@@ -402,7 +402,7 @@ class Planner:
         self._held = frozenset(held)
         return self._held
 
-    def _followers(self, state: WorldState, reach, fr) -> frozenset:
+    def followers(self, state: WorldState, reach, fr) -> frozenset:
         """Vehicles about to join the ego's lane from behind (out of a junction or a slip lane).
 
         Reachability already leaves out vehicles behind the ego *in* its lane:
@@ -440,7 +440,7 @@ class Planner:
                     break
         return frozenset(out)
 
-    def _alongside(self, state: WorldState, reach) -> frozenset:
+    def alongside(self, state: WorldState, reach) -> frozenset:
         """Vehicles in the next lanes, heading the same way, beside the ego or behind it.
 
         Their worst-case and lane-keeping sets cover the edge of the ego's lane
@@ -501,7 +501,7 @@ class Planner:
                     over[i] = max(0.0, -gap)
         return over, yaw, movable, off_map
 
-    def _keeping_stacks(self, state: WorldState, reach, stacks, s_ego: float, lane: int, band: np.ndarray) -> list:
+    def keeping_stacks(self, state: WorldState, reach, stacks, s_ego: float, lane: int, band: np.ndarray) -> list:
         """Per interval, the sets a path keeping to lane ``lane`` is checked against: other lanes'
         sets trimmed at that lane's lines (``table.LaneKeeping``)."""
         keeping = LaneKeeping(self.ref, lane, *self._owner_info(state, reach, s_ego, lane),
@@ -522,7 +522,7 @@ class Planner:
         """Does the path stay in the lane the ego is in (keeping or nudging over within it)?"""
         return path.kind in (KEEP, NUDGE_LEFT, NUDGE_RIGHT) and path.lane == lane_now
 
-    def _held_stacks(self, reach, held: frozenset, behind: frozenset = frozenset()) -> list:
+    def held_stacks(self, reach, held: frozenset, behind: frozenset = frozenset()) -> list:
         """Per interval: every set, with the sets of vehicles that give way held where they are
         and those of vehicles joining behind the ego left out."""
         cfg = self.config

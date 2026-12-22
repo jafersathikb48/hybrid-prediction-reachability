@@ -1,0 +1,131 @@
+"""The motion model behind the agent's actions, and the safety shield."""
+
+import math
+
+import numpy as np
+import pytest
+
+from hpr.env import Goal, ObstacleState, StaticObstacle, VehicleState, WorldState
+from hpr.env.maps import straight_road
+from hpr.env.sim2d import Sim2D
+from hpr.planning import DrivingStack
+from hpr.reachability import ReachabilityConfig
+from hpr.rl.motion import Action, MotionModel
+from hpr.rl.shield import FAILSAFE, PROPOSED, REPLACED, SafetyShield
+
+
+class World:
+    """An ego on a straight road with two lanes its way, and whatever stands or drives there."""
+
+    def __init__(self, obstacles=(), v=8.0):
+        self.map = straight_road()
+        self.lane = max((lane for lane in self.map.lanes.values() if lane.left_id or lane.right_id),
+                        key=lambda lane: lane.length)
+        route = self.lane.centerline
+        x, y = route.point_at(20.0)
+        self.yaw = route.heading_at(20.0)
+        self.ego = VehicleState(float(x), float(y), self.yaw, v)
+        gx, gy = route.point_at(route.length - 5.0)
+        self.sim = Sim2D(self.map, self.ego, Goal(float(gx), float(gy)), [], route=route)
+        self.sim.route_lanes = [self.lane.id]
+        self.stack = DrivingStack.for_sim(self.sim, reachability=ReachabilityConfig(horizon=2.0, ego_reach=False))
+        self.motion = MotionModel(self.stack.planner.ref, self.sim.model.params)
+        self.shield = SafetyShield(self.motion, self.stack.planner)
+        self.obstacles = [self.at(**o) for o in obstacles]
+        self.lane_offset = float(self.motion.road.to_offset(20.0, 0.0))        # the ego's lane, as an action's offset
+
+    def at(self, ahead, side=0.0, v=0.0, kind="vehicle", turn=0.0, id="o1"):
+        c, s = math.cos(self.yaw), math.sin(self.yaw)
+        return ObstacleState(id, kind, self.ego.x + ahead * c - side * s, self.ego.y + ahead * s + side * c,
+                             self.yaw + turn, v, 0.0, 4.5, 1.8)
+
+    def decide(self, action, steps=4):
+        """The shield's decision after the obstacles have been seen for a few steps."""
+        for i in range(steps, -1, -1):
+            seen = [ObstacleState(o.id, o.kind, o.x - 0.2 * i * o.v * math.cos(o.yaw), o.y - 0.2 * i * o.v * math.sin(o.yaw),
+                                  o.yaw, o.v, 0.0, o.length, o.width) for o in self.obstacles]
+            state = WorldState(0.2 * (steps - i), self.ego.copy(), seen, self.sim.goal)
+            _, _, reach = self.stack.perceive(state)
+        return self.shield.filter(action, state, reach)
+
+
+def test_the_rollout_reaches_the_target_speed_and_place():
+    w = World()
+    lo, hi = w.motion.road.limits(20.0)
+    acts = [Action(12.0, w.lane_offset), Action(0.0, w.lane_offset), Action(8.0, hi), Action(8.0, lo)]
+    ro = w.motion.rollout(w.ego, acts, 8.0)
+    assert ro.v[0, -1] == pytest.approx(12.0, abs=0.5)
+    assert ro.v[1, -1] < 0.1
+    for i, target in ((2, hi), (3, lo)):
+        assert w.motion.road.to_offset(ro.s[i, -1], ro.d[i, -1]) == pytest.approx(target, abs=0.3)
+    assert np.all(np.diff(ro.s, axis=1) >= -1e-9)
+    assert np.abs(np.diff(ro.v, axis=1)).max() <= 6.5 * 0.1 + 1e-6
+
+
+def test_driving_an_action_follows_its_rollout():
+    w = World()
+    act = Action(10.0, w.motion.road.limits(20.0)[1])
+    ro = w.motion.rollout(w.ego, [act], 2.0)
+    w.motion.start(act, ro, 0.0)
+    for _ in range(int(round(2.0 / w.sim.dt))):
+        w.sim.apply_control(*w.motion.control(w.sim.get_ego_state(), w.sim.time))
+        w.sim.step()
+    e = w.sim.get_ego_state()
+    assert math.hypot(e.x - ro.x[0, -1], e.y - ro.y[0, -1]) < 0.5
+    assert e.v == pytest.approx(ro.v[0, -1], abs=0.4)
+
+
+def test_a_free_road_leaves_the_action_alone():
+    w = World()
+    act = Action(12.0, w.lane_offset)
+    d = w.shield.filter(act, *_clear(w))
+    assert d.kind == PROPOSED and d.action is act and d.change == 0.0 and not d.intervened
+
+
+def _clear(w):
+    state = WorldState(0.0, w.ego, [], w.sim.goal)
+    return state, w.stack.perceive(state)[2]
+
+
+def test_driving_into_a_parked_car_is_replaced_by_something_close_and_safe():
+    w = World([dict(ahead=16.0, kind="static")], v=8.0)
+    act = Action(10.0, w.lane_offset)
+    d = w.decide(act)
+    assert d.kind == REPLACED and not d.proposed_safe and d.reason.startswith("o1")
+    assert d.clearance >= 0.0 and 0.0 < d.change <= 1.0
+    # nothing it also tried is safe and closer to what was asked for
+    state = WorldState(0.8, w.ego, w.obstacles, w.sim.goal)
+    faster = Action(d.action.speed + 2.5, d.action.offset)
+    assert not w.shield.check([faster], state, w.stack.last_reach).safe[0] \
+        or w.shield.distance(act, faster) >= w.shield.distance(act, d.action)
+
+
+def test_no_way_out_brakes_as_hard_as_it_can():
+    w = World([dict(ahead=8.5, side=s, kind="static", id=f"o{i}") for i, s in enumerate((-7.0, -3.5, 0.0, 3.5, 7.0))],
+              v=11.0)
+    d = w.decide(Action(12.0, w.lane_offset))
+    assert d.kind == FAILSAFE
+    assert d.rollout.v[0, 10] < 11.0 - 5.0
+
+
+def test_a_standing_ego_may_always_stay():
+    w = World([dict(ahead=5.0, kind="static")], v=0.0)
+    assert w.decide(Action(0.0, w.lane_offset)).kind == PROPOSED
+
+
+def test_a_car_beside_the_ego_only_counts_when_it_moves_over():
+    side = 3.5 if World().lane.left_id else -3.5
+    beside = World([dict(ahead=1.0, side=side, v=8.0)])
+    assert beside.decide(Action(8.0, beside.lane_offset)).kind == PROPOSED
+    assert beside.decide(Action(8.0, beside.lane_offset + side)).intervened          # changing into it is not allowed
+    merging = World([dict(ahead=3.0, side=0.8 * side, v=8.0, turn=-math.copysign(math.radians(15.0), side))])
+    d = merging.decide(Action(10.0, merging.lane_offset))
+    assert d.intervened and d.rollout.v[0, 10] < 8.0
+
+
+def test_a_disabled_shield_only_reports():
+    w = World([dict(ahead=14.0, kind="static")], v=9.0)
+    w.shield.enabled = False
+    act = Action(12.0, w.lane_offset)
+    d = w.decide(act)
+    assert d.action is act and not d.intervened and not d.proposed_safe

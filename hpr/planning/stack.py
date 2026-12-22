@@ -125,20 +125,28 @@ class DrivingStack:
         self.tracker.reset()
         self.last_plan = None
 
-    def plan(self, state) -> Plan:
+    def perceive(self, state, intended: Path | None = None):
+        """Screening, prediction and reachability of one step: ``(screened, predicted, sets)``.
+        ``intended`` is the path the ego means to drive (default: its route)."""
         t0 = time.perf_counter()
-        intended = self.last_plan.intended_path() if self.last_plan is not None else self.route
-        screened = self.screener.update(state, intended) if self.use_screening else None
+        screened = self.screener.update(state, intended or self.route) if self.use_screening else None
         t1 = time.perf_counter()
         predicted = self.predictor.update(state, screened)
         t2 = time.perf_counter()
         result = self.reach.update(state, screened, predicted)
         t3 = time.perf_counter()
+        self.last_screening, self.last_prediction, self.last_reach = screened, predicted, result
+        self.timing = {"screening": t1 - t0, "prediction": t2 - t1, "reachability": t3 - t2}
+        return screened, predicted, result
+
+    def plan(self, state) -> Plan:
+        intended = self.last_plan.intended_path() if self.last_plan is not None else None
+        _, _, result = self.perceive(state, intended)
+        t0 = time.perf_counter()
         plan = self.planner.plan(state, result)
-        t4 = time.perf_counter()
+        self.timing["planning"] = time.perf_counter() - t0
         self.tracker.set_plan(plan)
-        self.last_screening, self.last_prediction, self.last_reach, self.last_plan = screened, predicted, result, plan
-        self.timing = {"screening": t1 - t0, "prediction": t2 - t1, "reachability": t3 - t2, "planning": t4 - t3}
+        self.last_plan = plan
         return plan
 
     def control(self, ego, now: float) -> tuple[float, float]:

@@ -176,6 +176,16 @@ class TrafficMemory:
         self.short_errors: dict[int, list[float]] = {0: [], 1: [], 2: []}
         self._short_ref: dict[int, tuple[int, float]] = {}
         self.checked = 0
+        self.map_name: str | None = None
+
+    def start_map(self, name: str) -> None:
+        """Going to drive on the map ``name``. Lanes and destinations belong to one map, so on a
+        new one what was learned about them is dropped; what was learned per type of move stays."""
+        if self.map_name is not None and name != self.map_name:
+            self.groups = {k: b for k, b in self.groups.items() if k[0] != "dest"}
+            self.prior.dest_counts.clear()
+            self.prior.lane_counts.clear()
+        self.map_name = name
 
     # --------------------------------------------------------- grouping
     @staticmethod
@@ -297,7 +307,7 @@ class TrafficMemory:
         arrays = {}
         meta = {"config": self.config.__dict__, "alpha_t": self.alpha_t, "beta_t": self.beta_t,
                 "prior": self.prior.to_dict(), "short": self.short_errors, "checked": self.checked,
-                "groups": []}
+                "map": self.map_name, "groups": []}
         for i, (key, buf) in enumerate(self.groups.items()):
             meta["groups"].append({"key": list(key), "n": buf.n, "head": buf.head})
             arrays[f"raw{i}"] = buf.raw[: buf.n]
@@ -318,6 +328,7 @@ class TrafficMemory:
         mem.prior.load_dict(meta["prior"])
         mem.short_errors = {int(k): list(v) for k, v in meta["short"].items()}
         mem.checked = meta["checked"]
+        mem.map_name = meta.get("map")
         for i, g in enumerate(meta["groups"]):
             key = tuple(g["key"])
             if key[0] in ("dest", "move") and len(key) == 3:

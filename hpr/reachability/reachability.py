@@ -116,7 +116,7 @@ POLICIES = {p.name: p for p in (HYBRID, WORST_CASE, CONSTANT_VELOCITY, HYBRID_PO
 @dataclass
 class ReachabilityConfig:
     policy: ReachabilityPolicy = HYBRID
-    horizon: float = 4.0                 # s, same as prediction
+    horizon: float = 4.0                 # s, at most the prediction's
     dt: float = 0.2                      # s, the planning period
     sensor_margin: float = 0.3           # m added to sets built from raw observations
     static_margin: float = 0.15          # m added to static boxes after averaging
@@ -138,6 +138,7 @@ class ReachabilityConfig:
     rear_heading: float = math.radians(30.0)
     limits: dict = field(default_factory=lambda: dict(DEFAULT_LIMITS))
     ego_limits: MotionLimits | None = None   # default: from the ego's VehicleParams
+    ego_reach: bool = True               # also work out where the ego itself could be (``safe_region``)
     fan_arcs: int = 9
 
     @property
@@ -449,7 +450,7 @@ class Reachability:
             occs.append(occ)
         self._forget_static(seen_static, state.time)
         occs += self._coast(state, occs)
-        ego_reach = self._ego_reach(state, times, ego_lane)
+        ego_reach = self._ego_reach(state, times, ego_lane) if cfg.ego_reach else [EMPTY] * K
         h, r = body_cover(ego.length, ego.width, cfg.cover)
         res = ReachabilityResult(state.time, times, occs, ego_reach, (h, r), policy=pol.name)
         res.compute_time = time.perf_counter() - t0
@@ -621,6 +622,8 @@ class Reachability:
         pol = cfg.policy
         parts = [[] for _ in range(K)]
         kinds = []
+        if modes and len(modes[0].s) > K + 1:         # predicted further ahead than sets are needed
+            modes = [_first_steps(m, K + 1) for m in modes]
         for m in modes:
             margin = m.margin
             if pol.margin_policy:
@@ -717,6 +720,13 @@ class Reachability:
             sets = kinematic_fan(e.x, e.y, e.yaw, e.v, e.length, e.width, lim, times, self.config.fan_arcs,
                                  v_max=self.ego_params.max_speed)
         return sets
+
+
+def _first_steps(mode, n: int):
+    """A prediction mode cut to its first ``n`` times."""
+    return replace(mode, t=mode.t[:n], xy=mode.xy[:n], yaw=mode.yaw[:n], v=mode.v[:n], margin=mode.margin[:n],
+                   s=mode.s[:n], along=None if mode.along is None else mode.along[:n],
+                   extra_margins={k: q[:n] for k, q in mode.extra_margins.items()})
 
 
 def point_in_sets(occ: Occupancy, k: int, pts: np.ndarray, slack: float = 0.0) -> np.ndarray:
