@@ -32,6 +32,7 @@ from .rollouts import full_speed
 from .scenarios import MIX_NAMES
 
 NO_GAP = 10.0                        # m reported when nothing ever came near
+EPISODES_PER_PROCESS = 40            # MetaDrive keeps some memory of every simulator it has built
 
 
 @dataclass(frozen=True)
@@ -84,7 +85,7 @@ def run_episode(env: DrivingEnv, driver, seed: int, mix: str) -> dict:
 
 
 # ------------------------------------------------------------ many episodes
-def _worker(agents, tasks, scenarios, results) -> None:
+def _worker(lane, agents, tasks, scenarios, results) -> None:
     import logging
     logging.disable(logging.INFO)
     full_speed()
@@ -96,7 +97,7 @@ def _worker(agents, tasks, scenarios, results) -> None:
                 ready[i] = make_driver(agents[i], scenarios)
             row = run_episode(*ready[i], seed, mix)
             results.put({"method": agents[i].method, "train_seed": agents[i].seed, **row})
-        results.put(None)
+        results.put(lane)                        # done
     except Exception as e:                       # hand the error to the parent instead of hanging it
         results.put(e)
     finally:
@@ -118,18 +119,29 @@ def evaluate(agents: list[Trained], scenarios, seeds, out, mixes=MIX_NAMES, work
     ctx = mp.get_context("spawn")
     results = ctx.Queue()
     n = max(1, min(workers, len(todo)))
-    procs = [ctx.Process(target=_worker, args=(agents, todo[k::n], scenarios, results), daemon=True) for k in range(n)]
-    for p in procs:
-        p.start()
+    lanes = [todo[k::n] for k in range(n)]
+    procs = {}
+
+    def start(k: int) -> bool:
+        """The next episodes of lane ``k`` in a new process."""
+        tasks, lanes[k] = lanes[k][:EPISODES_PER_PROCESS], lanes[k][EPISODES_PER_PROCESS:]
+        if tasks:
+            procs[k] = ctx.Process(target=_worker, args=(k, agents, tasks, scenarios, results), daemon=True)
+            procs[k].start()
+        return bool(tasks)
+
+    for k in range(n):
+        start(k)
     left, count = n, 0
     with open(out, "a", encoding="utf-8") as f:
         while left:
             row = results.get()
-            if row is None:
-                left -= 1
+            if isinstance(row, int):
+                procs[row].join(timeout=20)
+                left -= not start(row)
                 continue
             if isinstance(row, Exception):
-                for p in procs:
+                for p in procs.values():
                     p.terminate()
                 raise row
             row = _plain(row)
@@ -139,8 +151,6 @@ def evaluate(agents: list[Trained], scenarios, seeds, out, mixes=MIX_NAMES, work
             count += 1
             if progress is not None:
                 progress(count, len(todo), row)
-    for p in procs:
-        p.join(timeout=20)
     return rows
 
 

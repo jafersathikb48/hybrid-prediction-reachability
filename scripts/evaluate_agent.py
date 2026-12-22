@@ -2,6 +2,7 @@
 
     python scripts/evaluate_agent.py                               # all agents in outputs/agents
     python scripts/evaluate_agent.py --episodes 20 --workers 8
+    python scripts/evaluate_agent.py --dense --out outputs/evaluation_dense    # with more obstacles
     python scripts/evaluate_agent.py --replot                      # tables and figures from saved results
 
 Writes to ``--out``: ``episodes.jsonl`` (one line per episode; a stopped run is continued),
@@ -22,7 +23,7 @@ import numpy as np
 from hpr.rl.evaluation import (convergence_step, evaluate, find_agents, learning_curve, load_rows, make_driver, report,
                                run_episode, summarise)
 from hpr.rl.plots import plot_learning, plot_metrics, plot_trajectories
-from hpr.rl.scenarios import MIX_NAMES, BuiltInScenarios, MetaDriveScenarios
+from hpr.rl.scenarios import MIX_NAMES, BuiltInScenarios, MetaDriveScenarios, dense_traffic
 
 
 def drive_for_plots(agents, scenarios, seeds) -> list[dict]:
@@ -45,7 +46,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--agents", default="outputs/agents", help="folder of trained agents")
     ap.add_argument("--methods", nargs="*", help="only these methods")
-    ap.add_argument("--episodes", type=int, default=50, help="test episodes per obstacle mix (seeds from 0)")
+    ap.add_argument("--episodes", type=int, default=50, help="test episodes per obstacle mix")
+    ap.add_argument("--dense", action="store_true", help="the harder test: up to twice as many obstacles, on other roads")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", default="outputs/evaluation")
     ap.add_argument("--plot-seeds", type=int, nargs=4, default=(3, 4, 11, 22), help="episode drawn for each mix")
@@ -58,7 +60,8 @@ def main() -> None:
     agents = [g for g in find_agents(a.agents) if not a.methods or g.method in a.methods]
     if not agents:
         raise SystemExit(f"no trained agents in {a.agents}; train one with scripts/train_agent.py")
-    scenarios = BuiltInScenarios() if a.built_in else MetaDriveScenarios(fresh=True)
+    scenarios = BuiltInScenarios() if a.built_in else MetaDriveScenarios(dense_traffic() if a.dense else None, fresh=True)
+    first = 100 if a.dense else 0                # seed of the first test episode
     t0 = time.time()
 
     def progress(n, total, row):
@@ -68,7 +71,7 @@ def main() -> None:
     if a.replot:
         rows = load_rows(out / "episodes.jsonl")
     else:
-        rows = evaluate(agents, scenarios, range(a.episodes), out / "episodes.jsonl", workers=a.workers,
+        rows = evaluate(agents, scenarios, range(first, first + a.episodes), out / "episodes.jsonl", workers=a.workers,
                         progress=progress)
     known = {(g.method, g.seed) for g in agents}
     rows = [r for r in rows if (r["method"], r["train_seed"]) in known]

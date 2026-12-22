@@ -55,7 +55,7 @@ def test_agents_are_found_and_driven(agents):
     assert a["reward"] == pytest.approx(sum(v for k, v in a["terms"].items() if k != "shield"))
 
 
-def test_parallel_evaluation_continues_where_it_stopped(agents, tmp_path):
+def test_parallel_evaluation_continues_where_it_stopped(agents, tmp_path, monkeypatch):
     out = tmp_path / "episodes.jsonl"
     rows = evaluate(agents, SOURCE, range(1), out, mixes=("only_static",), workers=2)
     assert len(rows) == 2 == len(load_rows(out))
@@ -63,6 +63,9 @@ def test_parallel_evaluation_continues_where_it_stopped(agents, tmp_path):
     rows = evaluate(agents, SOURCE, range(1), out, mixes=("only_static", "mostly_static"), workers=1,
                     progress=lambda n, total, row: seen.append((total, row["mix"])))
     assert len(rows) == 4 and seen == [(2, "mostly_static")] * 2
+    monkeypatch.setattr("hpr.rl.evaluation.EPISODES_PER_PROCESS", 1)              # a new process for each
+    rows = evaluate(agents, SOURCE, range(2), out, mixes=("only_static",), workers=2)
+    assert len(rows) == 6 == len({(r["train_seed"], r["seed"], r["mix"]) for r in rows})
 
 
 def fake(method, train_seed, mix, outcome, reward, gap=1.0):

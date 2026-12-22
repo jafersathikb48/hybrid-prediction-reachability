@@ -14,6 +14,14 @@ from dataclasses import dataclass, field, replace
 MIX_NAMES = ("only_static", "mostly_static", "mostly_dynamic", "only_dynamic")
 
 
+def dense_traffic():
+    """The harder test: up to twice as many obstacles as in training, and fewer crossing drivers
+    that give way. No method is trained or adjusted on it."""
+    from hpr.env.metadrive_sim import MetaDriveConfig
+    from hpr.env.metadrive_traffic import ObstacleConfig
+    return MetaDriveConfig(obstacles=ObstacleConfig(spacing=12.0, static_gap=14.0, polite_share=0.25))
+
+
 @dataclass
 class MetaDriveScenarios:
     """MetaDrive's random roads with the obstacle mixes of ``hpr.env.metadrive_traffic``.
@@ -72,4 +80,4 @@ class BuiltInScenarios:
         pass
 
 
-__all__ = ["MIX_NAMES", "MetaDriveScenarios", "BuiltInScenarios"]
+__all__ = ["MIX_NAMES", "MetaDriveScenarios", "BuiltInScenarios", "dense_traffic"]
