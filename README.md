@@ -37,7 +37,28 @@ The agent is trained and tested in MetaDrive, on a new random road every episode
 
 ## Results
 
-The first agents are being trained. Success, collision, reward, path length, time to goal, obstacle distance and convergence are measured on test roads by `scripts/evaluate_agent.py`; the tables and trajectory plots will be added here.
+200 test episodes: 50 roads that were not used in training, each with the four obstacle mixes. These are the results of the first of five training seeds; the other four and the comparison with published methods follow.
+
+| Metric | Only static | Mostly static | Mostly dynamic | Only dynamic | All |
+|---|---:|---:|---:|---:|---:|
+| Success rate | 100% | 100% | 100% | 100% | 100% |
+| Collision rate | 0% | 0% | 0% | 0% | 0% |
+| Average episodic reward | 40.8 | 35.7 | 32.9 | 34.0 | 35.8 |
+| Path length | 355 m | 357 m | 358 m | 358 m | 357 m |
+| Path length / route length | 0.97 | 0.97 | 0.98 | 0.98 | 0.97 |
+| Time to goal | 32.6 s | 42.7 s | 52.4 s | 53.3 s | 45.3 s |
+| Minimum obstacle distance | 1.05 m | 1.00 m | 1.34 m | 5.53 m | 2.23 m |
+| Actions changed by the shield | 15% | 28% | 20% | 11% | 18% |
+
+- **No collision and no failure in 200 episodes.** The true failure rate can still be up to about 1.5% (95% confidence): in an earlier pass over the same episodes, when the simulator was not yet rebuilt for each, the car left the road once.
+- **Convergence:** 109,000 of 600,000 training decisions until the average reward reached 90% of its final value. The shield already prevents nearly all failures in the first episodes. What the agent learns is to drive well inside it: from the first to the last tenth of the training the average speed rises from 7.0 to 8.5 m/s, the penalties for jerk and weaving fall by about two thirds, and the shield has to change 16% of the actions instead of 24%.
+- **Minimum obstacle distance** is the smallest gap between the two bodies in an episode, averaged over episodes. It is about 1 m where parked cars have to be passed; episodes without any obstacle nearby count as 10 m.
+
+<img src="docs/results/agent/trajectories.png" alt="Four test roads seen from above, one for each obstacle mix, with the path of the agent from source to destination around parked and moving vehicles">
+
+<img src="docs/results/agent/learning.png" alt="Average reward and share of episodes that reach the goal over 600,000 training decisions">
+
+All tables are in [docs/results/agent](docs/results/agent/results.md).
 
 ### Prediction on real traffic
 
@@ -234,7 +255,7 @@ python scripts\evaluate_agent.py --episodes 10 --workers 8
 python scripts\evaluate_agent.py --replot                     # tables and figures from saved results
 ```
 
-Test episodes use seeds from 0, training episodes from 1000, so no road is seen in both. Tables, learning curves and trajectory plots go to `outputs\evaluation`.
+Test episodes use seeds from 0, training episodes from 1000, so no road is seen in both. The simulator is rebuilt for every test episode, which makes each one repeat exactly whatever was driven before it. Tables, learning curves and trajectory plots go to `outputs\evaluation`.
 
 ### Driving with a trained agent
 
@@ -271,7 +292,7 @@ Demos and evaluations of the single modules are listed on their pages under [doc
 ## Testing
 
 ```powershell
-pytest                          # all 290 tests, about three minutes
+pytest                          # all 334 tests, about four minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 

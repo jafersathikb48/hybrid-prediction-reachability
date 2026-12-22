@@ -229,11 +229,22 @@ def summarise(rows: list[dict], convergence: dict | None = None) -> dict:
 # ------------------------------------------------------------ learning curve
 def learning_curve(folder, window: int = 100) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Training steps, and the reward and success rate over the last ``window`` episodes."""
-    rows = load_rows(Path(folder) / "episodes.jsonl")
+    rows = _without_repeats(load_rows(Path(folder) / "episodes.jsonl"))
     steps = np.array([r["step"] for r in rows], dtype=float)
     reward = np.array([r["reward"] - r["terms"].get("shield", 0.0) for r in rows], dtype=float)
     goal = np.array([r["outcome"] == GOAL for r in rows], dtype=float)
     return steps, _rolling(reward, window), _rolling(goal, window)
+
+
+def _without_repeats(rows: list[dict]) -> list[dict]:
+    """The episodes that count: a run that was stopped goes on from its last saved step, and what it
+    had driven after that step is driven again."""
+    kept, first = [], math.inf
+    for r in reversed(rows):
+        if r["step"] <= first:
+            kept.append(r)
+            first = r["step"]
+    return kept[::-1]
 
 
 def _rolling(x: np.ndarray, window: int) -> np.ndarray:
@@ -246,16 +257,15 @@ def _rolling(x: np.ndarray, window: int) -> np.ndarray:
 
 
 def convergence_step(steps: np.ndarray, reward: np.ndarray, share: float = 0.9, window: int = 100) -> float:
-    """First training step from which the smoothed reward stays above ``share`` of the way from
-    where it started to where it ended."""
+    """Training steps until the smoothed reward first reaches ``share`` of its final value, the mean
+    over the last ``window`` episodes. Not a number for an agent that ends without a positive reward."""
     if len(steps) < 2 * window:
         return math.nan
     steps, reward = steps[window - 1:], reward[window - 1:]               # full windows only
-    start, end = reward[0], float(np.mean(reward[-window:]))
-    if end <= start:
+    end = float(np.mean(reward[-window:]))
+    if end <= 0.0:
         return math.nan
-    below = np.nonzero(reward < start + share * (end - start))[0]
-    return float(steps[0] if not len(below) else steps[min(below[-1] + 1, len(steps) - 1)])
+    return float(steps[np.argmax(reward >= share * end)])
 
 
 # ------------------------------------------------------------------- report

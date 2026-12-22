@@ -44,6 +44,8 @@ class TD3Settings:
     target_clip: float = 0.5         # ... clipped here
     layers: tuple = (256, 256, 256)
     max_grad_norm: float = 10.0
+    action_penalty: float = 0.01     # on the squared policy outputs before tanh: keeps actions off their limits,
+                                     # where the policy would stop learning
     replay_alpha: float = 0.6        # composite prioritised replay: how strongly priorities count, ...
     replay_mix: float = 0.5          # ... the share of the reward in them (the rest is the critics' error), ...
     replay_weight: float = 0.4       # ... and the correction for drawing unevenly, which grows to 1
@@ -166,9 +168,10 @@ class TD3:
         self.critic_step.step()
         self.updates += 1
         if self.updates % cfg.policy_delay == 0:
-            score = self.critics[0](torch.cat([obs, torch.tanh(self.actor(obs))], dim=1)).mean()
+            free = self.actor(obs)
+            score = self.critics[0](torch.cat([obs, torch.tanh(free)], dim=1)).mean()
             self.actor_step.zero_grad()
-            (-score).backward()
+            (cfg.action_penalty * (free ** 2).mean() - score).backward()
             self.actor_step.step()
             with torch.no_grad():
                 for slow, fast in ((self.slow_actor, self.actor), (self.slow_critics, self.critics)):

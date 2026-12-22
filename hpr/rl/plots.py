@@ -18,6 +18,7 @@ TEXT, TEXT_2, AXIS, GRID = "#191919", "#666666", "#bbbbbb", "#e6e6e6"
 STANDING, MOVING = "#3d3d3d", "#8f8f8f"
 PALETTE = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647",
            "#8a5a2b")
+PANEL = 1.35                                 # width over height of a trajectory panel
 COLOURS = {m: PALETTE[i % len(PALETTE)] for i, m in enumerate(RL_METHODS)}
 
 
@@ -96,13 +97,15 @@ def plot_metrics(summary: dict, path, keys=("success", "collision", "reward", "m
             if len(methods) <= 2:
                 for q, v in zip(x, mean):
                     if math.isfinite(v):
-                        ax.annotate(f"{v:.{digits if v < 10 else 0}f}", (q, max(v, 0.0)), (0, 2), textcoords="offset points",
+                        ax.annotate(f"{v:.{digits}f}", (q, max(v, 0.0)), (0, 2), textcoords="offset points",
                                     ha="center", va="bottom", fontsize=7, color=TEXT)
         ax.set_title(label, loc="left", fontsize=9.5, color=TEXT)
         ax.set_xticks(range(len(groups)), [g.replace("_", "\n") for g in groups])
         _style(ax)
         if key == "success":
             ax.set_ylim(0, 108)
+        elif key == "collision":
+            ax.set_ylim(0, max(5.0, ax.get_ylim()[1]))
     if len(methods) > 1:
         fig.legend(*np.atleast_1d(axes)[0].get_legend_handles_labels(), loc="outside lower center", ncol=len(methods),
                    frameon=False, fontsize=8, labelcolor=TEXT)
@@ -120,6 +123,8 @@ def draw_trajectories(ax, lane_map, route, drives: dict, title: str = "") -> Non
 
     from hpr.env.render import draw_map
     lo, hi = route.min(axis=0) - 22.0, route.max(axis=0) + 22.0
+    size = np.maximum(hi - lo, (hi - lo)[::-1] * (PANEL, 1.0 / PANEL))            # fill the panel
+    lo, hi = (lo + hi - size) / 2, (lo + hi + size) / 2
     draw_map(ax, lane_map, region=(lo[0], hi[0], lo[1], hi[1]))
     first = next(iter(drives.values()))[0]
     tracks: dict[str, list] = {}
@@ -145,7 +150,8 @@ def draw_trajectories(ax, lane_map, route, drives: dict, title: str = "") -> Non
                     mew=1.0, zorder=8)
     ax.plot(*route[0], marker="o", color=TEXT, ms=7, mec="white", mew=1.0, zorder=7)
     ax.plot(*route[-1], marker="*", color=TEXT, ms=13, mec="white", mew=0.8, zorder=7)
-    ax.set(xlim=(lo[0], hi[0]), ylim=(lo[1], hi[1]), xlabel="", ylabel="")
+    ax.set(xlim=(lo[0], hi[0]), ylim=(lo[1], hi[1]), xlabel="", ylabel="metres")
+    ax.yaxis.label.set(color=TEXT_2, fontsize=7)
     ax.set_aspect("equal")
     ax.tick_params(labelsize=7, colors=TEXT_2, length=2)
     for s in ax.spines.values():
@@ -159,11 +165,8 @@ def plot_trajectories(panels: list[dict], path) -> str:
     from matplotlib.lines import Line2D
     cols = 2 if len(panels) > 1 else 1
     rows = math.ceil(len(panels) / cols)
-    shape = [np.ptp(p["route"], axis=0) + 44.0 for p in panels]
-    heights = [max(5.4 * s[1] / s[0] for s in shape[r * cols:(r + 1) * cols]) for r in range(rows)]
-    heights = [min(max(h, 1.8), 6.0) for h in heights]
-    fig, axes = plt.subplots(rows, cols, figsize=(5.6 * cols, sum(heights) + 0.35 * rows + 0.5), layout="constrained",
-                             gridspec_kw={"height_ratios": heights}, squeeze=False)
+    fig, axes = plt.subplots(rows, cols, figsize=(5.6 * cols, (5.6 / PANEL + 0.25) * rows + 0.4), layout="constrained",
+                             squeeze=False)
     for ax, p in zip(axes.flat, panels):
         draw_trajectories(ax, p["map"], p["route"], p["drives"], p["title"])
     for ax in list(axes.flat)[len(panels):]:

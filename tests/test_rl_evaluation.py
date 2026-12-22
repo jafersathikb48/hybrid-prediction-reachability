@@ -88,9 +88,13 @@ def test_summary_is_mean_and_spread_over_training_seeds():
 def test_convergence_step(agents):
     steps, reward, goal = learning_curve(agents[0].folder)
     assert reward[-1] == pytest.approx(40.0, abs=0.5) and goal[-1] == 1.0        # the shield term is left out
-    # the smoothed reward passes 90 % of its rise a little after 90 % of the ramp
+    # the smoothed reward passes 90 % of its final value a little after 90 % of the ramp
     assert convergence_step(steps, reward) == pytest.approx(200 * 325, rel=0.1)
     assert np.isnan(convergence_step(steps[:50], reward[:50]))
+    assert np.isnan(convergence_step(steps, reward - 100.0))                     # never earned anything
+    dip = reward.copy()
+    dip[-150:-120] -= 10.0                                                       # a bad stretch later does not count
+    assert convergence_step(steps, dip) == convergence_step(steps, reward)
 
 
 def test_figures_are_drawn(agents, tmp_path):
@@ -102,3 +106,12 @@ def test_figures_are_drawn(agents, tmp_path):
     for path in (plot_learning(agents, tmp_path / "a.png"), plot_metrics(summarise(rows), tmp_path / "b.png"),
                  plot_trajectories([panel], tmp_path / "c.png")):
         assert open(path, "rb").read(4) == b"\x89PNG"
+
+
+def test_learning_curve_of_a_continued_run(tmp_path):
+    """Stopped at step 50, continued from the state saved at step 30."""
+    steps = [10, 20, 30, 40, 50, 35, 45, 60]
+    rows = [{"step": s, "reward": float(i), "terms": {}, "outcome": "goal"} for i, s in enumerate(steps)]
+    (tmp_path / "episodes.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+    kept, reward, _ = learning_curve(tmp_path, window=1)
+    assert list(kept) == [10, 20, 30, 35, 45, 60] and list(reward) == [0, 1, 2, 5, 6, 7]

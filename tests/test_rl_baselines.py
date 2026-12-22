@@ -304,6 +304,27 @@ def test_composite_replay_prefers_errors_and_large_rewards():
     assert 0 < (~often).sum() and w[0][often].max() < 0.2 * w[0][~often].min()      # drawn often: counts less
 
 
+def test_td3_policy_stays_off_its_limits():
+    torch = pytest.importorskip("torch", reason="PyTorch is not installed")
+    from hpr.rl.baselines.td3 import TD3, TD3Settings
+    rng = np.random.default_rng(0)
+    replay = Replay(2000, 3, 2)
+    replay.count = 2000
+    replay.obs[:], replay.next_obs[:] = rng.normal(size=(2, 2000, 3))
+    replay.action[:], replay.end[:] = rng.uniform(-1, 1, (2000, 2)), 1.0
+    replay.reward[:] = 5.0 * replay.action[:, 0]                                    # more is always better
+    largest = {}
+    for penalty in (0.0, 0.01):
+        learner = TD3(3, 2, TD3Settings(layers=(32, 32), learning_rate=3e-3, action_penalty=penalty), 0)
+        for _ in range(1500):
+            learner.update(replay, rng.integers(0, 2000, 64), np.ones(64, np.float32))
+        with torch.no_grad():
+            free = learner.actor(torch.as_tensor(replay.obs[:500].astype(np.float32)))[:, 0]
+        largest[penalty] = float(free.median())
+        assert np.tanh(largest[penalty]) > 0.9                                      # both learn to ask for more
+    assert largest[0.01] < 4.0 < largest[0.0]
+
+
 def test_actor_policy(tmp_path):
     rng = np.random.default_rng(0)
     w = {"noise": np.array(0.1), "relu.w0": rng.normal(size=(8, 3)), "relu.b0": np.zeros(8),

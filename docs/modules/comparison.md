@@ -48,4 +48,6 @@ This method does not learn to drive. Its five seeds differ in how the predictors
 
 ## Settings
 
+Both TD3 methods add a small penalty on the size of the policy's outputs before they are squashed into the action range (0.01 times their mean square). The papers do not mention one. Without it the policy of CLS-TD3 got stuck: after 60,000 decisions about two thirds of its actions were at full speed or full offset, and training no longer improved it.
+
 TD3 settings are in `TD3Settings`, those of the controllers in `MPCConfig`, `ConformalConfig` and `ZonotopeConfig`, all in `hpr/rl/baselines/`. PPO uses `PPOSettings`.

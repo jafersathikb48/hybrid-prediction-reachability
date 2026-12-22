@@ -16,12 +16,19 @@ MIX_NAMES = ("only_static", "mostly_static", "mostly_dynamic", "only_dynamic")
 
 @dataclass
 class MetaDriveScenarios:
-    """MetaDrive's random roads with the obstacle mixes of ``hpr.env.metadrive_traffic``."""
+    """MetaDrive's random roads with the obstacle mixes of ``hpr.env.metadrive_traffic``.
+
+    MetaDrive reuses vehicles and its physics world, so an episode differs a little with what was
+    driven before it. With ``fresh`` the simulator is rebuilt for every episode, which then only
+    depends on its seed and mix: slower to start, and what tests need."""
 
     config: object | None = None             # hpr.env.metadrive_sim.MetaDriveConfig
+    fresh: bool = False
     _sim: object = field(default=None, repr=False)
 
     def start(self, seed: int, mix: str):
+        if self.fresh:
+            self.close()
         if self._sim is None:
             from hpr.env.metadrive_sim import MetaDriveSim
             self._sim = MetaDriveSim(self.config)

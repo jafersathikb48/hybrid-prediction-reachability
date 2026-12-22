@@ -13,6 +13,7 @@ from hpr.env.metadrive_sim import MetaDriveConfig, MetaDriveSim  # noqa: E402
 from hpr.env.metadrive_traffic import MIXES  # noqa: E402
 from hpr.planning import DrivingStack  # noqa: E402
 from hpr.rl.motion import Action, MotionModel  # noqa: E402
+from hpr.rl.scenarios import MetaDriveScenarios  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -254,3 +255,16 @@ def test_jammed_vehicles_are_taken_off_the_road(sim):
     car.set_velocity([0.0, 0.0])
     run(sim, 0.2, accel=0.5)
     assert car not in manager.driving and name not in [o.id for o in sim.true_obstacles()]
+
+
+def test_a_fresh_simulator_forgets_the_episodes_before(sim):
+    sim.close()                                                  # room for the one below
+    source = MetaDriveScenarios(MetaDriveConfig(sensor=None), fresh=True)
+    after = []
+    for others in ((), ((7, "only_dynamic"),)):
+        for seed, mix in (*others, (0, "only_dynamic")):
+            one = source.start(seed, mix)
+            run(one, 15.0, accel=0.3)
+        after.append(picture(one))
+    source.close()
+    assert np.array_equal(*after)

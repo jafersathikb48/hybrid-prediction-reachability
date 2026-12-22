@@ -58,7 +58,7 @@ def main() -> None:
     agents = [g for g in find_agents(a.agents) if not a.methods or g.method in a.methods]
     if not agents:
         raise SystemExit(f"no trained agents in {a.agents}; train one with scripts/train_agent.py")
-    scenarios = BuiltInScenarios() if a.built_in else MetaDriveScenarios()
+    scenarios = BuiltInScenarios() if a.built_in else MetaDriveScenarios(fresh=True)
     t0 = time.time()
 
     def progress(n, total, row):
