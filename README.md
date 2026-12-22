@@ -26,7 +26,7 @@ The agent is trained and tested in MetaDrive, on a new random road every episode
 |---|---|
 | **Learning agent** | PPO with two small networks. Its action is a target speed (0 to 12 m/s) and a lateral place on the road; pure pursuit and a PID controller drive it. |
 | **What it sees** | The ego and the road ahead, the 6 nearest obstacles that matter with their predicted places 1 to 4 s ahead, the learned margin at each time and the kind of prediction failure, and 16 rays to the reachable sets. |
-| **Safety shield** | Checks the swept body of the next 2 s against every reachable set and the road's edges. Unsafe actions are replaced by the closest safe one of up to about 100 alternatives; when none is safe, by the one that stays clear longest, full braking included. |
+| **Safety shield** | Checks the swept body of the next 2 s against every reachable set and the road's edges. Unsafe actions are replaced by the closest safe one of up to about 100 alternatives; when none is safe, by the one most likely to stay clear longest, full braking included. |
 | **Learned safety margins** | Conformal margins from the errors of vehicles already seen, per destination and type of move, scaled to each vehicle and adapted online. |
 | **Failure responses** | Four kinds of prediction failure (wrong destination, sudden speed change, unexplained behaviour, lost track), each with its own reachable set. |
 | **Obstacle screening** | Drops what cannot reach the ego and marks the rest static, low-risk or high-risk, so only risky vehicles are predicted in detail. |
@@ -116,9 +116,9 @@ An episode is cut off in training when the ego has not moved on for 25 s; its va
 1. **Roll out.** The action is simulated 2 s ahead with the same control law that will drive it, on a bicycle model. In MetaDrive the car ends up within about 0.45 m of this in 95% of cases after 2 s, and it is renewed every 0.2 s.
 2. **Check.** The body swept over each 0.2 s interval must stay 0.15 m clear of every reachable set of that interval, and inside the road.
 3. **Replace.** If it does not, other speeds are tried on every lane, on the current line and on the one asked for, and the safe action closest to the agent's is taken.
-4. **Fail-safe.** If none is safe, the action that meets a set latest is taken, with full braking among the options.
+4. **Fail-safe.** If none is safe, the action is taken that meets a set latest and stays clear, for longest and by most, of where each vehicle will most likely be. Full braking is among the options.
 
-Two rules keep it from freezing the car. Standing still is always allowed, and moving away from a set that is already too close is never forbidden. While an action keeps to the ego's lane, traffic beside it is trusted to stay in its own lane until it starts to move over, as in responsibility-sensitive safety; an action that leaves the lane is checked against every set in full.
+Two rules keep it from freezing the car. Standing still is allowed even inside a set, and moving away from a set that is already too close is never forbidden; but a stopping place outside every set comes first, and when a vehicle is likely to run into the ego, standing or not, the shield looks for a way out. While an action keeps to the ego's lane, traffic beside it is trusted to stay in its own lane until it starts to move over, as in responsibility-sensitive safety; an action that leaves the lane is checked against every set in full.
 
 ### Prediction, margins and reachable sets
 
@@ -250,7 +250,7 @@ Demos and evaluations of the single modules are listed on their pages under [doc
 ## Testing
 
 ```powershell
-pytest                          # all 276 tests, about three minutes
+pytest                          # all 280 tests, about three minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 

@@ -289,8 +289,29 @@ class RouteReference:
             self.left_offsets[i] = tuple(left)
             self.right_offsets[i] = tuple(right)
             self.left_edge[i], self.right_edge[i] = le, re
+        self._fill_gaps()
+        for i, lid in enumerate(self.lane_id):
             if lid is not None and not self.in_junction[i]:
                 self._oncoming_at(i, cache)
+
+    def _fill_gaps(self, longest: float = 3.0) -> None:
+        """Side lanes missing for no more than ``longest`` metres are there all the same: where two pieces
+        of road join in a bend, the end of the neighbouring lane is not quite level with the route's.
+        Without this the road would seem to narrow to one lane at such a joint."""
+        n, most = len(self.s), max(1, int(round(longest / self.step)))
+        for offsets, edges, side in ((self.left_offsets, self.left_edge, 1.0),
+                                     (self.right_offsets, self.right_edge, -1.0)):
+            for q in range(self.max_side_lanes):         # the q-th lane on this side, nearest first
+                seen = [i for i in range(n) if len(offsets[i]) > q]
+                for a, b in zip(seen, seen[1:]):
+                    if not 1 < b - a <= most + 1:
+                        continue
+                    for k in range(a + 1, b):
+                        if len(offsets[k]) == q:
+                            w = (k - a) / (b - a)
+                            centre = (1.0 - w) * offsets[a][q] + w * offsets[b][q]
+                            offsets[k] = (*offsets[k], centre)
+                            edges[k] = centre + side * self.width[k] / 2.0
 
     def _oncoming_at(self, i: int, cache: dict) -> None:
         """The oncoming lane next to the corridor, on the road-centre side."""

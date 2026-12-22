@@ -11,7 +11,7 @@ from hpr.env.sim2d import Sim2D
 from hpr.planning import DrivingStack
 from hpr.reachability import ReachabilityConfig
 from hpr.rl.motion import Action, MotionModel
-from hpr.rl.shield import FAILSAFE, PROPOSED, REPLACED, SafetyShield
+from hpr.rl.shield import FAILSAFE, PROPOSED, REPLACED, SafetyShield, _Context
 
 
 class World:
@@ -106,6 +106,18 @@ def test_no_way_out_brakes_as_hard_as_it_can():
     d = w.decide(Action(12.0, w.lane_offset))
     assert d.kind == FAILSAFE
     assert d.rollout.v[0, 10] < 11.0 - 5.0
+
+
+def test_beside_a_car_that_could_be_anywhere_the_fail_safe_keeps_away_from_it():
+    left = 1.0 if World().lane.left_id else -1.0             # the side the ego's road goes on
+    w = World([dict(ahead=1.0, side=3.0 * left, v=6.0)], v=6.0)
+    into, beside, across = (Action(8.0, w.lane_offset + y * left) for y in (3.5, 0.0, 2.0))
+    state = WorldState(0.0, w.ego, w.obstacles, w.sim.goal)
+    reach = w.stack.perceive(state)[2]
+    res = w.shield.check([into, across, beside], state, reach)
+    res.conflict[:] = True                                   # inside its set from the start, whatever the ego does
+    _, likely = _Context(w.shield, state, reach).likely_bodies()
+    assert w.shield._least_bad(res, w.shield._likely_gaps(res, likely).min(axis=2)) == 2
 
 
 def test_a_standing_ego_may_always_stay():

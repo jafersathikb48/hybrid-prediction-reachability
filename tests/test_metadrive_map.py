@@ -101,3 +101,35 @@ def test_lanes_beside_the_route_run_on_across_road_joints_and_junctions(network)
     beside = [ref.right_offsets[i] for i in range(int(ref.goal_s))]
     assert all(len(b) == 1 and b[0] == pytest.approx(-W, abs=0.05) for b in beside)
     assert not any(ref.left_offsets)
+
+
+class BendLane:
+    """A lane round a left bend about (0, 0), from angle ``a`` to ``b`` (radians)."""
+
+    metadrive_type = "LANE_SURFACE_STREET"
+
+    def __init__(self, radius, a, b, width=W):
+        self.radius, self.a, self.width = radius, a, width
+        self.length = radius * (b - a)
+
+    def position(self, s, lateral):
+        q = self.a + s / self.radius
+        r = self.radius - lateral
+        return np.array([r * math.cos(q), r * math.sin(q)])
+
+    def width_at(self, s):
+        return self.width
+
+
+def test_the_road_keeps_its_width_where_two_pieces_join_in_a_bend():
+    from hpr.planning.reference import RouteReference
+    names = "ABCDEF"
+    bend = [math.radians(30.0 * i) for i in range(len(names))]
+    pieces = [[BendLane(15.0 + k * W, a, b) for k in range(3)] for a, b in zip(bend, bend[1:])]
+    m = lane_map_from_road_network(Network({a: {b: piece} for a, b, piece in zip(names, names[1:], pieces)}))
+    for lane in range(3):
+        ids = [f"{a}|{b}|{lane}" for a, b in zip(names, names[1:])]
+        ref = RouteReference(m, m.lane_path(ids), ids)
+        n = int(ref.goal_s) - 1
+        assert np.allclose((ref.left_edge - ref.right_edge)[1:n], 3 * W, atol=0.3)
+        assert all(len(ref.left_offsets[i]) == lane and len(ref.right_offsets[i]) == 2 - lane for i in range(1, n))

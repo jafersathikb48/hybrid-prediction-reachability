@@ -28,7 +28,7 @@ from hpr.prediction import TrafficMemory
 from .env import DrivingEnv
 from .methods import RL_METHODS
 from .policy import Policy
-from .rollouts import RewardScale, Simulators
+from .rollouts import RewardScale, Simulators, full_speed
 
 
 @dataclass
@@ -77,6 +77,7 @@ def train(scenarios, out, method: str = "hybrid", seed: int = 0, settings: PPOSe
     """
     import torch
 
+    full_speed()
     torch.set_num_threads(1)                     # the networks are small: more threads only get in each other's way
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

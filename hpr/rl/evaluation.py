@@ -28,6 +28,7 @@ import numpy as np
 from .env import COLLISION, GOAL, OFF_ROAD, TIMEOUT, DrivingEnv
 from .methods import RL_METHODS
 from .policy import Policy
+from .rollouts import full_speed
 from .scenarios import MIX_NAMES
 
 NO_GAP = 10.0                        # m reported when nothing ever came near
@@ -74,6 +75,7 @@ def run_episode(env: DrivingEnv, driver, seed: int, mix: str) -> dict:
 def _worker(agents, tasks, scenarios, results) -> None:
     import logging
     logging.disable(logging.INFO)
+    full_speed()
     try:
         ready = {}
         for i, seed, mix in tasks:

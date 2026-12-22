@@ -2,6 +2,7 @@
 
 import json
 import math
+import sys
 
 import numpy as np
 import pytest
@@ -15,7 +16,7 @@ from hpr.rl.methods import RL_METHODS  # noqa: E402
 from hpr.rl.observation import BASE_FEATURES, EGO_FEATURES, ObservationConfig, ray_distances  # noqa: E402
 from hpr.rl.policy import Policy  # noqa: E402
 from hpr.rl.reward import RewardConfig, step_reward  # noqa: E402
-from hpr.rl.rollouts import RewardScale  # noqa: E402
+from hpr.rl.rollouts import RewardScale, full_speed  # noqa: E402
 from hpr.rl.scenarios import BuiltInScenarios  # noqa: E402
 
 
@@ -162,3 +163,7 @@ def test_reward_scale_follows_the_spread_of_the_returns():
     # discounted returns of rewards with spread 5 have spread 5 / sqrt(1 - 0.9^2)
     assert np.sqrt(scale.var) == pytest.approx(5.0 / math.sqrt(1.0 - 0.81), rel=0.05)
     assert out.std() == pytest.approx(math.sqrt(1.0 - 0.81), rel=0.1)
+
+
+def test_asking_for_full_speed_only_concerns_windows():
+    assert full_speed() == (sys.platform == "win32")

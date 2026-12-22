@@ -47,9 +47,28 @@ def _drive(env, policy: Policy, steps: int, obs: np.ndarray, starts: bool, rng) 
     return result, obs, starts
 
 
+def full_speed() -> bool:
+    """Ask Windows not to slow this process down. On battery, or without a window of their own,
+    processes are otherwise kept on the processor's slow cores. Does nothing on other systems."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    class PowerThrottling(ctypes.Structure):
+        _fields_ = [("version", wintypes.ULONG), ("control", wintypes.ULONG), ("state", wintypes.ULONG)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel.SetProcessInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    off = PowerThrottling(1, 1, 0)                   # take control of execution speed, and switch throttling off
+    return bool(kernel.SetProcessInformation(kernel.GetCurrentProcess(), 4, ctypes.byref(off), ctypes.sizeof(off)))
+
+
 def _process(pipe, make_env, seed: int) -> None:
     env = None
     try:
+        full_speed()
         env = make_env()
         rng = np.random.default_rng(seed)
         obs, _ = env.reset()

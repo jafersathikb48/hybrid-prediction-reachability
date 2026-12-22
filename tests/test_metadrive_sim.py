@@ -172,6 +172,23 @@ def test_traffic_looks_beside_itself_before_changing_lanes(sim):
     assert driver._room_beside([other(1.0, side=5.0)], lane)                 # in yet another lane
 
 
+def test_traffic_brakes_for_a_vehicle_that_only_reaches_into_its_path(sim):
+    sim.load(4, "only_dynamic")
+    driver = next(p for p in (sim.env.engine.get_policy(c.name) for c in sim.env.engine.obstacle_manager.asleep))
+    car = driver.control_object
+    lane = car.lane
+    car.set_velocity(np.asarray(car.heading) * 8.0)
+    s, _ = lane.local_coordinates(car.position)
+
+    def across(side):
+        """A car standing at a right angle to the lane, its middle ``side`` metres from the lane's."""
+        return SimpleNamespace(position=lane.position(s + 12.0, side), heading_theta=lane.heading_theta_at(s) + math.pi / 2,
+                               heading=(0.0, 0.0), LENGTH=4.5, WIDTH=1.85, speed=0.0, velocity=(0.0, 0.0))
+
+    assert driver._keep_clear([across(3.0)], lane, None) < -0.1              # its nose is in the way
+    assert driver._keep_clear([across(4.5)], lane, None) == 1.0
+
+
 def test_jammed_vehicles_are_taken_off_the_road(sim):
     sim.load(4, "only_dynamic")
     manager = sim.env.engine.obstacle_manager

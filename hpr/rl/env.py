@@ -118,7 +118,7 @@ class DrivingEnv(gymnasium.Env):
     def step(self, a):
         cfg, sim = self.config, self.sim
         wanted = self.to_action(a)
-        decision = self.shield.filter(wanted, self.state, self.reach)
+        decision = self.shield.filter(wanted, self.state, self.reach, self.predicted)
         self.decision = decision
         self.motion.start(decision.action, decision.rollout, self.state.time)
         self._drive()

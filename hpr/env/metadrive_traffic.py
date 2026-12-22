@@ -80,6 +80,15 @@ class ObstacleConfig:
     wake_range: float = 85.0          # m from the ego at which a vehicle sets off (just past the sensor range)
 
 
+def _box_distance(points: np.ndarray, thing) -> np.ndarray:
+    """Distance of each point (n, 2) to the box of a vehicle or object."""
+    rel = points - np.asarray(thing.position, dtype=float)
+    c, s = math.cos(thing.heading_theta), math.sin(thing.heading_theta)
+    along = np.abs(rel[:, 0] * c + rel[:, 1] * s) - max(thing.LENGTH, 0.4) / 2.0
+    across = np.abs(rel[:, 1] * c - rel[:, 0] * s) - max(thing.WIDTH, 0.4) / 2.0
+    return np.hypot(np.maximum(along, 0.0), np.maximum(across, 0.0))
+
+
 class TrafficDriver(IDMPolicy):
     """MetaDrive's IDM driver with its own cruising speed, a look at the road ahead, and one event."""
 
@@ -173,15 +182,18 @@ class TrafficDriver(IDMPolicy):
         t = np.arange(0.5, self.CONFLICT_TIME + 0.01, 0.5)
         own = path[np.minimum((v * t / 2.5).astype(int), len(path) - 1)]
         heading = np.asarray(car.heading)
+        front = np.asarray(car.position) + heading * car.LENGTH / 2.0
+        straight = front + np.arange(1.0, max(v * v / 10.0, 1.0) + 2.5, 2.5)[:, None] * heading
+        half = car.WIDTH / 2.0 + 0.5
         for o in objects:
             pos = np.asarray(o.position, dtype=float)
-            half = (car.WIDTH + max(o.WIDTH, 0.4)) / 2.0 + 0.2
-            d = np.hypot(*(path - pos).T)
-            i = int(np.argmin(d))
+            near = _box_distance(path, o) < half
+            if o is ego and not near.any():         # in the way the car points while it changes lanes or turns
+                near = _box_distance(straight, o) < half
             speed = getattr(o, "speed", 0.0)
-            if d[i] < half + 0.6:
+            if near.any():
                 along = max(float(np.dot(np.asarray(getattr(o, "velocity", (0.0, 0.0))), heading)), 0.0)
-                gap = max(1.0 + 2.5 * i - o.LENGTH / 2.0 - 2.0, 0.1)
+                gap = max(1.0 + 2.5 * int(np.argmax(near)) - 2.5, 0.1)
                 need = (v * v - along * along) / (2.0 * gap)
                 if need > 1.5:
                     out = min(out, -need / self.BRAKE_PER_ACTION)
