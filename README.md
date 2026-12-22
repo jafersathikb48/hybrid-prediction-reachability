@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?style=flat-square&logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-PPO-EE4C2C?style=flat-square&logo=pytorch&logoColor=white) ![MetaDrive](https://img.shields.io/badge/MetaDrive-3D%20simulation-0A7E8C?style=flat-square) ![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white) [![Tests](https://img.shields.io/github/actions/workflow/status/jafersathikb48/hybrid-prediction-reachability/tests.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=Tests)](https://github.com/jafersathikb48/hybrid-prediction-reachability/actions/workflows/tests.yml) ![Status](https://img.shields.io/badge/Status-in%20development-orange?style=flat-square)
 
-[Overview](#overview) · [Results](#results) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Usage](#usage) · [Limitations](#limitations)
+[Overview](#overview) · [Demo](#demo) · [Results](#results) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Usage](#usage) · [Limitations](#limitations)
 
 </div>
 
@@ -20,6 +20,18 @@ This project combines the two. **Prediction** works out where each risky vehicle
 
 The agent is trained and tested in MetaDrive, on a new random road every episode, with four mixes of obstacles from only static to only moving.
 
+## Demo
+
+<img src="docs/images/demo.gif" alt="The agent drives on a MetaDrive road among moving vehicles, with their reachable sets and predicted paths drawn on the road">
+
+[Watch the whole film](docs/demo.mp4): the first of the five agents below in one uncut drive with each obstacle mix on MetaDrive's roads, then Avinashi Road in Coimbatore. The band in front of the car is its path for the next 2 s: green when the agent's own choice is safe, amber when the shield changed it.
+
+| Only static | Avinashi Road, mostly dynamic |
+|---|---|
+| <img src="docs/images/demo-static.jpg" alt="The car passes standing cars and barriers, each with its safety margin drawn around it"> | <img src="docs/images/demo-avinashi-road.jpg" alt="The car on Avinashi Road between buildings, with traffic on both carriageways"> |
+
+<sub>Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildings also from Google and Microsoft.</sub>
+
 ## Features
 
 | Area | Capability |
@@ -32,6 +44,8 @@ The agent is trained and tested in MetaDrive, on a new random road every episode
 | **Obstacle screening** | Drops what cannot reach the ego and marks the rest static, low-risk or high-risk, so only risky vehicles are predicted in detail. |
 | **MetaDrive scenarios** | A new road for every seed (curves, junctions, roundabouts, ramps), and four obstacle mixes: only static, mostly static, mostly dynamic, only dynamic. Moving vehicles brake suddenly, cut in and enter from side roads; half of those do not give way. |
 | **Any simulator** | Everything goes through four calls (`get_state`, `get_map`, `apply_control`, `step`). A built-in 2D simulator with real OpenStreetMap roads runs the same agent without MetaDrive. |
+| **Real roads in 3D** | MetaDrive's car drives on any OpenStreetMap area, with the same agent and obstacle mixes. |
+| **Films of a drive** | A test drive is recorded first and filmed afterwards, with the reachable sets, predicted paths and the shield's decisions drawn into the scene. |
 | **Fast training** | Every simulator process drives with its own copy of the policy, so none waits for the others; runs can be stopped and continued. |
 | **Evaluation** | Success, collision, episodic reward, path length, time to goal, minimum obstacle distance and convergence speed over training seeds, per obstacle mix, with learning curves and trajectory plots. |
 
@@ -61,6 +75,21 @@ Five agents, trained with different random seeds, each drove the same 200 test e
 
 All tables, with the numbers of each agent, are in [docs/results/agent](docs/results/agent/results.md).
 
+### On a real road network
+
+The first of the five agents, without further training, on Avinashi Road in Coimbatore: the road network from OpenStreetMap, MetaDrive's car physics, simulated traffic. 40 episodes of 350 m at places drawn at random, not used while the scenarios were built.
+
+| Metric | Only static | Mostly static | Mostly dynamic | Only dynamic | All |
+|---|---:|---:|---:|---:|---:|
+| Success rate | 100% | 100% | 100% | 100% | 100% |
+| Collision rate | 0% | 0% | 0% | 0% | 0% |
+| Average episodic reward | 40.0 | 36.7 | 33.4 | 32.0 | 35.5 |
+| Time to goal | 30.5 s | 38.6 s | 48.2 s | 54.9 s | 43.1 s |
+| Minimum obstacle distance | 0.87 m | 0.79 m | 1.07 m | 1.87 m | 1.15 m |
+| Actions changed by the shield | 13% | 27% | 16% | 5% | 15% |
+
+With 40 episodes the true failure rate can still be up to about 7% (95% confidence). The road has two lanes per direction here, where the training roads have three, so the gaps to standing cars are smaller. This is a test of the road shape, not of Coimbatore's traffic: there are no two-wheelers, pedestrians or signals, the routes follow the main road, and the elevated road above it is left out.
+
 ### Prediction on real traffic
 
 The prediction module and its learned margins were also tested on [Argoverse 2](https://www.argoverse.org/av2.html), traffic recorded in six American cities: 5 s seen, the next 6 s predicted, on 23,113 vehicles from recordings used for nothing else.
@@ -81,7 +110,8 @@ ADE is the average distance to the true position, FDE the distance at 6 s. The l
 | Learning | Stable-Baselines3 (PPO), PyTorch, Gymnasium |
 | Simulation | MetaDrive 0.5 (Bullet physics); built-in 2D simulator in NumPy |
 | Prediction, reachability, shield | NumPy only |
-| Road networks | MetaDrive's generator; OpenStreetMap through SUMO `netconvert` (optional) |
+| Road networks | MetaDrive's generator; OpenStreetMap or Overture Maps through SUMO `netconvert` (optional) |
+| Films | MetaDrive's renderer (Panda3D), Pillow, FFmpeg (optional) |
 | Plots | Matplotlib |
 | Tests and CI | pytest, GitHub Actions (Windows and Linux) |
 
@@ -176,10 +206,11 @@ hpr/
   prediction/     destinations, paths, learned margins, failure detection
   reachability/   reachable sets and the collision check against them
   planning/       route geometry, lane rules, pure pursuit and PID, search-based planner
+  video/          recorded drives, the 3D scene, the display over it, films
   benchmarks/     recorded real traffic: Argoverse 2 reader and prediction test
   evaluation/     closed-loop comparison of the search-based planner's variants
-scripts/          train_agent.py, evaluate_agent.py, show_scenarios.py, evaluations per module,
-                  OpenStreetMap conversion
+scripts/          train_agent.py, evaluate_agent.py, show_scenarios.py, record_demo.py,
+                  evaluations per module, OpenStreetMap and Overture Maps conversion
 examples/         animated demos per module
 docs/modules/     how each module works and how it was measured
 docs/results/     evaluation reports and figures
@@ -201,7 +232,7 @@ tests/            pytest suite
 
 - Python 3.10 or newer (3.12 recommended) from [python.org](https://www.python.org/downloads/)
 - About 3 GB of disk space for PyTorch and MetaDrive; no GPU is needed, the networks are small and train on the CPU
-- Optional, for converting real roads: SUMO `netconvert`, installed with `pip install eclipse-sumo`
+- Optional: SUMO `netconvert` for converting real roads (`pip install eclipse-sumo`), FFmpeg for films
 
 ### Installation
 
@@ -258,6 +289,25 @@ python scripts\evaluate_agent.py --replot                     # tables and figur
 
 Test episodes use seeds from 0, training episodes from 1000, so no road is seen in both. The simulator is rebuilt for every test episode, which makes each one repeat exactly whatever was driven before it. Tables, learning curves and trajectory plots go to `outputs\evaluation`.
 
+On a real road network:
+
+```powershell
+pip install -e ".[maps]"
+python scripts\overture_to_net.py --preset avinashi_road_peelamedu
+python scripts\evaluate_agent.py --map maps\avinashi_road_peelamedu.net.xml --first-seed 100 --episodes 10
+```
+
+### Films
+
+```powershell
+pip install -e ".[video]"                                     # and FFmpeg: winget install ffmpeg
+python scripts\record_demo.py                                 # one test drive per obstacle mix
+python scripts\record_demo.py --drives only_dynamic:7 --workers 1
+python scripts\record_demo.py --map maps\avinashi_road_peelamedu.net.xml --place "Avinashi Road, Coimbatore" --map-drives mostly_dynamic:109
+```
+
+The film is written to `outputs\demo\demo.mp4`. Every worker takes about 2.5 GB of memory. Without a graphics card a second of film takes about a minute on four CPU cores; on a server without a display, start the script with `xvfb-run`.
+
 ### Driving with a trained agent
 
 ```python
@@ -293,7 +343,7 @@ Demos and evaluations of the single modules are listed on their pages under [doc
 ## Testing
 
 ```powershell
-pytest                          # all 334 tests, about four minutes
+pytest                          # all 357 tests, about four minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 
@@ -307,6 +357,7 @@ GitHub Actions lints the code with `ruff check .` and runs the suite on Windows 
 - **The ego does not reverse.** The shield keeps room to steer round what stands in the way, but this is a preference: braking for something else can still leave the ego too close behind an obstacle, and it then waits until the time runs out.
 - **One road type.** Training roads have three lanes per direction, no traffic lights and no pedestrians.
 - **Stuck traffic is removed.** Simulated vehicles that have stood still for 10 s, usually because two of them block each other, are taken off the road.
+- **Real roads are only tested on one stretch.** The network of Avinashi Road is real, its traffic is simulated, and lane counts are defaults for the type of road.
 - **Module measurements** (screening, prediction, reachability) come from the built-in simulator with mixed Indian traffic, not from MetaDrive; prediction is also tested on recorded traffic (Argoverse 2). Their own limits are listed on their pages.
 
 ## License

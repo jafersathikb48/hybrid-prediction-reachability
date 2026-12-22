@@ -11,6 +11,7 @@ The simulators, roads, traffic and sensor everything else is built and tested on
 | **Obstacle mixes** | Four mixes in MetaDrive: only static, mostly static, mostly dynamic and only dynamic. Static obstacles are broken-down cars, barriers and rows of cones, half of them in the ego's lane; moving vehicles drive along, brake suddenly, cut in or enter junctions from another arm, and half of those crossing do not give way. A seed and a mix always give the same episode. |
 | **Lane maps** | Four-way junction and a 3 + 1 lane road built in, plus any SUMO `.net.xml` road network. Every lane lists its destinations; turn labels come from the road shape, so left-hand (default, as in India) and right-hand traffic both work. Maps save and load as JSON. |
 | **Real roads** | `scripts/osm_to_net.py` downloads an OpenStreetMap area (or reads a saved `.osm`) and converts it with SUMO `netconvert` into a lane network with junction connections. Works for any area; nine ready-made Coimbatore places cover city centres, arterial roads, an IT corridor, a highway stretch and quiet residential streets, each checked by its street names. |
+| **Real roads with 3D physics** | `RealRoadScenarios` puts MetaDrive's car on any converted road network, among the traffic of the 2D simulator, with the same four obstacle mixes. |
 | **Background traffic** | Reactive vehicles with an Indian traffic mix: car following (IDM), lane changes with safety checks, junction right-of-way, yielding to the ego, random hard braking, aggressive drivers, and respawning at map entries. Four traffic levels (light, moderate, heavy, peak) and vehicle mixes per kind of road. On large maps the traffic stays around the ego's route, so a whole district runs in real time. Each vehicle logs its true destination. |
 | **Sensor model** | Position, heading, speed and acceleration noise, an 80 m range and missed detections; seeded, so runs repeat exactly. |
 | **Random scenarios** | `random_scenario(map, seed)` builds a repeatable scenario: ego route, parked vehicles at the kerb, traffic and sensor noise. |
@@ -118,6 +119,15 @@ python scripts\osm_to_net.py --osm saved_area.osm --name my_area    # from a sav
 
 The network is written to `maps\<name>.net.xml` with left-hand traffic (add `--right-hand` for other countries) and loads with `load_map("maps/<name>.net.xml")`. Converted maps are not committed; each is 2 to 6 MB. For a preset the script also checks that the expected street names are in the network and warns if the box misses the place.
 
+The same places can be read from [Overture Maps](https://overturemaps.org), which publishes OpenStreetMap's roads every month, together with building outlines for the 3D films:
+
+```powershell
+pip install -e ".[maps]"
+python scripts\overture_to_net.py --preset avinashi_road_peelamedu
+```
+
+This version leaves out elevated roads longer than 300 m. The simulators are flat, and the elevated road above Avinashi Road would otherwise lie on top of the road below it. Wherever such a map is shown it needs the credit "© OpenStreetMap contributors, Overture Maps Foundation".
+
 Ready-made places (`hpr/env/places.py`):
 
 | Place | Roads | Traffic level | Mix |
@@ -142,6 +152,27 @@ Traffic levels set the number of vehicles, their gaps and how many drive aggress
 | peak | 60 | 100 | about 1.6x |
 
 Any place can run at any level: `place_scenario("race_course", level="peak")`, or `--level` in the screening demo. The cap of 100 vehicles keeps peak traffic in real time on a mid-range laptop (Intel i5-12450H, 16 GB RAM; one run uses under 100 MB, and eight runs in parallel fit). A laptop on battery runs about half as fast as the figures above; plug it in and use the best-performance power mode for batch runs.
+
+## Real roads with MetaDrive's car
+
+```python
+from hpr.env.metadrive_roads import RealRoadScenarios
+from hpr.rl.env import DrivingEnv
+
+env = DrivingEnv(RealRoadScenarios("maps/avinashi_road_peelamedu.net.xml"))
+obs, info = env.reset(options={"seed": 100, "mix": "mostly_dynamic"})
+```
+
+The ego is MetaDrive's car with its Bullet physics; the lanes, the traffic and the sensor are those of the 2D simulator. A seed draws a place on a road with at least two lanes in the ego's direction, and the route follows that road for 350 m. The four mixes have the names they have on MetaDrive's own roads:
+
+| Mix | Standing in the lanes | Moving vehicles near the route |
+|---|---|---|
+| `only_static` | one car or barrier per 40 m | none |
+| `mostly_static` | one per 50 m | 8 |
+| `mostly_dynamic` | one per 130 m | 24 |
+| `only_dynamic` | none | 30 |
+
+Vehicles that have stood still for 10 s are taken off the road, as in the MetaDrive scenarios. Converted networks do not say which lanes lie side by side inside a junction, so this is worked out from the lanes before and after it (`join_junction_lanes`); otherwise a two-lane road would seem to shrink to one lane at every side street.
 
 ## Random traffic scenarios
 
@@ -168,4 +199,5 @@ The same seed always gives the same ego route, parked vehicles, traffic and sens
 - Background vehicles occasionally overlap each other for a moment in dense traffic (long vehicles at junctions). It does not involve the ego and is rare.
 - `maps/sample_area` is a hand-drawn test area, not a real place; real areas must be converted with `scripts/osm_to_net.py`, which needs internet access to the Overpass API.
 - Road layouts come from OpenStreetMap, but the traffic on them is simulated: vehicle counts follow the chosen level, not measured counts for that road and hour, and traffic signals are treated as priority junctions.
+- `RealRoadScenarios` is flat and has no traffic signals, pedestrians or two-wheelers, and its routes go straight on along the main road. Lane counts are `netconvert`'s defaults for the type of road where the map has none.
 - The place boxes are approximate. The street-name check catches a box that misses its place, not one that is slightly off.

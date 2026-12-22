@@ -1,0 +1,138 @@
+r"""Record a trained agent in MetaDrive's 3D world: a video of whole drives, one per obstacle mix.
+
+    python scripts/record_demo.py                                       # needs a trained agent in outputs/agents
+    python scripts/record_demo.py --drives only_static:19 only_dynamic:7 --workers 2
+    xvfb-run -a -s "-screen 0 2200x1300x24" python scripts/record_demo.py      # on a computer without a display
+
+    # and drives on a real road, converted by scripts/overture_to_net.py
+    python scripts/record_demo.py --map maps/avinashi_road_peelamedu.net.xml --place "Avinashi Road, Coimbatore" \
+        --map-drives mostly_dynamic:3
+
+Each drive is a test episode (seed and mix, as in scripts/evaluate_agent.py), driven first without
+any pictures and saved, then filmed from the record. Both are kept in ``--out``, and a second run only
+does what is missing. Needs ffmpeg and the packages of ``pip install -e ".[metadrive,rl,video]"``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import multiprocessing as mp
+import sys
+import time
+from functools import partial
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from hpr.rl.scenarios import MIX_NAMES  # noqa: E402
+from hpr.video.film import SIZE, film, join, still, title_card  # noqa: E402
+from hpr.video.hud import describe  # noqa: E402
+from hpr.video.recording import SHOWN, Drive  # noqa: E402
+
+DRIVES = ("only_static:19", "mostly_static:13", "mostly_dynamic:26", "only_dynamic:7")
+
+
+CREDITS = "Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildings also from Google and Microsoft."
+
+
+def record(folder: str, method: str, train_seed: int, seed: int, mix: str, path: str, road: str | None) -> None:
+    """Drive one episode and save it (in a process of its own: MetaDrive allows one simulator each)."""
+    logging.disable(logging.INFO)
+    from hpr.rl.evaluation import Trained, make_driver
+    from hpr.rl.scenarios import MetaDriveScenarios
+    from hpr.video.recording import record_drive
+    if road:
+        from hpr.env.metadrive_roads import RealRoadScenarios
+        scenarios = RealRoadScenarios(road)
+    else:
+        scenarios = MetaDriveScenarios(fresh=True)
+    env, driver = make_driver(Trained(method, train_seed, folder), scenarios)
+    drive = record_drive(env, driver, seed, mix)
+    drive.save(path)
+    env.close()
+    out = drive.outcome
+    print(f"{mix}, {'place' if road else 'test road'} {seed}: {out['outcome']} after {out['time']:.1f} s", flush=True)
+
+
+def pairs(drives: list[str]) -> list[tuple[str, int]]:
+    out = [(mix, int(seed)) for mix, seed in (d.split(":") for d in drives)]
+    unknown = {mix for mix, _ in out} - set(MIX_NAMES)
+    if unknown:
+        raise SystemExit(f"unknown obstacle mix {', '.join(unknown)}; choose from {', '.join(MIX_NAMES)}")
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--agents", default="outputs/agents", help="folder of trained agents")
+    ap.add_argument("--method", default="hybrid")
+    ap.add_argument("--train-seed", type=int, default=0)
+    ap.add_argument("--drives", nargs="*", default=DRIVES, metavar="MIX:SEED", help="on MetaDrive's own roads")
+    ap.add_argument("--map", help="a road network (.net.xml) for --map-drives; <name>.buildings.json beside it is shown")
+    ap.add_argument("--map-drives", nargs="*", default=(), metavar="MIX:SEED", help="on the roads of --map")
+    ap.add_argument("--place", default="Real road network", help="what the place of --map is called")
+    ap.add_argument("--notes", nargs="*", default=(), help="lines on the page before the drives on --map")
+    ap.add_argument("--results", nargs="*", default=(), metavar="NAME=SUMMARY",
+                    help="summary.json files of scripts/evaluate_agent.py for a table on the last page")
+    ap.add_argument("--workers", type=int, default=3, help="processes filming at once")
+    ap.add_argument("--size", type=int, nargs=2, default=SIZE, metavar=("WIDTH", "HEIGHT"))
+    ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--out", default="outputs/demo")
+    a = ap.parse_args()
+    if a.map_drives and not a.map:
+        ap.error("--map-drives needs --map")
+    folder = Path(a.agents) / a.method / f"seed_{a.train_seed}"
+    if not (folder / "policy.npz").exists():
+        raise SystemExit(f"no trained agent in {folder}; train one with scripts/train_agent.py")
+    out, size = Path(a.out), tuple(a.size)
+
+    def clip_of(mix: str, seed: int, road: str | None) -> Path:
+        name = f"{Path(road).name.removesuffix('.net.xml')}_{mix}_{seed}" if road else f"{mix}_{seed}"
+        record_file, clip = out / "drives" / f"{name}.pkl.gz", out / f"{name}.mp4"
+        if not record_file.exists():
+            job = mp.get_context("spawn").Process(
+                target=record, args=(str(folder), a.method, a.train_seed, seed, mix, str(record_file), road))
+            job.start()
+            job.join()
+            if job.exitcode:
+                raise SystemExit(f"driving {name} failed")
+        if not clip.exists():
+            t0, how = time.time(), {}
+            if road:
+                from hpr.video.road_scene import RoadScene
+                buildings = Path(road.removesuffix(".net.xml") + ".buildings.json")
+                how = dict(title=a.place, make_scene=partial(RoadScene, map=road, buildings=str(buildings)
+                                                             if buildings.exists() else None),
+                           note=f"{mix.replace('_', ' ').capitalize()}: "
+                                f"{describe(Drive.load(record_file), SHOWN)} met")
+            film(record_file, clip, a.workers, size, a.fps, **how)
+            print(f"{clip} filmed in {time.time() - t0:.0f} s", flush=True)
+        return clip
+
+    clips = [clip_of(mix, seed, None) for mix, seed in pairs(a.drives)]
+    if clips:
+        page = title_card("Learning to drive\nbehind a safety shield",
+                          ["PPO agent, learned prediction margins and reachable sets, in MetaDrive",
+                           "Test roads the agent was not trained on. Every drive is uncut and in real time."], size=size)
+        clips.insert(0, still(page, 5.0, out / "opening.mp4", a.fps))
+    if a.map_drives:
+        page = title_card(a.place, ["A real road network, driven by the same agent without further training",
+                                    "The traffic is simulated", *a.notes], CREDITS, size=size)
+        clips.append(still(page, 4.0 + 1.5 * len(a.notes), out / "place.mp4", a.fps))
+        clips += [clip_of(mix, seed, a.map) for mix, seed in pairs(a.map_drives)]
+    if a.results:
+        table = [("", "Agents", "Episodes", "Arrived", "Collisions")]
+        for name, file in (r.split("=", 1) for r in a.results):
+            row = json.loads(Path(file).read_text(encoding="utf-8"))[a.method]["all"]
+            n = row["episodes"]
+            table.append((name, row["agents"], n, round(n * row["success"][0]), round(n * row["collision"][0])))
+        page = title_card("All test drives", ["On roads and places not used in training. One of the agents drove what is shown here."],
+                          CREDITS if a.map_drives else "", size=size, table=table)
+        clips.append(still(page, 7.0, out / "results.mp4", a.fps))
+    print(join(clips, out / "demo.mp4"))
+
+
+if __name__ == "__main__":
+    main()
