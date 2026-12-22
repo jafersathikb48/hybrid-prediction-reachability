@@ -1,0 +1,104 @@
+"""Testing agents and summing up: metrics, convergence, tables and figures."""
+
+import json
+
+import numpy as np
+import pytest
+
+pytest.importorskip("gymnasium", reason="Gymnasium is not installed")
+
+from hpr.prediction import TrafficMemory  # noqa: E402
+from hpr.rl.env import DrivingConfig, DrivingEnv  # noqa: E402
+from hpr.rl.evaluation import (convergence_step, evaluate, find_agents, learning_curve, load_rows, make_driver,  # noqa: E402
+                               report, run_episode, summarise)
+from hpr.rl.plots import plot_learning, plot_metrics, plot_trajectories  # noqa: E402
+from hpr.rl.policy import Policy  # noqa: E402
+from hpr.rl.scenarios import MIX_NAMES, BuiltInScenarios  # noqa: E402
+
+SOURCE = BuiltInScenarios(maps=("straight_road",))
+
+
+def constant_policy(speed: float) -> Policy:
+    """Always the same action: ``speed`` (scaled) in the middle of the road."""
+    n = DrivingConfig().observation.size
+    zero = {"log_std": np.zeros(2)}
+    for name, out in (("actor", 2), ("critic", 1)):
+        zero[f"{name}.w0"], zero[f"{name}.b0"] = np.zeros((4, n)), np.zeros(4)
+        zero[f"{name}.w1"], zero[f"{name}.b1"] = np.zeros((out, 4)), np.zeros(out)
+    zero["actor.b1"] = np.array([speed, 0.0])
+    return Policy(zero)
+
+
+@pytest.fixture(scope="module")
+def agents(tmp_path_factory):
+    """Two 'trained' agents of one method, with made-up learning curves."""
+    root = tmp_path_factory.mktemp("agents")
+    rng = np.random.default_rng(0)
+    for seed, speed in ((0, 0.6), (1, 0.2)):
+        folder = root / "hybrid" / f"seed_{seed}"
+        folder.mkdir(parents=True)
+        constant_policy(speed).save(folder / "policy.npz")
+        TrafficMemory().save(str(folder / "memory.npz"))
+        with open(folder / "episodes.jsonl", "w") as f:
+            for i in range(600):
+                level = 40.0 * min(i / 300.0, 1.0)
+                f.write(json.dumps({"step": 200 * (i + 1), "outcome": "goal" if i > 100 else "timeout",
+                                    "reward": level + rng.normal(0, 1.0) - 2.0, "terms": {"shield": -2.0}}) + "\n")
+    return find_agents(root)
+
+
+def test_agents_are_found_and_driven(agents):
+    assert [(a.method, a.seed) for a in agents] == [("hybrid", 0), ("hybrid", 1)]
+    env, driver = make_driver(agents[0], SOURCE)
+    a, b = (run_episode(env, driver, 0, "only_static") for _ in range(2))
+    assert a["outcome"] == "goal" and a["reward"] == b["reward"] and a["time"] == b["time"]     # always the same
+    assert a["reward"] == pytest.approx(sum(v for k, v in a["terms"].items() if k != "shield"))
+
+
+def test_parallel_evaluation_continues_where_it_stopped(agents, tmp_path):
+    out = tmp_path / "episodes.jsonl"
+    rows = evaluate(agents, SOURCE, range(1), out, mixes=("only_static",), workers=2)
+    assert len(rows) == 2 == len(load_rows(out))
+    seen = []
+    rows = evaluate(agents, SOURCE, range(1), out, mixes=("only_static", "mostly_static"), workers=1,
+                    progress=lambda n, total, row: seen.append((total, row["mix"])))
+    assert len(rows) == 4 and seen == [(2, "mostly_static")] * 2
+
+
+def fake(method, train_seed, mix, outcome, reward, gap=1.0):
+    return {"method": method, "train_seed": train_seed, "seed": 0, "mix": mix, "outcome": outcome, "reward": reward,
+            "length": 90.0, "route": 100.0, "time": 12.0, "min_gap": gap, "interventions": 0.1}
+
+
+def test_summary_is_mean_and_spread_over_training_seeds():
+    rows = [fake("hybrid", s, m, "goal", 10.0 + s) for s in range(2) for m in MIX_NAMES]
+    rows += [fake("no_shield", 0, m, "collision", -5.0, gap=None) for m in MIX_NAMES]
+    total = summarise(rows, {("hybrid", 0): 1000.0, ("hybrid", 1): 3000.0})
+    assert list(total) == ["hybrid", "no_shield"]
+    ours = total["hybrid"]["all"]
+    assert ours["success"] == (1.0, 0.0) and ours["agents"] == 2 and ours["episodes"] == 8
+    assert ours["reward"] == pytest.approx((10.5, np.std([10, 11], ddof=1)))
+    assert ours["convergence"][0] == 2000.0 and ours["length_ratio"][0] == pytest.approx(0.9)
+    other = total["no_shield"]["only_static"]
+    assert other["collision"][0] == 1.0 and "time" not in other and other["min_gap"][0] == 10.0
+    text = report(total, "header")
+    assert "| Success rate (%) | 100.0 ± 0.0 | 0.0 |" in text and "± " in text and "–" in text
+
+
+def test_convergence_step(agents):
+    steps, reward, goal = learning_curve(agents[0].folder)
+    assert reward[-1] == pytest.approx(40.0, abs=0.5) and goal[-1] == 1.0        # the shield term is left out
+    # the smoothed reward passes 90 % of its rise a little after 90 % of the ramp
+    assert convergence_step(steps, reward) == pytest.approx(200 * 325, rel=0.1)
+    assert np.isnan(convergence_step(steps[:50], reward[:50]))
+
+
+def test_figures_are_drawn(agents, tmp_path):
+    rows = [fake("hybrid", s, m, "goal", 10.0 + s) for s in range(2) for m in MIX_NAMES]
+    env = DrivingEnv(SOURCE, DrivingConfig(record=True, keep_memory=False))
+    out = run_episode(env, constant_policy(0.6), 0, "mostly_dynamic")
+    panel = {"map": env.sim.get_map(), "route": np.asarray(env.stack.route.points), "title": "Mostly dynamic",
+             "drives": {"hybrid": (env.trace, out), "no_shield": (env.trace[:40], {"outcome": "collision"})}}
+    for path in (plot_learning(agents, tmp_path / "a.png"), plot_metrics(summarise(rows), tmp_path / "b.png"),
+                 plot_trajectories([panel], tmp_path / "c.png")):
+        assert open(path, "rb").read(4) == b"\x89PNG"
