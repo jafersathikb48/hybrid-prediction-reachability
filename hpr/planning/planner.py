@@ -890,7 +890,8 @@ class Planner:
         upto = np.minimum(first + 1, self.K)
         early_gap = np.array([min_gap[i, :max(1, upto[i])].min() for i in range(P)])
         keep = np.array([paths[o].kind == KEEP for o in offsets])
-        bad_rest = self._rests_badly(paths, nom, offsets, moving=True, strict=True)
+        # standing in a junction is bad, but never worth driving into something for
+        bad_rest = self._rests_badly(paths, nom, offsets, moving=True, strict=True) & ~bad.any(axis=1)
         score = t_first + 0.05 * np.clip(early_gap, -2.0, 2.0) - 0.03 * v_hit + 0.3 * keep - 0.5 * bad_rest
         i = int(np.argmax(score))
         plan = self._make_plan(state, paths, rows, specs, nom, fs, clear_n, clear_f, who_n, i, FALLBACK,

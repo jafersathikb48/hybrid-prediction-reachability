@@ -17,6 +17,7 @@ jobs:
           - os: ubuntu-latest
             python: "3.12"
             sumo: true
+            metadrive: true
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -30,6 +31,11 @@ jobs:
       - name: Install SUMO (road network conversion test)
         if: matrix.sumo
         run: pip install eclipse-sumo
+      - name: Install MetaDrive (its tests are skipped without it)
+        if: matrix.metadrive
+        run: |
+          pip install metadrive-simulator
+          python -m metadrive.pull_asset
       - name: Run tests
         env:
           MPLBACKEND: Agg

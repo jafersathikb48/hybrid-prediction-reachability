@@ -105,6 +105,18 @@ def _segments_cross(a: np.ndarray, b: np.ndarray) -> bool:
     return bool(ok.any())
 
 
+def _alongside(line: Path, s: float, x: float, y: float, slack: float = 0.3) -> bool:
+    """Is the point beside ``line``, whose nearest point is at ``s``, rather than before its start or
+    past its end by more than ``slack`` metres? (Where one road joins the next, it is level with the end.)"""
+    if 0.05 < s < line.length - 0.05:
+        return True
+    at_end = s > 0.5 * line.length
+    ex, ey = line.end if at_end else line.start
+    h = line.heading_at(line.length if at_end else 0.0)
+    past = (x - ex) * math.cos(h) + (y - ey) * math.sin(h)
+    return (past if at_end else -past) <= slack
+
+
 _CONFLICTS: dict = {}
 
 
@@ -252,7 +264,7 @@ class RouteReference:
             half = self.width[i] / 2.0
             left, right = [], []
             le, re = half, -half
-            if lid is not None and not self.in_junction[i]:
+            if lid is not None:          # junction lanes only have neighbours where whole roads cross in parallel
                 x, y = self.xy[i]
                 lane = m.lanes[lid]
                 for attr, out in (("left_id", left), ("right_id", right)):
@@ -264,7 +276,7 @@ class RouteReference:
                         seen.add(nid)
                         other = m.lanes[nid]
                         s_o, d_o = other.centerline.project(x, y)
-                        if s_o <= 0.05 or s_o >= other.length - 0.05:
+                        if not _alongside(other.centerline, s_o, x, y):
                             break            # the neighbour does not run alongside here
                         off = -d_o           # route point relative to the lane -> lane relative to the route
                         if (attr == "left_id") != (off > 0):

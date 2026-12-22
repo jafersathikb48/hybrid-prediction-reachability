@@ -27,6 +27,8 @@ The system is built module by module. **The environment, obstacle screening, pre
 | Area | Capability |
 |---|---|
 | **2D simulator** | Kinematic bicycle ego car with steering, steering-rate, acceleration and speed limits; 0.05 s steps, planner every 0.2 s. |
+| **MetaDrive (3D physics)** | The same system drives in MetaDrive: roads from its random block generator (curves, junctions, T-junctions), Bullet physics at 0.02 s steps, and a new road for every seed. Its road network is read into the same lane map as every other road, so no other module changes. |
+| **Obstacle mixes** | Four mixes in MetaDrive: only static, mostly static, mostly dynamic and only dynamic. Static obstacles are broken-down cars, barriers and rows of cones, half of them in the ego's lane; moving vehicles drive along, brake suddenly, cut in or enter junctions from another arm, and half of those crossing do not give way. A seed and a mix always give the same episode. |
 | **Lane maps** | Four-way junction and a 3 + 1 lane road built in, plus any SUMO `.net.xml` road network. Every lane lists its destinations; turn labels come from the road shape, so left-hand (default, as in India) and right-hand traffic both work. Maps save and load as JSON. |
 | **Real roads** | `scripts/osm_to_net.py` downloads an OpenStreetMap area (or reads a saved `.osm`) and converts it with SUMO `netconvert` into a lane network with junction connections. Works for any area; nine ready-made Coimbatore places cover city centres, arterial roads, an IT corridor, a highway stretch and quiet residential streets, each checked by its street names. |
 | **Background traffic** | Reactive vehicles with an Indian traffic mix: car following (IDM), lane changes with safety checks, junction right-of-way, yielding to the ego, random hard braking, aggressive drivers, and respawning at map entries. Four traffic levels (light, moderate, heavy, peak) and vehicle mixes per kind of road. On large maps the traffic stays around the ego's route, so a whole district runs in real time. Each vehicle logs its true destination. |
@@ -34,7 +36,7 @@ The system is built module by module. **The environment, obstacle screening, pre
 | **Random scenarios** | `random_scenario(map, seed)` builds a repeatable scenario: ego route, parked vehicles at the kerb, traffic and sensor noise. |
 | **Scripted obstacles** | Parked cars and barriers, and vehicles with timed sudden braking, speed changes and lane changes. Each vehicle keeps its true destination for scoring later. |
 | **Scenarios** | Parked car, sudden brake, cut-in, junction turns and an ego turn across oncoming traffic. |
-| **Simulator interface** | Everything else uses only `get_state`, `get_map`, `apply_control` and `step`, so a 3D simulator can be added with one adapter. |
+| **Simulator interface** | Everything else uses only `get_state`, `get_map`, `apply_control` and `step`, so the 2D simulator and MetaDrive are interchangeable. |
 | **Reach check** | Drops obstacles that cannot reach the ego within the planning horizon, using a worst-case distance check. |
 | **Risk labels** | Labels the rest static, low-risk or high-risk from time to collision along the ego's route, vehicles closing in from the side, and turning or hard braking near the ego's path. Turn rates are fitted over recent history, so sensor noise does not raise false alarms. |
 | **Screening evaluation** | Replays recorded runs against ground truth (would this vehicle hit the ego if the ego kept going?) and reports caught dangers, warning time, wrongly dropped vehicles, load sent to prediction, false alarms and compute time. |
@@ -71,6 +73,10 @@ The system is built module by module. **The environment, obstacle screening, pre
 **Screening measured on 200 random runs** (basic first version against the tuned version, same recordings):
 
 <img src="docs/images/screening-evaluation.png" alt="Bar charts: dangers handled in time stay near 95 to 99 percent while vehicles sent to prediction drop from 3.06 to 0.86 per step and false alarms halve">
+
+<img src="docs/images/metadrive-mixes.png" alt="One MetaDrive road with two junctions and a curve, drawn four times with the only static, mostly static, mostly dynamic and only dynamic obstacle mixes">
+
+**One MetaDrive road with each obstacle mix**, as the episodes start (`python scripts/show_scenarios.py --seed 3`).
 
 ### Prediction
 
@@ -120,12 +126,12 @@ The system is built module by module. **The environment, obstacle screening, pre
 |---|---|
 | Language | Python 3.10 to 3.13 |
 | Simulation and maths | NumPy |
+| 3D simulation | MetaDrive (`pip install metadrive-simulator`, optional) |
 | Road networks | OpenStreetMap, SUMO `netconvert` (`pip install eclipse-sumo`) |
 | Parallel runs | `multiprocessing` |
 | Plots and animation | Matplotlib, Pillow |
 | Tests and CI | pytest, GitHub Actions (Windows and Linux) |
 | Neural refinement | PyTorch with CUDA for training (optional); NumPy at run time |
-| Planned | MetaDrive (3D demo) |
 
 ## Architecture
 
@@ -340,7 +346,7 @@ Full report: [docs/results/planning/builtin_maps.md](docs/results/planning/built
 ```text
 hpr/
   env/            environment: geometry, vehicle model, lane map, maps, map loader,
-                  SUMO network reader, obstacles, background traffic, sensor model,
+                  SUMO network reader, MetaDrive (simulator, road reader, obstacle mixes), obstacles, background traffic, sensor model,
                   random scenario generator, scenarios, 2D simulator, interface,
                   rendering, reference driver (demo only, not the planner)
   screening/      obstacle screening: screener (reach check, labels, time to collision),
@@ -353,11 +359,12 @@ hpr/
   planning/       planning and control: route reference (Frenet), candidate paths, speed
                   profiles and fail-safe branches, clearance tables, planner (tiers, right
                   of way, fallback), pure pursuit and PID control, driving stack, evaluation
-  evaluation/     evaluation (planned)
+  evaluation/     closed-loop comparison with the baselines
   check_gpu.py    hardware report
 examples/         environment_demo.py, screening_demo.py, prediction_demo.py,
                   reachability_demo.py, planning_demo.py
 scripts/          osm_to_net.py (OpenStreetMap to road network),
+                  show_scenarios.py (MetaDrive obstacle mixes as a figure),
                   evaluate_screening.py, evaluate_prediction.py,
                   evaluate_reachability.py, evaluate_planning.py (batch evaluation),
                   train_neural_predictor.py (neural refinement, PyTorch)
@@ -371,7 +378,7 @@ docs/results/     full evaluation reports and figures
 
 ### Design decisions and trade-offs
 
-- **One small simulator interface:** the planning modules never touch simulator internals, which keeps modules testable on their own and makes the later 3D adapter a single class.
+- **One small simulator interface:** the planning modules never touch simulator internals, which keeps modules testable on their own and let MetaDrive be added as a single class.
 - **Worst-case reach check before anything else:** cheap and conservative; it only drops obstacles that physically cannot reach the ego in time.
 - **Turning and hard braking count as high-risk, but only near the ego's path:** time to collision alone missed a cut-in 18 m ahead (TTC about 7 s). Flagging every manoeuvre within 30 m, though, sent turning traffic far from the ego to prediction; gating it on the bent path coming near the ego cut prediction load by more than half.
 - **Measured, not guessed:** thresholds were tuned on 64 recorded runs and checked on 200 different ones. The reference driver does not use screening, so one recording can be re-scored with any setting in seconds.
@@ -410,6 +417,7 @@ docs/results/     full evaluation reports and figures
 
 - Python 3.10 or newer (3.12 recommended) from [python.org](https://www.python.org/downloads/)
 - No GPU is needed; an NVIDIA GPU is used, if present, by the optional neural predictor
+- Optional, for the MetaDrive scenarios: `pip install metadrive-simulator`
 - Optional, for converting real roads: SUMO `netconvert`, installed with `pip install eclipse-sumo`
 
 ### Installation
@@ -427,6 +435,13 @@ pip install -e .
 ```
 
 If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again. In Command Prompt use `.venv\Scripts\activate.bat`. On Linux or macOS use `source .venv/bin/activate`.
+
+For the MetaDrive scenarios, install it and download its assets once (about 200 MB):
+
+```powershell
+pip install -e ".[metadrive]"
+python -m metadrive.pull_asset
+```
 
 ### Configuration
 
@@ -479,6 +494,22 @@ while not sim.done:
 ```
 
 `sim.ground_truth()` gives each scripted or background vehicle's true destination for evaluation; the planner does not see it. `MotionHistory.as_array()` gives the last 3 s as rows of `t, x, y, yaw, v, accel`.
+
+### Driving in MetaDrive
+
+```python
+from hpr.env.metadrive_sim import MetaDriveConfig, MetaDriveSim
+from hpr.planning import DrivingStack, drive
+
+sim = MetaDriveSim(MetaDriveConfig(blocks=3))          # three random road blocks per seed
+for mix in ("only_static", "mostly_static", "mostly_dynamic", "only_dynamic"):
+    sim.load(seed=1, mix=mix)                          # the road and obstacles of this seed
+    episode = drive(sim, DrivingStack.for_sim(sim))
+    print(mix, episode.outcome, round(episode.time, 1), "s")
+sim.close()
+```
+
+An episode ends at the end of the route, at the first collision, when the car leaves the road or touches a solid line, or after 100 s. MetaDrive allows one simulator per process.
 
 ### Environment demo
 
@@ -789,11 +820,11 @@ The script records scenarios, replays them through the statistical predictor to 
 ## Testing
 
 ```powershell
-pytest                          # all 218 tests, about two minutes
+pytest                          # all 247 tests, about two minutes (the MetaDrive ones only if it is installed)
 pytest tests\test_screening.py  # screening only
 ```
 
-GitHub Actions runs the suite on Windows and Linux with Python 3.10 and 3.13 on every push, and once with SUMO installed so the OpenStreetMap conversion is tested too.
+GitHub Actions runs the suite on Windows and Linux with Python 3.10 and 3.13 on every push, and once with SUMO and MetaDrive installed so the OpenStreetMap conversion and the MetaDrive scenarios are tested too.
 
 The scenario tests check, for example, that the braking lead car becomes high-risk within 0.4 s of braking, that the cut-in car becomes high-risk within 0.7 s of starting to move across and is predicted as a lane change, that a sudden brake is flagged as a speed failure within a second, that conformal margins cover new errors at the requested rate, that a parked car blocks driving through it but not stopping short of it, that the cut-in car's set reaches the ego lane while it moves across, that worst-case sets along a junction lane branch into every exit, that a stopped car's set widens only as fast as it could steer across, that destination sets hold every body their margin allows but never reach behind the vehicle, and that a vehicle the sensor misses for a moment keeps its sets, moved on in time. For planning, they check that every scripted scenario reaches its goal without a collision, that a parked car makes the ego change lanes or stop short of it, that the ego never comes to rest inside a junction unless a queue traps it there, that vehicles waiting at a junction give way to an ego that got there first, that a turning bus keeps room for its swing, that an ego unable to get back to its route lane waits on the road instead of driving past its end, that traffic keeping to its lane does not hold a lane-keeping path while a car cutting in still does, that pure pursuit and the PID loop hold a line and a speed, and that corners drawn tighter than the car can steer are widened only where needed.
 

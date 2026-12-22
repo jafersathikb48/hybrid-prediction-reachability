@@ -17,16 +17,15 @@ left-hand (``--lefthand``) and right-hand networks both come out right.
 
 from __future__ import annotations
 
-import math
 import os
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
 import numpy as np
 
+from .destinations import add_destinations
 from .geometry import Path
-from .lane_map import (LANE_CHANGE_LEFT, LANE_CHANGE_RIGHT, STRAIGHT, Destination, Lane, LaneMap,
-                       classify_turn)
+from .lane_map import Lane, LaneMap
 
 # lanes these classes may use count as drivable for a car
 DEFAULT_VCLASS = "passenger"
@@ -56,18 +55,6 @@ def _make_path(points: np.ndarray) -> Path | None:
     return path if path.length > 0.05 else None
 
 
-def _segment_heading(path: Path, at_end: bool, span: float = 5.0) -> float:
-    """Average heading over the last (or first) ``span`` metres of a path."""
-    if at_end:
-        s0, s1 = max(0.0, path.length - span), path.length
-    else:
-        s0, s1 = 0.0, min(path.length, span)
-    a, b = path.point_at(s0), path.point_at(s1)
-    if np.linalg.norm(b - a) < 1e-6:
-        return path.heading_at(s1 if at_end else s0)
-    return math.atan2(b[1] - a[1], b[0] - a[0])
-
-
 def load_sumo_net(path: str, vclass: str = DEFAULT_VCLASS, name: str | None = None,
                   min_lane_length: float = 0.05) -> LaneMap:
     """Read ``path`` (a SUMO ``.net.xml``) and return a ``LaneMap``.
@@ -80,7 +67,6 @@ def load_sumo_net(path: str, vclass: str = DEFAULT_VCLASS, name: str | None = No
 
     lanes: dict[str, Lane] = {}
     edge_lanes: dict[str, list[str]] = {}        # normal edge id -> lane ids by SUMO index
-    internal: set[str] = set()
 
     for edge in root.iter("edge"):
         func = edge.get("function", "normal")
@@ -99,8 +85,6 @@ def load_sumo_net(path: str, vclass: str = DEFAULT_VCLASS, name: str | None = No
                               speed_limit=float(ln.get("speed", 13.9)), road_id=edge.get("id"),
                               in_junction=is_internal, priority=int(edge.get("priority", 0) or 0),
                               road_type=edge.get("type", "") or "")
-            if is_internal:
-                internal.add(lid)
             kept.append((int(ln.get("index", 0)), lid))
         if not is_internal and kept:
             edge_lanes[edge.get("id")] = [lid for _, lid in sorted(kept)]
@@ -130,9 +114,7 @@ def load_sumo_net(path: str, vclass: str = DEFAULT_VCLASS, name: str | None = No
                 la.right_id, lb.left_id = b, a
 
     lane_map = LaneMap(lanes.values(), [], name=name or _base_name(path), traffic_side=traffic_side)
-    for d in _destinations(lane_map, internal):
-        lane_map.destinations[d.id] = d
-    return lane_map
+    return add_destinations(lane_map)
 
 
 def _base_name(path: str) -> str:
@@ -141,52 +123,3 @@ def _base_name(path: str) -> str:
         if base.endswith(ext):
             return base[: -len(ext)]
     return base
-
-
-def _through_junction(lane_map: LaneMap, start: str, internal: set[str],
-                      max_depth: int = 6) -> list[list[str]]:
-    """All lane chains from ``start`` through junction lanes to the next normal lane."""
-    chains: list[list[str]] = []
-    stack = [[start]]
-    while stack:
-        chain = stack.pop()
-        last = chain[-1]
-        nxt = lane_map.lanes[last].successors
-        if len(chain) > 1 and last not in internal:
-            chains.append(chain)
-            continue
-        if len(chain) > max_depth:
-            continue
-        for n in nxt:
-            if n not in chain:
-                stack.append(chain + [n])
-    return chains
-
-
-def _destinations(lane_map: LaneMap, internal: set[str]) -> list[Destination]:
-    out: list[Destination] = []
-    for lane in lane_map.lanes.values():
-        if lane.in_junction:
-            continue
-        found: list[tuple[str, list[str], Path]] = []
-        for chain in _through_junction(lane_map, lane.id, internal):
-            route = lane_map.lane_path(chain)
-            first, target = lane_map.lanes[chain[0]], lane_map.lanes[chain[-1]]
-            h_in = _segment_heading(first.centerline, at_end=True)
-            h_out = _segment_heading(target.centerline, at_end=False)
-            turn = Path([[0.0, 0.0], [math.cos(h_in), math.sin(h_in)],
-                         [math.cos(h_in) + math.cos(h_out), math.sin(h_in) + math.sin(h_out)]])
-            found.append((classify_turn(turn), chain, route))
-        if not found:   # dead end or map edge: keep driving along the lane
-            found.append((STRAIGHT, [lane.id], lane.centerline))
-        counts: dict[str, int] = defaultdict(int)
-        for move, _, _ in found:
-            counts[move] += 1
-        for move, chain, route in found:
-            did = f"{lane.id}:{move}" if counts[move] == 1 else f"{lane.id}:{move}@{chain[-1]}"
-            out.append(Destination(did, lane.id, move, chain, route))
-        for nb, move in ((lane.left_id, LANE_CHANGE_LEFT), (lane.right_id, LANE_CHANGE_RIGHT)):
-            if nb:
-                out.append(Destination(f"{lane.id}:{move}", lane.id, move, [lane.id, nb],
-                                       lane_map.lanes[nb].centerline))
-    return out

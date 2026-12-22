@@ -1,6 +1,6 @@
 """Simulator-agnostic interface used by screening, prediction, reachability and planning.
 
-Any simulator (the built-in 2D one now, a MetaDrive adapter later) implements
+Any simulator (the built-in 2D one, MetaDrive) implements
 ``SimulatorInterface``. The planning loop only ever calls these methods, so
 switching simulators means writing one adapter class and retuning the planner.
 

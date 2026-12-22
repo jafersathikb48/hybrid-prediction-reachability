@@ -11,6 +11,7 @@ dependencies = ["numpy>=1.22", "matplotlib>=3.5", "pillow>=9.0"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+metadrive = ["metadrive-simulator>=0.5.0"]
 
 [tool.setuptools.packages.find]
 include = ["hpr*"]

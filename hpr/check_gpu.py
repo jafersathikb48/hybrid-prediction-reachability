@@ -5,7 +5,7 @@
 Reports the Python and NumPy versions, CPU cores (used for parallel batch
 runs), whether PyTorch is installed and can use a CUDA GPU (for the optional
 neural trajectory predictor), the GPU name and memory, a short speed test,
-and whether MetaDrive (3D demo) and SUMO netconvert (real road maps) are
+and whether MetaDrive (3D physics) and SUMO netconvert (real road maps) are
 available. Nothing here is required: every module runs on the CPU alone.
 """
 
@@ -93,7 +93,7 @@ def main() -> int:
     if not has_gpu:
         _nvidia_smi()
     print("Optional tools")
-    _line("MetaDrive", "installed" if importlib.util.find_spec("metadrive") else "not installed (3D demo only)")
+    _line("MetaDrive", "installed" if importlib.util.find_spec("metadrive") else "not installed (pip install metadrive-simulator)")
     _line("SUMO netconvert", _netconvert())
     print()
     print("GPU ready for the neural predictor." if has_gpu else
