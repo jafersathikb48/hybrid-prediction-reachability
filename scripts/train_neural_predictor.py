@@ -2,6 +2,7 @@
 
     python scripts/train_neural_predictor.py
     python scripts/train_neural_predictor.py --maps sample_grid gandhipuram:0-9 --seeds 0-79
+    python scripts/train_neural_predictor.py --argoverse outputs/argoverse2 --out outputs/argoverse2/neural.npz
 
 1. Random scenarios are driven with the realistic sensor (recordings are
    cached in outputs/prediction_runs and shared with evaluate_prediction.py).
@@ -13,6 +14,9 @@
    when there is one. Validation uses whole runs that training never saw.
 4. The weights are written as a plain .npz (run in NumPy while driving, so
    PyTorch is only needed here) with a JSON report next to it.
+
+With ``--argoverse`` the rows come from real traffic instead: the Argoverse 2
+training recordings that evaluate_argoverse.py does not use, over its 6 s horizon.
 
 Keep the seeds apart from the ones used to evaluate (evaluate_prediction.py
 calibrates on 60-79 and tests on 100 and up by default).
@@ -36,7 +40,6 @@ from hpr.prediction.evaluation import cached_run, run_jobs  # noqa: E402
 from hpr.prediction.neural import FEATURE_NAMES, save_weights, training_rows  # noqa: E402
 
 MAPS = ["sample_grid", "sample_area", "four_way_intersection", "straight_road"]
-CHECKS = (5, 10, 15, 20)       # horizon steps reported: 1, 2, 3, 4 s
 
 
 def seed_range(text: str) -> list[int]:
@@ -76,10 +79,26 @@ def collect(maps, default_seeds, cache, workers):
     return data
 
 
+def collect_argoverse(root, workers):
+    from hpr.benchmarks.forecasting import collect_rows, training_parts, warm_up
+
+    t0 = time.time()
+    first, _, folders = training_parts(root)
+    if not folders:
+        sys.exit("not enough training recordings: run scripts/get_argoverse.py --split train --count 34000")
+    memory_path = os.path.join(root, "warm_up.npz")
+    if not os.path.exists(memory_path):
+        warm_up(first).save(memory_path)
+    data = collect_rows(folders, memory_path, workers=workers)
+    data["map"] = np.zeros(len(data["x"]), dtype=int)
+    print(f"{len(folders):,} recordings -> {len(data['x']):,} training rows in {time.time() - t0:.0f} s")
+    return data, len(folders)
+
+
 def position_errors(res: np.ndarray, mask: np.ndarray, K: int) -> dict:
     """Mean distance (m) between prediction and truth at the reported steps; ``res`` = truth - prediction."""
     out = {}
-    for k in CHECKS:
+    for k in range(5, K + 1, 5):         # every second
         ok = mask[:, k - 1] & mask[:, K + k - 1]
         d = np.hypot(res[ok, k - 1], res[ok, K + k - 1])
         out[f"{k * 0.2:g} s"] = float(d.mean()) if len(d) else float("nan")
@@ -196,6 +215,8 @@ def main() -> None:
     ap.add_argument("--maps", nargs="+", default=MAPS,
                     help="built-in names, maps/ names (places) or .net.xml files; name:seeds for other seeds")
     ap.add_argument("--seeds", default="0-59", help="scenario seeds per map, e.g. 0-59")
+    ap.add_argument("--argoverse", metavar="FOLDER", default=None,
+                    help="train on the Argoverse 2 recordings in this folder instead of simulated traffic")
     ap.add_argument("--cache", default=os.path.join("outputs", "prediction_runs"),
                     help="folder for cached recordings ('' to keep none)")
     ap.add_argument("--workers", type=int, default=None, help="parallel processes (default: all cores)")
@@ -211,9 +232,14 @@ def main() -> None:
     ap.add_argument("--out", default=os.path.join("models", "neural_predictor.npz"))
     args = ap.parse_args()
 
-    data = collect(args.maps, args.seeds, args.cache or None, args.workers)
+    if args.argoverse:
+        data, n = collect_argoverse(args.argoverse, args.workers)
+        source = {"source": "Argoverse 2 motion forecasting, training split", "recordings": n}
+    else:
+        data = collect(args.maps, args.seeds, args.cache or None, args.workers)
+        source = {"maps": args.maps, "seeds": args.seeds}
     weights, x_mean, x_std, out_scale, K, report = train(data, args)
-    report.update(maps=args.maps, seeds=args.seeds)
+    report.update(source)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     save_weights(args.out, weights, x_mean, x_std, out_scale, K,
                  {k: v for k, v in report.items() if k != "history"})

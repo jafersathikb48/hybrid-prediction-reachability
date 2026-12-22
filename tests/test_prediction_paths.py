@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from hpr.env import four_way_intersection
-from hpr.env.geometry import straight
+from hpr.env.geometry import Path, straight
 from hpr.prediction import RolloutConfig, RouteIndex, rollout
 from hpr.prediction.intent import DestinationPrior
 from hpr.prediction.routes import PathSampler
@@ -90,3 +90,10 @@ def test_prior_learns_from_traffic():
         prior.observe("S_in_0", m.destinations["S_in_0:left"])
     p1 = dict(zip([d.id for d in dests], prior.prior("S_in_0", dests)))
     assert p1["S_in_0:left"] > 0.8
+
+
+def test_a_search_window_past_the_end_of_a_path_finds_its_end():
+    path = Path([[0.0, 0.0], [10.0, 0.0], [20.0, 0.0]])
+    assert path.project_window(25.0, 1.0, 40.0, 60.0)[0] == pytest.approx(20.0)
+    s, _ = path.project_window_many([25.0, 30.0], [1.0, -1.0], 40.0, 60.0)
+    np.testing.assert_allclose(s, 20.0)

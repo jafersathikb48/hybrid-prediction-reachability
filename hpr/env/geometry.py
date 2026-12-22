@@ -93,7 +93,7 @@ class Path:
         """Like ``project`` but only searches the part of the path between
         ``s_lo`` and ``s_hi``. Much cheaper on long routes, and never jumps to
         a far part of a route that loops back near the point."""
-        i0 = max(0, int(np.searchsorted(self.s, s_lo, side="right")) - 1)
+        i0 = min(max(0, int(np.searchsorted(self.s, s_lo, side="right")) - 1), len(self._seg_len) - 1)
         i1 = min(len(self._seg_len), int(np.searchsorted(self.s, s_hi, side="left")) + 1)
         if i1 <= i0:
             i1 = min(len(self._seg_len), i0 + 1)
@@ -110,7 +110,7 @@ class Path:
 
     def project_window_many(self, xs, ys, s_lo: float, s_hi: float) -> tuple[np.ndarray, np.ndarray]:
         """``project_window`` for many points at once: arrays of ``s`` and ``d``."""
-        i0 = max(0, int(np.searchsorted(self.s, s_lo, side="right")) - 1)
+        i0 = min(max(0, int(np.searchsorted(self.s, s_lo, side="right")) - 1), len(self._seg_len) - 1)
         i1 = min(len(self._seg_len), int(np.searchsorted(self.s, s_hi, side="left")) + 1)
         if i1 <= i0:
             i1 = min(len(self._seg_len), i0 + 1)
