@@ -96,6 +96,47 @@ The used margin method covered 96.0 to 96.6% of positions in all four runs, and 
 
 Full reports: [built-in maps](../results/prediction/builtin_maps.md) and [Coimbatore](../results/prediction/coimbatore.md).
 
+## Tested on real traffic: Argoverse 2
+
+Everything above is measured on simulated traffic. [Argoverse 2 motion forecasting](https://www.argoverse.org/av2.html) is recorded traffic from six American cities: a survey car's view of 11 s at a time, with the lane map. The module sees the first 5 s and predicts the next 6 s, on the lane map read into the same form as every other map. Its method and settings are the ones used in simulation; only the horizon is longer (6 s instead of 4 s) and the network is trained again on real traffic.
+
+Three sets of recordings that share nothing are used: 29,960 from the training split to train the network, 4,000 to learn the margins, and all 24,988 of the validation split for the test, during which the margins stay as they are. The benchmark scores one chosen *focal* vehicle per recording, picked for being interesting (23,113 cars, buses and motorcycles; the 7.5% where it is a pedestrian or cyclist are left out).
+
+<img src="../results/argoverse/examples.png" alt="Four recorded situations with the lanes in grey: straight on, a left turn, a right turn and a lane change; the predicted paths with their probabilities and growing margins lie close to what the vehicle did next">
+
+The first fitting validation recording of each kind, not picked by result. In the third the module still gives the right turn only 5% at the moment of the forecast, a wrong first guess, but the turn is among its destinations.
+
+**Distance error of the most likely destination** (ADE: average over the 6 s; FDE: at 6 s; miss: more than 2 m off at 6 s):
+
+| Model | ADE | FDE | Miss rate | 1 s | 2 s | 4 s |
+|---|---:|---:|---:|---:|---:|---:|
+| Constant velocity | 5.18 m | 13.27 m | 90.7% | 0.81 m | 2.17 m | 6.78 m |
+| Constant turn rate and acceleration (CTRA) | 5.28 m | 15.04 m | 90.8% | 0.71 m | 1.90 m | 6.73 m |
+| Statistical | 4.79 m | 11.72 m | 85.0% | 0.96 m | 2.27 m | 6.22 m |
+| Statistical + neural | **3.32 m** | **8.71 m** | **79.4%** | **0.58 m** | **1.39 m** | **4.24 m** |
+| Statistical + neural, best of up to 6 destinations | 2.58 m | 6.42 m | 74.0% | 0.57 m | 1.28 m | 3.40 m |
+
+**Learned margins** on the same vehicles, target 95%. The first column counts every vehicle, also those that followed none of their predicted paths; the others look at the margin around the destination taken.
+
+| Model | Inside the margin of any destination passed on | Margin of the destination taken | Fixed margin (1 m + 0.5 m/s) for comparison | Mean margin at 1 / 2 / 4 s |
+|---|---:|---:|---:|---:|
+| Statistical | 94.8% | 94.1% | 60.4% | 2.1 / 5.3 / 15.2 m |
+| Statistical + neural | 94.3% | 94.1% | 71.4% | 1.6 / 3.9 / 12.4 m |
+
+<img src="../results/argoverse/error_and_coverage.png" alt="Three charts over 6 s: distance error, lowest for statistical plus neural; coverage, flat at 94 percent for both learned margins while the fixed margin falls to a third; mean margin, growing to 26 and 29 m">
+
+What this shows:
+
+- **The margins hold on real traffic.** Coverage stays between 93.8% and 94.2% at every whole second up to 6 s, on roads and drivers never seen, while the fixed margin falls to a third of the positions at 6 s. In everyday traffic (all 60,379 vehicles in 3,000 recordings, margins learned from all vehicles in 1,000 others) 95.6 to 95.9% of positions are covered.
+- **Real drivers are harder to predict than simulated ones.** The statistical error at 4 s is 6.2 m against 3.6 m on the built-in maps, although the focal vehicles are also picked to be difficult. The error is mostly along the path: when a driver will brake, stop or pull away. So the margins are wide beyond about 3 s.
+- **The network has to learn from real traffic.** Trained on Argoverse 2 it cuts the error at 4 s by 32%; the one trained in simulation manages only 9%.
+- **The failure checks pick out the right vehicles.** Among moving vehicles in everyday traffic, the margins cover 97.4% for those whose prediction is trusted and only 68.7% for the 24% handed to worst-case reachability (just come into view, off the lanes, or behaving unlike any prediction).
+- **Not everything in the method pays off here.** Margins per type of move alone reach 95.0% with 8.6 m on average (with the network). Scaling them to the vehicle and adapting the level gives 94.1% with 9.9 m: over 6 s, a vehicle's recent short errors say little about how it will be off later. In simulation the difference was small.
+
+**Next to published results.** Networks built for this benchmark are far more accurate: QCNet reaches 1.69 m ADE and 4.32 m FDE for its single most likely path on the validation split ([Zhao et al., 2026](https://arxiv.org/abs/2608.03521), Table 1; all kinds of road users). The simple baselines in the [data set's own paper](https://arxiv.org/abs/2301.00493) (Table 5) are closer: 3.05 m and 8.28 m for an LSTM, 3.09 m and 7.71 m for WIMP; its constant-velocity figures (7.75 m and 17.44 m) are higher than the ones here, so the numbers are not directly comparable. This module is a small, explainable predictor that runs on a CPU inside a 0.2 s cycle, and what it adds is a margin that can be trusted. A stronger predictor could be plugged in under the same margins to make them smaller.
+
+Full tables: [Argoverse 2 results](../results/argoverse/results.md).
+
 ## Usage
 
 ```python
@@ -167,6 +208,20 @@ python scripts\train_neural_predictor.py --maps sample_grid gandhipuram:0-9 --se
 
 The script records scenarios, replays them through the statistical predictor to collect inputs and targets, trains on the GPU when there is one, and writes `models\neural_predictor.npz` with a JSON report. Validation uses whole scenarios that training never saw; evaluate on other seeds (the evaluation warns if they overlap).
 
+## Running the Argoverse 2 test
+
+```powershell
+pip install -e ".[argoverse]"
+python scripts\get_argoverse.py --split train --count 34000       # first 34,000 training recordings, about 9 GB
+python scripts\get_argoverse.py --split val                       # all validation recordings, 6 GB
+python scripts\train_neural_predictor.py --argoverse outputs\argoverse2 --out outputs\argoverse2\neural.npz
+python scripts\evaluate_argoverse.py --neural outputs\argoverse2\neural.npz --simulated models\neural_predictor.npz
+```
+
+On four CPU cores, preparing the training rows takes about 20 minutes, training one minute, and the whole test about 45 minutes. Forecasts are kept in `outputs\argoverse2\forecasts`, so a second run takes under a minute. For a quick look, `--recordings 2000 --everyday 200` tests on fewer.
+
+The data is published under CC BY-NC-SA 4.0. It is not included here, and neither is the network trained on it.
+
 ## Design decisions
 
 - **Margins per destination, not one for everyone:** a single pooled margin is too wide for straight driving and too narrow for lane changes at the same time. Grouping errors by destination and move type keeps every group near its target, and a group that is still young borrows from the broader one above it.
@@ -184,5 +239,7 @@ The script records scenarios, replays them through the statistical predictor to 
 - Prediction: about half of the destinations decided from observations are guesses, made when a vehicle left sight before choosing, and those are right only 45 to 48% of the time. Their errors are filed under every destination that fitted, so margins stay calibrated, but they never teach the destination prior.
 - Prediction: the adaptive level keeps margins about 5% wider than the non-adaptive per-destination ones in steady traffic; that is the price of correcting itself when traffic changes.
 - Prediction time grows with the number of vehicles in view, since every visible vehicle is predicted to feed the memory. On busy Coimbatore places it takes 47 ms per planning step on the laptop (110 ms in the slowest 1%), which fits the 200 ms step but leaves less room for reachability and planning. Predicting low-risk vehicles every third step brings it to 19 ms (53 ms), at the cost of slower learning and fewer failure checks for those vehicles: in a 24-run check, hard brakes caught fell from 40% to 13%.
-- The neural refinement is trained on simulated traffic only; on real sensor data it would need training again.
+- The neural refinement in `models/` is trained on simulated traffic only. On real traffic it helps little (9% at 4 s on Argoverse 2) and needs training again.
+- On Argoverse 2 the margins grow to 12 m at 4 s with the network; the errors behind them are mostly along the lane. A vehicle on a real road can stop or pull away in that time, and nothing the module sees tells which; it has no traffic lights and does not know about pedestrians crossing.
+- Argoverse 2 tests forecasts on their own. It says nothing about how the car would drive, since recorded vehicles do not react to it.
 - Timing figures were measured in a Linux container unless they say laptop; the laptop on battery was about half as fast as when plugged in.

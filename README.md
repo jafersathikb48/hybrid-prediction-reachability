@@ -39,6 +39,18 @@ The agent is trained and tested in MetaDrive, on a new random road every episode
 
 The first agents are being trained. Success, collision, reward, path length, time to goal, obstacle distance and convergence are measured on test roads by `scripts/evaluate_agent.py`; the tables and trajectory plots will be added here.
 
+### Prediction on real traffic
+
+The prediction module and its learned margins were also tested on [Argoverse 2](https://www.argoverse.org/av2.html), traffic recorded in six American cities: 5 s seen, the next 6 s predicted, on 23,113 vehicles from recordings used for nothing else.
+
+| Prediction (most likely path) | ADE | FDE | True position inside the margins (target 95%) |
+|---|---:|---:|---:|
+| Constant velocity | 5.18 m | 13.27 m | |
+| Statistical | 4.79 m | 11.72 m | 94.8% |
+| Statistical + neural | **3.32 m** | **8.71 m** | 94.3% |
+
+ADE is the average distance to the true position, FDE the distance at 6 s. The learned margins stay near their target at every step, where a fixed margin of 1 m plus 0.5 m per second covers 60 to 71%. Networks built only for this benchmark are more accurate (about 1.7 m and 4.3 m). Details, figures and comparisons are under [prediction and margins](docs/modules/prediction.md#tested-on-real-traffic-argoverse-2).
+
 ## Tech Stack
 
 | Area | Tools |
@@ -142,6 +154,7 @@ hpr/
   prediction/     destinations, paths, learned margins, failure detection
   reachability/   reachable sets and the collision check against them
   planning/       route geometry, lane rules, pure pursuit and PID, search-based planner
+  benchmarks/     recorded real traffic: Argoverse 2 reader and prediction test
   evaluation/     closed-loop comparison of the search-based planner's variants
 scripts/          train_agent.py, evaluate_agent.py, show_scenarios.py, evaluations per module,
                   OpenStreetMap conversion
@@ -272,7 +285,7 @@ GitHub Actions lints the code with `ruff check .` and runs the suite on Windows 
 - **The ego does not reverse.** The shield keeps room to steer round what stands in the way, but this is a preference: braking for something else can still leave the ego too close behind an obstacle, and it then waits until the time runs out.
 - **One road type.** Training roads have three lanes per direction, no traffic lights and no pedestrians.
 - **Stuck traffic is removed.** Simulated vehicles that have stood still for 10 s, usually because two of them block each other, are taken off the road.
-- **Module measurements** (screening, prediction, reachability) come from the built-in simulator with mixed Indian traffic, not from MetaDrive. Their own limits are listed on their pages.
+- **Module measurements** (screening, prediction, reachability) come from the built-in simulator with mixed Indian traffic, not from MetaDrive; prediction is also tested on recorded traffic (Argoverse 2). Their own limits are listed on their pages.
 
 ## License
 
