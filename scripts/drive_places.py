@@ -72,10 +72,10 @@ def make_film(a, results: dict, out: Path) -> Path:
     from hpr.video.scene import View
     size = tuple(a.size)
     page = title_card(a.title, ["The car now drives on real road layouts, past places people of the city know.",
-                                "The agent was trained on generated roads only and has never seen these.", "",
+                                "The agent was trained on generated roads only and has never seen these.",
                                 "From open map data: roads, buildings, flyovers, names of shops and landmarks.",
                                 "Simulated: all traffic. Drawn from imagination: house fronts, trees, most heights."],
-                      CREDITS, size=size, mark=a.mark)
+                      CREDITS, size=size, mark=a.mark, points=True)
     clips, said = [*introduction(out, size, a.fps, a.mark), still(page, 11.0, out / "opening.mp4", a.fps)], set()
     for k, (name, mix, seed) in enumerate((f.split(":") for f in a.film), 1):
         route, record = ROUTES[name], record_of(out, name, mix, int(seed))

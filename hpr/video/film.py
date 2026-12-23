@@ -14,11 +14,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .hud import AMBER, BLUE, GREEN, INK, ORANGE, PURPLE, RED, SOFT, YELLOW, Hud, describe, font, quiet_fonts
+from .hud import AMBER, BLUE, GREEN, ORANGE, PURPLE, RED, YELLOW, Hud, describe, quiet_fonts, serif
 from .recording import Drive
 
 SIZE, FPS = (1920, 1080), 30
 HOLD = 1.5                           # s the last picture of a drive stays
+PAPER, TEXT, FAINT = (255, 255, 255), (0, 0, 0), (110, 110, 110)
 
 
 class Writer:
@@ -108,38 +109,44 @@ def join(clips, out, quality: int = 21, copy: bool = False) -> Path:
 
 
 def title_card(title: str, lines: list[str], small: str = "", size=SIZE, table: list[tuple] | None = None,
-               key: list[tuple] | None = None, mark: str = "") -> np.ndarray:
-    """A plain page: a title, a few lines, optionally a table (the first row is its head) or a ``key``
-    of colours (text, colour), a small print and a ``mark`` in the corner."""
+               key: list[tuple] | None = None, mark: str = "", points: bool = False) -> np.ndarray:
+    """A white page like a slide: a title, a few lines (as a list with ``points``), optionally a table (the
+    first row is its head) or a ``key`` of colours (text, colour), a small print and a ``mark`` in the corner."""
     quiet_fonts()
     k = size[1] / 1080.0
-    img = Image.new("RGB", size, (16, 20, 27))
+    img = Image.new("RGB", size, PAPER)
     pen = ImageDraw.Draw(img)
-    x, y = 200 * k, (250 if table or key else 340) * k
-    pen.rectangle([x, y, x + 90 * k, y + 8 * k], fill=(52, 199, 105))
-    y += 45 * k
+    middle, x = size[0] / 2, 210 * k
+    full = bool(points or table or key)
+    y = (120 if full else 370) * k
     for part in title.split("\n"):
-        pen.text((x, y), part, font=font(int(68 * k), True), fill=INK[:3])
-        y += 86 * k
-    y += 26 * k
+        pen.text((middle, y), part, font=serif(int(66 * k), True), fill=TEXT, anchor="ma")
+        y += 84 * k
+    y += (70 if points or key else 30) * k
     for line in lines:
-        pen.text((x, y), line, font=font(int(34 * k)), fill=SOFT[:3])
-        y += 52 * k
-    y += 24 * k
+        if points and line:
+            pen.text((x, y), "\u2022", font=serif(int(42 * k)), fill=TEXT)
+            pen.text((x + 45 * k, y), line, font=serif(int(42 * k)), fill=TEXT)
+        elif line:
+            pen.text((middle, y), line, font=serif(int(40 * k)), fill=TEXT, anchor="ma")
+        y += (72 if points and line else 58 if line else 26) * k
+    y += (0 if points else 40) * k
+    left, right = 330 * k, 1590 * k
     for r, row in enumerate(table or []):
+        if r < 2:
+            pen.line([left, y, right, y], fill=TEXT, width=max(1, int(2 * k)))
         for c, cell in enumerate(row):
-            at = x if c == 0 else x + (440 + 250 * c) * k
-            pen.text((at, y), str(cell), font=font(int(32 * k), r == 0 or c == 0), anchor="la" if c == 0 else "ra",
-                     fill=SOFT[:3] if r == 0 else INK[:3])
-        y += 56 * k
-        if r == 0:
-            pen.line([x, y - 6 * k, x + 1500 * k, y - 6 * k], fill=(80, 88, 100), width=max(1, int(2 * k)))
-    for text, colour in key or []:
-        pen.rounded_rectangle([x, y + 4 * k, x + 58 * k, y + 34 * k], 6 * k, fill=colour)
-        pen.text((x + 90 * k, y + 19 * k), text, font=font(int(33 * k)), fill=INK[:3], anchor="lm")
+            at = left + 15 * k if c == 0 else left + (470 + 170 * c) * k
+            pen.text((at, y + 32 * k), str(cell), font=serif(int(36 * k), r == 0), fill=TEXT, anchor="lm" if c == 0 else "mm")
         y += 64 * k
-    pen.text((size[0] - 80 * k, size[1] - 45 * k), mark, font=font(int(20 * k)), fill=(125, 130, 138), anchor="rm")
-    pen.text((x, size[1] - 90 * k), small, font=font(int(24 * k)), fill=(140, 148, 160))
+    if table:
+        pen.line([left, y, right, y], fill=TEXT, width=max(1, int(2 * k)))
+    for text, colour in key or []:
+        pen.rectangle([x + 40 * k, y + 6 * k, x + 110 * k, y + 42 * k], fill=colour, outline=TEXT, width=max(1, int(k)))
+        pen.text((x + 150 * k, y + 24 * k), text, font=serif(int(40 * k)), fill=TEXT, anchor="lm")
+        y += 82 * k
+    pen.text((size[0] - 80 * k, size[1] - 45 * k), mark, font=serif(int(22 * k)), fill=FAINT, anchor="rm")
+    pen.text((80 * k, size[1] - 45 * k), small, font=serif(int(24 * k)), fill=FAINT, anchor="lm")
     return np.asarray(img)
 
 
@@ -148,10 +155,10 @@ def introduction(out, size=SIZE, fps: int = FPS, mark: str = "") -> list[Path]:
     out = Path(out)
     what = title_card("Driving with a safety shield", [
         "The red car drives itself from a start to a goal.",
-        "On the way it meets parked cars, barriers and moving traffic.", "",
+        "On the way it meets parked cars, barriers and moving traffic.",
         "A learning agent decides how to steer and how fast to go.",
         "A safety shield checks every decision before the car carries it out.",
-        "If the decision could lead to a collision, the shield picks a safer one."], size=size, mark=mark)
+        "If the decision could lead to a collision, the shield picks a safer one."], size=size, mark=mark, points=True)
     how = title_card("How to read the pictures", [], size=size, mark=mark, key=[
         ("Path of the car for the next 2 seconds, as the agent chose it", GREEN),
         ("Path of the car after the shield changed the choice", AMBER),
@@ -164,13 +171,13 @@ def introduction(out, size=SIZE, fps: int = FPS, mark: str = "") -> list[Path]:
 
 
 def still(picture: np.ndarray, seconds: float, out, fps: int = FPS, fade: float = 0.4) -> Path:
-    """A clip of one picture that comes out of black and goes back to it."""
+    """A clip of one picture that comes out of white and goes back to it."""
     size = (picture.shape[1], picture.shape[0])
     writer = Writer(out, size, fps, quality=12)
     n = int(seconds * fps)
     for i in range(n):
         light = min(1.0, (i + 1) / (fade * fps), (n - i) / (fade * fps))
-        writer.add(picture if light >= 1.0 else (picture * light).astype(np.uint8))
+        writer.add(picture if light >= 1.0 else (255 - (255.0 - picture) * light).astype(np.uint8))
     writer.close()
     return Path(out)
 

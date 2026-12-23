@@ -41,6 +41,14 @@ def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(findfont(FontProperties(family=names, weight="bold" if bold else "normal")), size)
 
 
+@lru_cache(maxsize=64)
+def serif(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
+    """Times New Roman, or a font like it."""
+    from matplotlib.font_manager import FontProperties, findfont
+    names = ["Times New Roman", "Liberation Serif", "DejaVu Serif"]
+    return ImageFont.truetype(findfont(FontProperties(family=names, weight="bold" if bold else "normal")), size)
+
+
 def quiet_fonts() -> None:
     """Keep matplotlib from reporting every font this computer does not have."""
     import logging

@@ -28,7 +28,7 @@ from hpr.env.metadrive_sim import MetaDriveConfig
 
 from .recording import Drive
 from .scenery import MODELS, PAVING, Mesh, Prop, Scenery, build_flyover, build_tree, landmark, name_board
-from .scene import GROUND, GROUND_SIZE, TEXTURE, DriveScene, View, flat, lay_flat
+from .scene import GROUND, GROUND_SIZE, TEXTURE, DriveScene, View, _smooth_heading, flat, lay_flat
 
 ROAD = 20                            # code of a road in the ground texture
 WHITE = (0.93, 0.93, 0.90, 0.85)
@@ -250,6 +250,7 @@ class RoadScene(DriveScene):
     def _plant(self, mesh: Mesh, buildings, decks, way) -> None:
         """Trees along the roads and, closer together, in parks."""
         taken = prep(unary_union([self._road.buffer(1.0), *decks, *(b.buffer(1.2) for b in buildings), *self._scenery.water]))
+        in_view = prep(self._looked_through())
         rng, spots = np.random.default_rng(self.drive.seed), []
         for lane in self._near:
             line = lane.centerline
@@ -269,9 +270,17 @@ class RoadScene(DriveScene):
         planted = []
         for p in spots:
             if way.distance(Point(p)) < 150.0 and not taken.intersects(Point(p)) \
+                    and not in_view.intersects(Point(p)) \
                     and all(abs(p[0] - q[0]) + abs(p[1] - q[1]) > 5.0 for q in planted):
                 planted.append(p)
                 build_tree(mesh, *(np.asarray(p) + self.shift), rng)
+
+    def _looked_through(self):
+        """The ground between the camera and the ego during the drive, where a tree would hide the car."""
+        yaw, behind = _smooth_heading(self.drive, self.view.smooth), self.view.behind + 3.0
+        ego = np.array([m.ego[:2] for m in self.drive.moments])
+        camera = ego - behind * np.column_stack([np.cos(yaw), np.sin(yaw)])
+        return unary_union([LineString([a, b]).buffer(3.8) for a, b in zip(camera[::2], ego[::2])])
 
     def _hang_boards(self, buildings, way) -> None:
         """The names of shops, on the wall of the closest building that looks to the road."""

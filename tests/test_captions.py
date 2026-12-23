@@ -63,4 +63,4 @@ def test_captions_stand_below_the_picture(tmp_path):
     assert len(frames) == 20
     picture, strip = frames[10][20:320, 40:600], frames[10][334:]
     assert np.abs(picture.astype(int) - 200).max() < 8       # nothing is written on the picture
-    assert strip[:, 280:360].max() > 150 and strip[:, 100:200].max() < 60
+    assert strip[:, 280:360].min() < 100 and strip[:, 100:200].min() > 230

@@ -17,11 +17,10 @@ from PIL import Image, ImageDraw
 
 from hpr.rl.shield import FAILSAFE, PROPOSED
 
-from .film import FPS, SIZE, Writer, _ffmpeg
-from .hud import INK, SOFT, font
+from .film import FAINT, FPS, PAPER, SIZE, TEXT, Writer, _ffmpeg
+from .hud import serif
 from .recording import Drive
 
-BACK = (16, 20, 27)
 STRIP = 90                           # pixels of 1080 below the picture
 SHORTEST, GAP = 3.4, 0.3             # s a caption stays at least, and between two of them
 NAMES = {"parked_car": "parked car", "TrafficBarrier": "barrier", "barrier": "barrier", "TrafficCone": "traffic cone"}
@@ -121,7 +120,7 @@ def _followed(drive: Drive, times) -> list[_Event]:
     slow = []
     for m in drive.moments:
         lead = [_seen_from(m.ego, o) for i, o in m.obstacles.items() if drive.sizes[i][0] == "vehicle"]
-        slow.append(m.ego[3] < 5.0 and any(4.0 < a < 16.0 and abs(l) < 1.4 for a, l in lead))
+        slow.append(m.ego[3] < 5.0 and any(4.0 < a < 16.0 and abs(l) < 2.2 for a, l in lead))
     return [_Event(a, b, 3, "Slow traffic ahead: the car waits at a safe distance.") for a, b in _runs(slow, times, 1.5)]
 
 
@@ -175,7 +174,7 @@ def annotate(clip, out, lines: list[Caption], mark: str = "", size=SIZE, fps: in
     iw, ih = int(w * (h - strip) / h / 2) * 2, h - strip
     reader = subprocess.Popen(
         [_ffmpeg(), "-loglevel", "error", "-i", str(clip), "-vf",
-         f"scale={iw}:{ih}:flags=lanczos,pad={w}:{h}:{(w - iw) // 2}:0:color=0x{BACK[0]:02x}{BACK[1]:02x}{BACK[2]:02x}",
+         f"scale={iw}:{ih}:flags=lanczos,pad={w}:{h}:{(w - iw) // 2}:0:color=0x{PAPER[0]:02x}{PAPER[1]:02x}{PAPER[2]:02x}",
          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     writer, n = Writer(out, size, fps, quality=12), 0
     empty = _strip("", mark, w, strip)
@@ -198,14 +197,13 @@ def annotate(clip, out, lines: list[Caption], mark: str = "", size=SIZE, fps: in
 
 def _strip(text: str, mark: str, width: int, height: int) -> np.ndarray:
     k = height / STRIP
-    img = Image.new("RGB", (width, height), BACK)
+    img = Image.new("RGB", (width, height), PAPER)
     pen = ImageDraw.Draw(img)
-    size = 33
-    while font(int(size * k)).getlength(text) > width - 640 * k:
+    size = 38
+    while serif(int(size * k)).getlength(text) > width - 740 * k:
         size -= 1
-    pen.text((width / 2, height / 2), text, font=font(int(size * k)), fill=INK[:3], anchor="mm")
-    pen.text((width - 80 * k, height / 2), mark, font=font(int(20 * k)), fill=tuple(int(0.62 * v) for v in SOFT[:3]),
-             anchor="rm")
+    pen.text((width / 2, height / 2), text, font=serif(int(size * k)), fill=TEXT, anchor="mm")
+    pen.text((width - 80 * k, height / 2), mark, font=serif(int(22 * k)), fill=FAINT, anchor="rm")
     return np.asarray(img)
 
 
