@@ -24,11 +24,16 @@ The agent is trained and tested in MetaDrive, on a new random road every episode
 
 <img src="docs/images/demo.gif" alt="The agent drives on a MetaDrive road among moving vehicles, with their reachable sets and predicted paths drawn on the road">
 
-[Watch the whole film](docs/demo.mp4): the first of the five agents below in one uncut drive with each obstacle mix on MetaDrive's roads, then Avinashi Road in Coimbatore. The band in front of the car is its path for the next 2 s: green when the agent's own choice is safe, amber when the shield changed it.
+The band in front of the car is its path for the next 2 s: green when the agent's own choice is safe, amber when the shield changed it. The first of the five agents below drives in both films, and every drive is uncut:
 
-| Only static | Avinashi Road, mostly dynamic |
+- [MetaDrive roads](docs/demo.mp4): one drive with each obstacle mix, on test roads.
+- [Roads of Coimbatore](docs/coimbatore.mp4): one drive at each of six places, from standing obstacles only (Race Course) to moving vehicles only (Avinashi Road), with cars, buses, lorries, auto-rickshaws and two-wheelers.
+
+| Only static, MetaDrive | Koniamman Temple and the clock tower, Town Hall |
 |---|---|
-| <img src="docs/images/demo-static.jpg" alt="The car passes standing cars and barriers, each with its safety margin drawn around it"> | <img src="docs/images/demo-avinashi-road.jpg" alt="The car on Avinashi Road between buildings, with traffic on both carriageways"> |
+| <img src="docs/images/demo-static.jpg" alt="The car passes standing cars and barriers, each with its safety margin drawn around it"> | <img src="docs/images/demo-town-hall.jpg" alt="The car on Big Bazaar Street in Coimbatore, with the temple tower, the clock tower and shops beside the road"> |
+| **Under the flyover, Avinashi Road** | **Beside the lake, Ukkadam** |
+| <img src="docs/images/demo-avinashi-road.jpg" alt="The car on Avinashi Road beside the piers of the flyover"> | <img src="docs/images/demo-ukkadam.jpg" alt="The car at Ukkadam between flyovers, with the lake on the right"> |
 
 <sub>Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildings also from Google and Microsoft.</sub>
 
@@ -75,9 +80,23 @@ Five agents, trained with different random seeds, each drove the same 200 test e
 
 All tables, with the numbers of each agent, are in [docs/results/agent](docs/results/agent/results.md).
 
-### On a real road network
+### On real road networks
 
-The first of the five agents, without further training, on Avinashi Road in Coimbatore: the road network from OpenStreetMap, MetaDrive's car physics, simulated traffic. 40 episodes of 350 m at places drawn at random, not used while the scenarios were built.
+The first of the five agents, without further training, on the roads of Coimbatore: real road networks, MetaDrive's car physics, simulated traffic with the vehicles of the place (two-wheelers, auto-rickshaws, buses, lorries and cars). Five drives of 350 m with each obstacle mix past a known place, 120 in all:
+
+| Place | Drives | Arrived | Collisions | Timed out | Time to goal | Changed by the shield |
+|---|---:|---:|---:|---:|---:|---:|
+| Avinashi Road, PSG Tech | 20 | 20 | 0 | 0 | 42.6 s | 13% |
+| Bharathiyar Road, Gandhipuram | 20 | 16 | 0 | 4 | 46.1 s | 31% |
+| Big Bazaar Street, Town Hall | 20 | 20 | 0 | 0 | 40.5 s | 13% |
+| Bus stand and lake road, Ukkadam | 20 | 18 | 0 | 2 | 39.6 s | 23% |
+| Near VOC Park, Race Course | 20 | 20 | 0 | 0 | 39.2 s | 16% |
+| Thadagam Road, R.S. Puram | 20 | 20 | 0 | 0 | 42.4 s | 13% |
+| **All** | **120** | **114 (95%)** | **0** | **6** | 41.6 s | 18% |
+
+In four of the six drives that timed out, the car stopped less than 2 m behind a parked car or a barrier at or just after a junction, too close to steer round it. In the other two it stopped at the edge of a tight bend inside a junction at Gandhipuram, with nothing in its way. The shield allowed no way on from there, and the agent cannot reverse. All six had mostly or only standing obstacles; the 60 drives with mostly or only moving ones all arrived.
+
+An earlier test with cars and lorries only, on Avinashi Road at places drawn at random and not used while the scenarios were built, 40 episodes:
 
 | Metric | Only static | Mostly static | Mostly dynamic | Only dynamic | All |
 |---|---:|---:|---:|---:|---:|
@@ -88,7 +107,7 @@ The first of the five agents, without further training, on Avinashi Road in Coim
 | Minimum obstacle distance | 0.87 m | 0.79 m | 1.07 m | 1.87 m | 1.15 m |
 | Actions changed by the shield | 13% | 27% | 16% | 5% | 15% |
 
-With 40 episodes the true failure rate can still be up to about 7% (95% confidence). The road has two lanes per direction here, where the training roads have three, so the gaps to standing cars are smaller. This is a test of the road shape, not of Coimbatore's traffic: there are no two-wheelers, pedestrians or signals, the routes follow the main road, and the elevated road above it is left out.
+With 40 episodes the true failure rate can still be up to about 7% (95% confidence). The road has two lanes per direction here, where the training roads have three, so the gaps to standing cars are smaller. Neither test says how the agent would do in the city's real traffic: vehicles follow the simulator's rules, there are no pedestrians or signals, and flyovers are only drawn, not driven on.
 
 ### Prediction on real traffic
 
@@ -210,7 +229,7 @@ hpr/
   benchmarks/     recorded real traffic: Argoverse 2 reader and prediction test
   evaluation/     closed-loop comparison of the search-based planner's variants
 scripts/          train_agent.py, evaluate_agent.py, show_scenarios.py, record_demo.py,
-                  evaluations per module, OpenStreetMap and Overture Maps conversion
+                  drive_places.py, evaluations per module, OpenStreetMap and Overture Maps conversion
 examples/         animated demos per module
 docs/modules/     how each module works and how it was measured
 docs/results/     evaluation reports and figures
@@ -306,7 +325,17 @@ python scripts\record_demo.py --drives only_dynamic:7 --workers 1
 python scripts\record_demo.py --map maps\avinashi_road_peelamedu.net.xml --place "Avinashi Road, Coimbatore" --map-drives mostly_dynamic:109
 ```
 
-The film is written to `outputs\demo\demo.mp4`. Every worker takes about 2.5 GB of memory. Without a graphics card a second of film takes about a minute on four CPU cores; on a server without a display, start the script with `xvfb-run`.
+Test drives and a film at the six places in Coimbatore:
+
+```powershell
+python scripts\overture_to_net.py --preset gandhipuram         # likewise avinashi_road_peelamedu, town_hall_ukkadam, race_course, rs_puram
+python scripts\drive_places.py --workers 3                    # results in outputs\places\results.json
+python scripts\drive_places.py --film town_hall:mostly_dynamic:200 ukkadam:mostly_dynamic:200
+```
+
+Roads, building outlines, flyovers, water, and the names of shops and landmarks come from Overture Maps. Fronts, trees, most building heights and the shapes of temples, churches and clock towers are made up. Another place needs only an entry in `ROUTES` in `hpr/env/places.py`.
+
+The films are written to `outputs\demo\demo.mp4` and `outputs\places\places.mp4`. Every worker takes about 2.5 GB of memory. Without a graphics card a second of film takes about a minute on four CPU cores; on a server without a display, start the script with `xvfb-run`.
 
 ### Driving with a trained agent
 
@@ -357,7 +386,8 @@ GitHub Actions lints the code with `ruff check .` and runs the suite on Windows 
 - **The ego does not reverse.** The shield keeps room to steer round what stands in the way, but this is a preference: braking for something else can still leave the ego too close behind an obstacle, and it then waits until the time runs out.
 - **One road type.** Training roads have three lanes per direction, no traffic lights and no pedestrians.
 - **Stuck traffic is removed.** Simulated vehicles that have stood still for 10 s, usually because two of them block each other, are taken off the road.
-- **Real roads are only tested on one stretch.** The network of Avinashi Road is real, its traffic is simulated, and lane counts are defaults for the type of road.
+- **It can get stuck in junctions.** On the real roads 6 of 120 drives ended with the car standing in or near a junction, too close behind an obstacle or at the edge of a tight bend, until the time ran out.
+- **Real roads, simulated traffic.** The networks are real, but lane counts are defaults for the type of road, and the traffic on them is simulated.
 - **Module measurements** (screening, prediction, reachability) come from the built-in simulator with mixed Indian traffic, not from MetaDrive; prediction is also tested on recorded traffic (Argoverse 2). Their own limits are listed on their pages.
 
 ## License

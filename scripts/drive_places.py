@@ -62,6 +62,12 @@ def summary(rows: list[dict]) -> dict:
             "interventions": round(float(np.mean([r["interventions"] for r in rows])), 3)}
 
 
+SCENARIOS = {"only_static": "only static (parked cars, barriers and cones, no traffic)",
+             "mostly_static": "mostly static (standing obstacles and a few moving vehicles)",
+             "mostly_dynamic": "mostly dynamic (traffic and a few standing obstacles)",
+             "only_dynamic": "only dynamic (moving vehicles, nothing standing)"}
+
+
 def make_film(a, results: dict, out: Path) -> Path:
     from hpr.env.metadrive_roads import from_degrees
     from hpr.video.captions import annotate, captions
@@ -73,6 +79,7 @@ def make_film(a, results: dict, out: Path) -> Path:
     size = tuple(a.size)
     page = title_card(a.title, ["The car now drives on real road layouts, past places people of the city know.",
                                 "The agent was trained on generated roads only and has never seen these.",
+                                "Each place shows one scenario, from standing obstacles only to moving vehicles only.",
                                 "From open map data: roads, buildings, flyovers, names of shops and landmarks.",
                                 "Simulated: all traffic. Drawn from imagination: house fronts, trees, most heights."],
                       CREDITS, size=size, mark=a.mark, points=True)
@@ -91,7 +98,8 @@ def make_film(a, results: dict, out: Path) -> Path:
             film(record, clip, a.film_workers, size, a.fps, title=route.title, make_scene=scene,
                  note=f"{mix.replace('_', ' ').capitalize()}: {met}")
             print(f"{clip} filmed in {time.time() - t0:.0f} s", flush=True)
-        page = title_card(route.title, [f"Place {k} of {len(a.film)}", "", route.about], CREDITS, size=size, mark=a.mark)
+        page = title_card(route.title, [f"Place {k} of {len(a.film)}", route.about, "", f"Scenario: {SCENARIOS[mix]}"],
+                          CREDITS, size=size, mark=a.mark)
         clips += [still(page, 5.0, out / f"about_{name}.mp4", a.fps),
                   annotate(clip, out / f"{clip.stem}_captions.mp4", captions(Drive.load(record), said, landmarks),
                            a.mark, size, a.fps)]
