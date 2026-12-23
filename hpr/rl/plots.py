@@ -73,7 +73,8 @@ def plot_learning(agents, path, window: int = 100) -> str:
         ax.set_xlabel("training steps (thousands)", fontsize=8)
         _style(ax)
     if len({a.method for a in agents}) > 1:
-        axes[0].legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="lower right")
+        fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=6, frameon=False,
+                   fontsize=8, labelcolor=TEXT)
     return _save(fig, path)
 
 
@@ -180,6 +181,8 @@ def plot_trajectories(panels: list[dict], path) -> str:
                 Line2D([], [], ls="-", lw=0.8, marker="s", mfc="white", color=MOVING, label="moving vehicle")]
     if any(out["outcome"] == COLLISION for p in panels for _, out in p["drives"].values()):
         handles.append(Line2D([], [], ls="", marker="X", ms=8, color=TEXT_2, label="collision"))
+    if any(out["outcome"] not in (GOAL, COLLISION) for p in panels for _, out in p["drives"].values()):
+        handles.append(Line2D([], [], ls="", marker="s", ms=8, color=TEXT_2, label="off road or out of time"))
     fig.legend(handles=handles, loc="outside lower center", ncol=min(len(handles), 6), frameon=False, fontsize=8,
                labelcolor=TEXT)
     return _save(fig, path)
