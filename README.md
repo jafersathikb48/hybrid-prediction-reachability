@@ -434,7 +434,7 @@ Demos and evaluations of the single modules are listed on their pages under [doc
 ## Testing
 
 ```powershell
-pytest                          # all 379 tests, about four minutes
+pytest                          # all 388 tests, about four minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 
@@ -449,7 +449,7 @@ GitHub Actions lints the code with `ruff check .` and runs the suite on Windows 
 - **Trained for MetaDrive.** The built-in simulator counts arrival only near a goal point in one lane, which the agent cannot see, so there it often reaches the end of the road beside the goal and the drive is not counted as a success. Results come from MetaDrive.
 - **One road type.** Training roads have three lanes per direction, no traffic lights and no pedestrians.
 - **Stuck traffic is removed.** Simulated vehicles that have stood still for 10 s, usually because two of them block each other, are taken off the road.
-- **It can get stuck in junctions.** On the real roads 6 of 120 drives ended with the car standing in or near a junction, too close behind an obstacle or at the edge of a tight bend, until the time ran out.
+- **It can get stuck.** On the real roads 10 of 240 drives ended with the car standing until the time ran out: six times too close behind an obstacle, four times with the way ahead clear but no way on that the shield allowed.
 - **Real roads, simulated traffic.** The networks are real, but lane counts are defaults for the type of road, and the traffic on them is simulated.
 - **Module measurements** (screening, prediction, reachability) come from the built-in simulator with mixed Indian traffic, not from MetaDrive; prediction is also tested on recorded traffic (Argoverse 2). Their own limits are listed on their pages.
 
