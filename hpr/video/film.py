@@ -122,9 +122,11 @@ def join(clips, out, quality: int = 21, copy: bool = False) -> Path:
 
 
 def title_card(title: str, lines: list[str], small: str = "", size=SIZE, table: list[tuple] | None = None,
-               key: list[tuple] | None = None, mark: str = "", points: bool = False) -> np.ndarray:
+               key: list[tuple] | None = None, mark: str = "", points: bool = False,
+               notes: list[str] | tuple = ()) -> np.ndarray:
     """A white page like a slide: a title, a few lines (as a list with ``points``), optionally a table (the
-    first row is its head) or a ``key`` of colours (text, colour), a small print and a ``mark`` in the corner."""
+    first row is its head) with ``notes`` under it or a ``key`` of colours (text, colour), a small print and a
+    ``mark`` in the corner."""
     quiet_fonts()
     k = size[1] / 1080.0
     img = Image.new("RGB", size, PAPER)
@@ -144,16 +146,26 @@ def title_card(title: str, lines: list[str], small: str = "", size=SIZE, table: 
             pen.text((middle, y), line, font=serif(int(40 * k)), fill=TEXT, anchor="ma")
         y += (72 if points and line else 58 if line else 26) * k
     y += (0 if points else 40) * k
-    left, right = 330 * k, 1590 * k
+    columns = len(table[0]) if table else 0
+    # a table with many columns takes the whole width of the page
+    left, right, first, letters = (90, 1830, 400, 32) if columns > 5 else (330, 1590, 580, 36)
+    step = (right - left - first) / max(1, columns - 1)
+    row_height = min(64.0, (965 - y / k - 52 * len(notes)) / max(1, len(table or [])))      # above the small print
     for r, row in enumerate(table or []):
         if r < 2:
-            pen.line([left, y, right, y], fill=TEXT, width=max(1, int(2 * k)))
+            pen.line([left * k, y, right * k, y], fill=TEXT, width=max(1, int(2 * k)))
+        tall = (row_height + 40 * any("\n" in str(cell) for cell in row)) * k
         for c, cell in enumerate(row):
-            at = left + 15 * k if c == 0 else left + (470 + 170 * c) * k
-            pen.text((at, y + 32 * k), str(cell), font=serif(int(36 * k), r == 0), fill=TEXT, anchor="lm" if c == 0 else "mm")
-        y += 64 * k
+            at = (left + 15 if c == 0 else left + first + step * (c - 0.5)) * k
+            pen.text((at, y + tall / 2), str(cell), font=serif(int(letters * k), r == 0), fill=TEXT,
+                     anchor="lm" if c == 0 else "mm", align="center")
+        y += tall
     if table:
-        pen.line([left, y, right, y], fill=TEXT, width=max(1, int(2 * k)))
+        pen.line([left * k, y, right * k, y], fill=TEXT, width=max(1, int(2 * k)))
+        y += 40 * k
+    for line in notes:
+        pen.text((middle, y), line, font=serif(int(34 * k)), fill=TEXT, anchor="ma")
+        y += 52 * k
     for text, colour in key or []:
         pen.rectangle([x + 40 * k, y + 6 * k, x + 110 * k, y + 42 * k], fill=colour, outline=TEXT, width=max(1, int(k)))
         pen.text((x + 150 * k, y + 24 * k), text, font=serif(int(40 * k)), fill=TEXT, anchor="lm")

@@ -72,7 +72,22 @@ CROWDED = {"mostly_dynamic": "mostly dynamic (crowded road and a few standing ob
            "only_dynamic": "only dynamic (crowded road, nothing standing)"}
 
 
-def make_film(a, results: dict, out: Path) -> Path:
+def scenario_page(rows: list[dict], size, mark: str):
+    """The metrics of the drives at all places, for each obstacle mix."""
+    from hpr.rl.evaluation import episode_means
+    from hpr.video.film import title_card
+    table = [("Scenario", "Success\n(%)", "Collision\n(%)", "Average\nreward", "Path\nlength (m)", "Time to\ngoal (s)",
+              "Minimum\ndistance (m)", "Changed by\nshield (%)")]
+    for mix in (*MIX_NAMES, None):
+        m = episode_means([r for r in rows if mix in (None, r["mix"])])
+        table.append((mix.replace("_", " ").capitalize() if mix else "All drives",
+                      f"{100 * m['success']:.1f}", f"{100 * m['collision']:.1f}", f"{m['reward']:.1f}",
+                      f"{m['length']:.0f}", f"{m['time']:.1f}", f"{m['min_gap']:.2f}", f"{100 * m['interventions']:.1f}"))
+    return title_card("Metrics for each scenario", [f"The same {len(rows)} test drives on the roads of Coimbatore"],
+                      "The reward includes a term for the agent's own safety margins.", size=size, table=table, mark=mark)
+
+
+def make_film(a, results: dict, rows: list[dict], out: Path) -> Path:
     from hpr.env.metadrive_roads import from_degrees
     from hpr.video.captions import annotate, captions
     from hpr.video.film import film, introduction, join, still, title_card
@@ -121,7 +136,11 @@ def make_film(a, results: dict, out: Path) -> Path:
     page = title_card("All test drives at these places",
                       ["One trained agent, with standing obstacles, moving vehicles and mixes of both"], CREDITS,
                       size=size, table=table, mark=a.mark)
-    clips.append(still(page, 9.0, out / "results.mp4", a.fps))
+    clips += [still(page, 10.0, out / "results.mp4", a.fps),
+              still(scenario_page(rows, size, a.mark), 12.0, out / "scenarios.mp4", a.fps)]
+    if a.results:
+        from hpr.video.results import agent_page
+        clips.append(still(agent_page(a.results, size, a.mark), 14.0, out / "metrics.mp4", a.fps))
     return join(clips, out / "places.mp4")
 
 
@@ -142,6 +161,8 @@ def main() -> None:
     ap.add_argument("--look", choices=("metadrive", "blender"), default="metadrive",
                     help="what draws the film; blender (pip install bpy OpenEXR) looks far more real but takes hours")
     ap.add_argument("--title", default="On the roads of Coimbatore")
+    ap.add_argument("--results", default="docs/results/comparison",
+                    help="folder with normal.md and dense.md for the last page; empty for none")
     ap.add_argument("--mark", default="", help="a name for the corner of the film")
     ap.add_argument("--size", type=int, nargs=2, default=(1920, 1080), metavar=("WIDTH", "HEIGHT"))
     ap.add_argument("--fps", type=int, default=30)
@@ -171,7 +192,7 @@ def main() -> None:
     for name, r in {**results, **mixes}.items():
         print(f"{name:15s}", r)
     if a.film:
-        print(make_film(a, results, out))
+        print(make_film(a, results, [r for rs in rows.values() for r in rs], out))
 
 
 if __name__ == "__main__":

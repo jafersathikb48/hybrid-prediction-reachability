@@ -16,7 +16,6 @@ does what is missing. Needs ffmpeg and the packages of ``pip install -e ".[metad
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import multiprocessing as mp
 import sys
@@ -31,6 +30,7 @@ from hpr.video.captions import annotate, captions  # noqa: E402
 from hpr.video.film import SIZE, film, introduction, join, still, title_card  # noqa: E402
 from hpr.video.hud import describe  # noqa: E402
 from hpr.video.recording import SHOWN, Drive  # noqa: E402
+from hpr.video.results import agent_page, comparison_page  # noqa: E402
 
 ABOUT = {
     "only_static": ("Standing obstacles only", ["Parked cars, barriers and traffic cones stand on the road.",
@@ -85,8 +85,8 @@ def main() -> None:
     ap.add_argument("--map-drives", nargs="*", default=(), metavar="MIX:SEED", help="on the roads of --map")
     ap.add_argument("--place", default="Real road network", help="what the place of --map is called")
     ap.add_argument("--notes", nargs="*", default=(), help="lines on the page before the drives on --map")
-    ap.add_argument("--results", nargs="*", default=(), metavar="NAME=SUMMARY",
-                    help="summary.json files of scripts/evaluate_agent.py for a table on the last page")
+    ap.add_argument("--results", default="docs/results/comparison",
+                    help="folder with normal.md and dense.md for the last pages; empty for none")
     ap.add_argument("--workers", type=int, default=3, help="processes filming at once")
     ap.add_argument("--mark", default="", help="a name for the corner of the film")
     ap.add_argument("--size", type=int, nargs=2, default=SIZE, metavar=("WIDTH", "HEIGHT"))
@@ -143,14 +143,14 @@ def main() -> None:
         clips.append(still(page, 4.0 + 1.5 * len(a.notes), out / "place.mp4", a.fps))
         clips += [told(clip_of(mix, seed, a.map)) for mix, seed in pairs(a.map_drives)]
     if a.results:
-        table = [("", "Agents", "Episodes", "Arrived", "Collisions")]
-        for name, file in (r.split("=", 1) for r in a.results):
-            row = json.loads(Path(file).read_text(encoding="utf-8"))[a.method]["all"]
-            n = row["episodes"]
-            table.append((name, row["agents"], n, round(n * row["success"][0]), round(n * row["collision"][0])))
-        page = title_card("All test drives", ["On roads not used in training. One of the agents drove what is shown here."],
-                          CREDITS if a.map_drives else "", size=size, table=table, mark=a.mark)
-        clips.append(still(page, 7.0, out / "results.mp4", a.fps))
+        pages = [agent_page(a.results, size, a.mark),
+                 comparison_page(Path(a.results) / "normal.md", "Compared with published methods: normal traffic", [
+                     "Conformal MPC is slightly ahead in success. The proposed agent reaches the goal about 4 s earlier."],
+                     size, a.mark),
+                 comparison_page(Path(a.results) / "dense.md", "Compared with published methods: denser traffic", [
+                     "The proposed agent reaches the most goals. It and conformal MPC have the fewest collisions."],
+                     size, a.mark)]
+        clips += [still(page, 14.0, out / f"results_{k}.mp4", a.fps) for k, page in enumerate(pages, 1)]
     print(join(clips, out / "demo.mp4"))
 
 
