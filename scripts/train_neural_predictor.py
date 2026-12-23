@@ -3,6 +3,7 @@
     python scripts/train_neural_predictor.py
     python scripts/train_neural_predictor.py --maps sample_grid gandhipuram:0-9 --seeds 0-79
     python scripts/train_neural_predictor.py --argoverse outputs/argoverse2 --out outputs/argoverse2/neural.npz
+    python scripts/train_neural_predictor.py --metadrive outputs/agents/hybrid/seed_0 --out models/driving_predictor.npz
 
 1. Random scenarios are driven with the realistic sensor (recordings are
    cached in outputs/prediction_runs and shared with evaluate_prediction.py).
@@ -17,6 +18,7 @@
 
 With ``--argoverse`` the rows come from real traffic instead: the Argoverse 2
 training recordings that evaluate_argoverse.py does not use, over its 6 s horizon.
+With ``--metadrive`` they come from MetaDrive's traffic around a trained agent.
 
 Keep the seeds apart from the ones used to evaluate (evaluate_prediction.py
 calibrates on 60-79 and tests on 100 and up by default).
@@ -93,6 +95,20 @@ def collect_argoverse(root, workers):
     data["map"] = np.zeros(len(data["x"]), dtype=int)
     print(f"{len(folders):,} recordings -> {len(data['x']):,} training rows in {time.time() - t0:.0f} s")
     return data, len(folders)
+
+
+def collect_metadrive(folder, seeds, workers):
+    from hpr.rl.evaluation import Trained
+    from hpr.rl.neural_paths import traffic_rows
+    from hpr.rl.scenarios import MetaDriveScenarios
+
+    t0 = time.time()
+    folder = os.path.normpath(folder)
+    agent = Trained(os.path.basename(os.path.dirname(folder)), int(folder.rsplit("_", 1)[1]), folder)
+    data = traffic_rows(agent, MetaDriveScenarios(), seeds, workers or 4)
+    data["map"] = np.zeros(len(data["x"]), dtype=int)
+    print(f"{len(seeds)} episodes -> {len(data['x']):,} training rows in {time.time() - t0:.0f} s")
+    return data
 
 
 def position_errors(res: np.ndarray, mask: np.ndarray, K: int) -> dict:
@@ -217,6 +233,8 @@ def main() -> None:
     ap.add_argument("--seeds", default="0-59", help="scenario seeds per map, e.g. 0-59")
     ap.add_argument("--argoverse", metavar="FOLDER", default=None,
                     help="train on the Argoverse 2 recordings in this folder instead of simulated traffic")
+    ap.add_argument("--metadrive", metavar="AGENT", default=None,
+                    help="train on MetaDrive's traffic around the trained agent in this folder (episodes 2000-2239)")
     ap.add_argument("--cache", default=os.path.join("outputs", "prediction_runs"),
                     help="folder for cached recordings ('' to keep none)")
     ap.add_argument("--workers", type=int, default=None, help="parallel processes (default: all cores)")
@@ -235,6 +253,9 @@ def main() -> None:
     if args.argoverse:
         data, n = collect_argoverse(args.argoverse, args.workers)
         source = {"source": "Argoverse 2 motion forecasting, training split", "recordings": n}
+    elif args.metadrive:
+        data = collect_metadrive(args.metadrive, range(2000, 2240), args.workers)
+        source = {"source": "MetaDrive traffic around a trained agent", "episodes": "2000-2239"}
     else:
         data = collect(args.maps, args.seeds, args.cache or None, args.workers)
         source = {"maps": args.maps, "seeds": args.seeds}

@@ -288,6 +288,7 @@ python scripts\train_agent.py --method no_shield              # a variant
 | `no_shield` | the same agent without the shield |
 | `shared_margin` | one learned margin for all vehicles instead of one per destination |
 | `no_screening` | every obstacle predicted, none given priority |
+| `neural_paths` | the predicted paths corrected by a small network; made from a trained `hybrid` agent with `scripts\refine_agent.py` |
 | `ppo` | published: PPO on the present places and speeds of the obstacles |
 | `cls_td3` | published: TD3 with trajectories predicted by a CM-LSTM and composite prioritised replay |
 | `mpc_ppo` | published: PPO sets the speed a model predictive controller drives at |
@@ -303,6 +304,7 @@ Agents are saved in `outputs\agents\<method>\seed_<n>`. The same command continu
 ```powershell
 python scripts\evaluate_agent.py                              # all trained agents, 50 episodes per mix
 python scripts\evaluate_agent.py --episodes 10 --workers 8
+python scripts\evaluate_agent.py --dense --out outputs\evaluation_dense    # more obstacles, other roads
 python scripts\evaluate_agent.py --replot                     # tables and figures from saved results
 ```
 
@@ -372,7 +374,7 @@ Demos and evaluations of the single modules are listed on their pages under [doc
 ## Testing
 
 ```powershell
-pytest                          # all 357 tests, about four minutes
+pytest                          # all 372 tests, about four minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 

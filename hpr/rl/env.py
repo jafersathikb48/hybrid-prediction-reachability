@@ -29,6 +29,7 @@ from hpr.env.geometry import Path, box_corners, box_distance
 from hpr.planning.stack import DrivingStack
 from hpr.prediction import PredictionConfig, TrafficMemory
 from hpr.prediction.memory import POLICIES as MARGIN_POLICIES
+from hpr.prediction.neural import NeuralTrajectoryModel, load_weights
 from hpr.reachability import ReachabilityConfig
 
 from .motion import Action, MotionConfig, MotionModel
@@ -50,6 +51,7 @@ class DrivingConfig:
     shield: bool = True
     margins: str = "full"                # margin policy: "full" (per destination) or "pooled" (one for all)
     screening: bool = True
+    network: str | None = None           # weights that refine the predicted paths (``hpr.prediction.neural``)
     observation: ObservationConfig = field(default_factory=ObservationConfig)
     reward: RewardConfig = field(default_factory=RewardConfig)
     motion: MotionConfig = field(default_factory=MotionConfig)
@@ -73,6 +75,7 @@ class DrivingEnv(gymnasium.Env):
         self.observation_space = gymnasium.spaces.Box(-2.0, 2.0, (cfg.observation.size,), np.float32)
         self.action_space = gymnasium.spaces.Box(-1.0, 1.0, (2,), np.float32)
         self.sim = None
+        self._network = load_weights(cfg.network) if cfg.network else None
 
     # ------------------------------------------------------------- actions
     def to_action(self, a) -> Action:
@@ -96,6 +99,7 @@ class DrivingEnv(gymnasium.Env):
         self.memory.start_map(sim.get_map().name)
         self.stack = DrivingStack.for_sim(
             sim, memory=self.memory, use_screening=cfg.screening,
+            model=NeuralTrajectoryModel(self._network, sim.get_map()) if self._network else None,
             prediction=PredictionConfig(policy=MARGIN_POLICIES[cfg.margins]),
             reachability=ReachabilityConfig(horizon=cfg.shield_config.horizon, ego_reach=False))
         self.motion = MotionModel(self.stack.planner.ref, sim.model.params, cfg.motion)

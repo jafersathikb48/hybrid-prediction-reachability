@@ -7,6 +7,8 @@
 ``no_shield``        the same agent without the shield
 ``shared_margin``    one margin for all vehicles instead of one per destination
 ``no_screening``     every obstacle is predicted and none is given priority
+``neural_paths``     the trained full method with predicted paths refined by a neural
+                     network; not trained again, made by ``neural_paths.refine``
 -------------------  ---------------------------------------------------------
 ``ppo``              PPO that sees where obstacles are and how they move now
 ``cls_td3``          TD3 with trajectories predicted by a CM-LSTM and composite
@@ -29,6 +31,7 @@ from .observation import ObservationConfig
 
 PPO, TD3, NO_LEARNING = "ppo", "td3", "none"
 NETWORKS = "networks.npz"            # a run's own motion predictors, in its folder
+PATH_NETWORK = str(Path(__file__).resolve().parents[2] / "models" / "driving_predictor.npz")
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,8 @@ class RLMethod:
         elif self.name == "no_screening":
             cfg.screening = False
             cfg.observation = ObservationConfig(screened=False)
+        elif self.name == "neural_paths":
+            cfg.network = PATH_NETWORK
         return cfg
 
     def _published(self, folder, changes) -> DrivingConfig:
@@ -90,7 +95,8 @@ RL_METHODS = {m.name: m for m in (
              published=True),
     RLMethod("conformal_mpc", "Conformal MPC", "risk-aware MPC with conformal prediction regions", NO_LEARNING,
              ("heavy", "light"), published=True),
+    RLMethod("neural_paths", "Neural paths", "the trained full method with paths refined by a neural network"),
 )}
 
 
-__all__ = ["RLMethod", "RL_METHODS", "PPO", "TD3", "NO_LEARNING", "NETWORKS"]
+__all__ = ["RLMethod", "RL_METHODS", "PPO", "TD3", "NO_LEARNING", "NETWORKS", "PATH_NETWORK"]

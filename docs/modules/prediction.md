@@ -208,6 +208,16 @@ python scripts\train_neural_predictor.py --maps sample_grid gandhipuram:0-9 --se
 
 The script records scenarios, replays them through the statistical predictor to collect inputs and targets, trains on the GPU when there is one, and writes `models\neural_predictor.npz` with a JSON report. Validation uses whole scenarios that training never saw; evaluate on other seeds (the evaluation warns if they overlap).
 
+The driving agent has its own network, `models\driving_predictor.npz`, trained on MetaDrive's traffic: there, the network above makes the most likely paths slightly worse (5.28 m off after 4 s, 5.08 m without it). The rows are recorded from what a trained agent sees while driving:
+
+```powershell
+python scripts\train_neural_predictor.py --metadrive outputs\agents\hybrid\seed_0 --out models\driving_predictor.npz
+python scripts\refine_agent.py                                         # margins for the new paths; the policy stays
+python scripts\evaluate_agent.py --methods hybrid neural_paths
+```
+
+240 training episodes gave 186,338 rows. On 24 episodes it never saw, the error of the path to the true destination fell from 0.46 to 0.37 m after 1 s, from 1.07 to 0.79 m after 2 s and from 3.42 to 2.34 m after 4 s.
+
 ## Running the Argoverse 2 test
 
 ```powershell
@@ -239,7 +249,7 @@ The data is published under CC BY-NC-SA 4.0. It is not included here, and neithe
 - Prediction: about half of the destinations decided from observations are guesses, made when a vehicle left sight before choosing, and those are right only 45 to 48% of the time. Their errors are filed under every destination that fitted, so margins stay calibrated, but they never teach the destination prior.
 - Prediction: the adaptive level keeps margins about 5% wider than the non-adaptive per-destination ones in steady traffic; that is the price of correcting itself when traffic changes.
 - Prediction time grows with the number of vehicles in view, since every visible vehicle is predicted to feed the memory. On busy Coimbatore places it takes 47 ms per planning step on the laptop (110 ms in the slowest 1%), which fits the 200 ms step but leaves less room for reachability and planning. Predicting low-risk vehicles every third step brings it to 19 ms (53 ms), at the cost of slower learning and fewer failure checks for those vehicles: in a 24-run check, hard brakes caught fell from 40% to 13%.
-- The neural refinement in `models/` is trained on simulated traffic only. On real traffic it helps little (9% at 4 s on Argoverse 2) and needs training again.
+- Both networks in `models/` are trained on simulated traffic only, each on one simulator, and the one for the built-in simulator does not help in MetaDrive. On real traffic it helps little (9% at 4 s on Argoverse 2). New traffic needs training again.
 - On Argoverse 2 the margins grow to 12 m at 4 s with the network; the errors behind them are mostly along the lane. A vehicle on a real road can stop or pull away in that time, and nothing the module sees tells which; it has no traffic lights and does not know about pedestrians crossing.
 - Argoverse 2 tests forecasts on their own. It says nothing about how the car would drive, since recorded vehicles do not react to it.
 - Timing figures were measured in a Linux container unless they say laptop; the laptop on battery was about half as fast as when plugged in.
