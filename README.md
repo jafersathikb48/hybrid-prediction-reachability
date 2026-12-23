@@ -104,6 +104,19 @@ Five methods from recent papers, rebuilt on the same task, and three versions of
 
 <img src="docs/results/comparison/trajectories.png" alt="Four test roads seen from above, one for each obstacle mix, with the paths of all six methods from source to destination; crosses mark collisions">
 
+**In denser traffic**, on 50 other roads with 1.4 to 1.9 times as many obstacles and less give-way, the same agents without further training:
+
+| Method | Success | Collision | Time out | Time to goal |
+|---|---:|---:|---:|---:|
+| Hybrid RL (proposed) | **93.7 ± 1.8%** | **0.1 ± 0.2%** | 6.0 ± 1.7% | 54.0 ± 1.6 s |
+| MPC + PPO | 91.4 ± 1.5% | 6.1 ± 1.2% | 2.5 ± 1.2% | 45.1 ± 0.8 s |
+| Conformal MPC | 89.6 ± 0.4% | 0.5 ± 0.4% | 9.9 ± 0.5% | 56.0 ± 0.2 s |
+| TD3 + zonotope shield | 67.6 ± 4.4% | 4.7 ± 1.4% | 27.7 ± 4.1% | 51.3 ± 4.4 s |
+| CLS-TD3 | 14.6 ± 8.0% | 68.8 ± 12.6% | 13.9 ± 19.2% | 60.7 ± 10.7 s |
+| PPO | 12.3 ± 4.4% | 21.1 ± 6.0% | 46.2 ± 8.3% | 66.7 ± 4.2 s |
+
+Here the proposed agent reaches the most destinations. Its failures are almost all time outs: it waits rather than taking a risk.
+
 What each method keeps from its paper, the results per obstacle mix and the learning curves are on the page about the [comparison](docs/modules/comparison.md).
 
 ### On real road networks

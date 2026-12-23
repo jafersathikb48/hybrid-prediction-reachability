@@ -55,7 +55,40 @@ All tables, per obstacle mix and per training seed: [docs/results/comparison/nor
 
 The shield makes the difference between about half and nearly all destinations. One margin for all vehicles instead of one per destination, or predicting every obstacle instead of screening them first, changes nothing that these tests can show. What learned margins per destination are worth is measured directly on [prediction and margins](prediction.md); screening saves computing time, not collisions.
 
+<img src="../results/comparison/metrics_ablation_normal.png" alt="Success rate, collision rate, reward and minimum obstacle distance of the proposed method and three versions of it without one part, for each obstacle mix, with the spread over five training seeds">
+
 <img src="../results/comparison/learning_ablation.png" alt="Average reward and share of episodes that reach the goal during training, for the proposed method and three versions of it without one part">
+
+### In denser traffic
+
+The same agents, without further training, on 50 other roads with 1.4 to 1.9 times as many obstacles and only a quarter of the crossing vehicles giving way. The settings were fixed before any method had driven them.
+
+| Method | Success | Collision | Reward | Path length | Time to goal | Minimum distance |
+|---|---:|---:|---:|---:|---:|---:|
+| Hybrid RL (proposed) | 93.7 ± 1.8% | 0.1 ± 0.2% | 28.4 ± 0.7 | 346 ± 2 m | 54.0 ± 1.6 s | 1.16 ± 0.25 m |
+| PPO | 12.3 ± 4.4% | 21.1 ± 6.0% | -3.9 ± 2.1 | 321 ± 13 m | 66.7 ± 4.2 s | 4.43 ± 0.96 m |
+| CLS-TD3 | 14.6 ± 8.0% | 68.8 ± 12.6% | -6.9 ± 4.6 | 303 ± 7 m | 60.7 ± 10.7 s | 1.63 ± 1.10 m |
+| MPC + PPO | 91.4 ± 1.5% | 6.1 ± 1.2% | 21.5 ± 0.6 | 349 ± 2 m | 45.1 ± 0.8 s | 0.59 ± 0.02 m |
+| TD3 + zonotope shield | 67.6 ± 4.4% | 4.7 ± 1.4% | 7.1 ± 2.4 | 340 ± 4 m | 51.3 ± 4.4 s | 0.88 ± 0.19 m |
+| Conformal MPC | 89.6 ± 0.4% | 0.5 ± 0.4% | 17.8 ± 0.3 | 345 ± 1 m | 56.0 ± 0.2 s | 2.37 ± 0.04 m |
+
+- **The proposed method leads in both success and collisions here:** 937 of 1,000 episodes with one collision. MPC + PPO reaches 914 but collides in 61, conformal MPC reaches 896 with 5 collisions. All five proposed agents reach more destinations than any conformal MPC; one collision against five is too few to call one of them safer.
+- **What goes wrong is waiting, not crashing.** 60 of the proposed method's other 63 episodes run out of time, nearly all with moving vehicles around; conformal MPC runs out of time in 99.
+
+| Method | Success | Collision | Reward | Path length | Time to goal | Minimum distance |
+|---|---:|---:|---:|---:|---:|---:|
+| Hybrid RL (proposed) | 93.7 ± 1.8% | 0.1 ± 0.2% | 28.4 ± 0.7 | 346 ± 2 m | 54.0 ± 1.6 s | 1.16 ± 0.25 m |
+| No shield | 24.8 ± 3.2% | 49.0 ± 15.0% | -0.4 ± 1.1 | 320 ± 6 m | 58.2 ± 6.8 s | 1.49 ± 0.78 m |
+| Shared margin | 92.4 ± 2.0% | 0.7 ± 0.8% | 28.5 ± 0.6 | 345 ± 2 m | 52.2 ± 0.5 s | 1.16 ± 0.14 m |
+| No screening | 94.9 ± 2.8% | 0.6 ± 0.4% | 28.8 ± 0.3 | 346 ± 3 m | 52.6 ± 1.0 s | 1.11 ± 0.15 m |
+
+Without the shield, half of the episodes end in a collision. The versions with one shared margin and without screening stay close to the full method: 92 and 95% success, 7 and 6 collisions against 1. That is too few collisions to tell them apart.
+
+<img src="../results/comparison/metrics_published_dense.png" alt="Success rate, collision rate, reward and minimum obstacle distance of the six methods in denser traffic, for each obstacle mix, with the spread over five training seeds">
+
+<img src="../results/comparison/metrics_ablation_dense.png" alt="The same four measures in denser traffic for the proposed method and three versions of it without one part">
+
+All tables: [docs/results/comparison/dense.md](../results/comparison/dense.md).
 
 ## PPO
 
