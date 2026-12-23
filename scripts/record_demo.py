@@ -27,10 +27,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hpr.rl.scenarios import MIX_NAMES  # noqa: E402
-from hpr.video.film import SIZE, film, join, still, title_card  # noqa: E402
+from hpr.video.captions import annotate, captions  # noqa: E402
+from hpr.video.film import SIZE, film, introduction, join, still, title_card  # noqa: E402
 from hpr.video.hud import describe  # noqa: E402
 from hpr.video.recording import SHOWN, Drive  # noqa: E402
 
+ABOUT = {
+    "only_static": ("Standing obstacles only", ["Parked cars, barriers and traffic cones stand on the road.",
+                                                "Watch how the car finds its way around them."]),
+    "mostly_static": ("Mostly standing obstacles", ["Parked cars and barriers, and a few moving vehicles.",
+                                                    "Watch how the car goes around the one without getting in the way of the other."]),
+    "mostly_dynamic": ("Mostly moving vehicles", ["Traffic on every lane, and a few parked cars.",
+                                                  "Watch how the car keeps its distance and still gets ahead."]),
+    "only_dynamic": ("Moving vehicles only", ["Everything around the car moves.",
+                                              "Watch the predicted paths, and how the car leaves room for them."]),
+}
 DRIVES = ("only_static:19", "mostly_static:13", "mostly_dynamic:26", "only_dynamic:7")
 
 
@@ -77,6 +88,7 @@ def main() -> None:
     ap.add_argument("--results", nargs="*", default=(), metavar="NAME=SUMMARY",
                     help="summary.json files of scripts/evaluate_agent.py for a table on the last page")
     ap.add_argument("--workers", type=int, default=3, help="processes filming at once")
+    ap.add_argument("--mark", default="", help="a name for the corner of the film")
     ap.add_argument("--size", type=int, nargs=2, default=SIZE, metavar=("WIDTH", "HEIGHT"))
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--out", default="outputs/demo")
@@ -111,25 +123,33 @@ def main() -> None:
             print(f"{clip} filmed in {time.time() - t0:.0f} s", flush=True)
         return clip
 
-    clips = [clip_of(mix, seed, None) for mix, seed in pairs(a.drives)]
-    if clips:
-        page = title_card("Learning to drive\nbehind a safety shield",
-                          ["PPO agent, learned prediction margins and reachable sets, in MetaDrive",
-                           "Test roads the agent was not trained on. Every drive is uncut and in real time."], size=size)
-        clips.insert(0, still(page, 5.0, out / "opening.mp4", a.fps))
+    said: set[str] = set()
+
+    def told(clip: Path) -> Path:
+        """The clip with captions."""
+        lines = captions(Drive.load(out / "drives" / f"{clip.stem}.pkl.gz"), said)
+        return annotate(clip, out / f"{clip.stem}_captions.mp4", lines, a.mark, size, a.fps)
+
+    clips, drives = introduction(out, size, a.fps, a.mark), pairs(a.drives)
+    for k, (mix, seed) in enumerate(drives, 1):
+        title, lines = ABOUT[mix]
+        page = title_card(title, [f"Drive {k} of {len(drives)}, on a test road in MetaDrive", "", *lines], size=size,
+                          mark=a.mark)
+        clips += [still(page, 6.0, out / f"about_{mix}.mp4", a.fps), told(clip_of(mix, seed, None))]
     if a.map_drives:
         page = title_card(a.place, ["A real road network, driven by the same agent without further training",
-                                    "The traffic is simulated", *a.notes], CREDITS, size=size)
+                                    "The traffic is simulated", *a.notes], CREDITS, size=size,
+                          mark=a.mark)
         clips.append(still(page, 4.0 + 1.5 * len(a.notes), out / "place.mp4", a.fps))
-        clips += [clip_of(mix, seed, a.map) for mix, seed in pairs(a.map_drives)]
+        clips += [told(clip_of(mix, seed, a.map)) for mix, seed in pairs(a.map_drives)]
     if a.results:
         table = [("", "Agents", "Episodes", "Arrived", "Collisions")]
         for name, file in (r.split("=", 1) for r in a.results):
             row = json.loads(Path(file).read_text(encoding="utf-8"))[a.method]["all"]
             n = row["episodes"]
             table.append((name, row["agents"], n, round(n * row["success"][0]), round(n * row["collision"][0])))
-        page = title_card("All test drives", ["On roads and places not used in training. One of the agents drove what is shown here."],
-                          CREDITS if a.map_drives else "", size=size, table=table)
+        page = title_card("All test drives", ["On roads not used in training. One of the agents drove what is shown here."],
+                          CREDITS if a.map_drives else "", size=size, table=table, mark=a.mark)
         clips.append(still(page, 7.0, out / "results.mp4", a.fps))
     print(join(clips, out / "demo.mp4"))
 

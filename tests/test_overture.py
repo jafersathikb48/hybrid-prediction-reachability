@@ -11,7 +11,7 @@ for name in ("pyarrow", "pyproj"):
     pytest.importorskip(name, reason=f"{name} is not installed")
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from overture_to_net import ground_roads, write_buildings, write_osm  # noqa: E402
+from overture_to_net import ground_roads, write_buildings, write_osm, write_scenery  # noqa: E402
 
 BOX = (11.0, 77.0, 11.1, 77.1)       # south, west, north, east
 
@@ -72,3 +72,21 @@ def test_buildings_stand_in_the_coordinates_of_the_network(tmp_path):
     (b,) = json.loads((tmp_path / "b.json").read_text())
     assert b["outline"][0] == pytest.approx([0.0, 0.0], abs=0.02)
     assert b["outline"][1] == pytest.approx([21.9, 0.0], abs=0.5) and b["height"] == pytest.approx(9.6)
+
+
+def test_the_scenery_has_what_the_roads_leave_out(tmp_path):
+    net = tmp_path / "a.net.xml"
+    net.write_text('<net><location netOffset="-700000.00,-1200000.00" projParameter="+proj=utm +zone=43 +ellps=WGS84 '
+                   '+datum=WGS84 +units=m +no_defs"/></net>')
+    above = road([(77.01, 11.05), (77.03, 11.05)], flags=[{"values": ["is_bridge"], "between": None}])
+    below = road([(77.01, 11.06), (77.03, 11.06)])
+
+    def shop(name, kind="restaurant", confidence=0.9):
+        return {"names": {"primary": name}, "basic_category": kind, "confidence": confidence,
+                "geometry": shapely.to_wkb(shapely.Point(77.02, 11.05))}
+
+    lake = {"class": "lake", "geometry": shapely.to_wkb(shapely.box(77.01, 11.01, 77.02, 11.02))}
+    works = {"class": "industrial", "geometry": lake["geometry"]}
+    out = write_scenery([above, below], [shop("Annapoorna"), shop("Doubtful", confidence=0.2), shop("Office", "attorney")],
+                        [lake], [works], net, tmp_path / "a.scenery.json")
+    assert out == {"elevated": 1, "places": 1, "water": 1, "green": 0}

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 import random
+import re
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -26,6 +27,7 @@ from .lane_map import STRAIGHT, LaneMap
 from .map_loader import load_map
 from .metadrive_sim import MetaDriveConfig, MetaDriveSim
 from .obstacles import StaticObstacle
+from .places import MIXES as PLACE_MIXES, PLACES, Route
 from .sensors import REALISTIC, SensorModel
 from .sim2d import Sim2D
 from .traffic import TrafficConfig, TrafficManager
@@ -128,6 +130,8 @@ class RealRoadScenarios:
     lanes: int = 2                           # lanes per direction a road needs to start on it
     speed_limit: float = 13.9                # m/s, where the map has none or a higher one (50 km/h)
     start_speed: float = 6.0                 # m/s
+    past: tuple[float, float] | None = None  # a place in the map every route has to pass, ...
+    past_within: float = 25.0                # m ... this close
     clear_start: float = 35.0                # m kept free ahead of the ego
     clear_end: float = 20.0                  # ... and before the goal
     in_ego_lane: float = 0.5                 # share of the standing obstacles in the ego's lane
@@ -186,7 +190,7 @@ class RealRoadScenarios:
         big = [l for l in m.lanes.values() if not l.in_junction and m.road_rank(l.id)[1] >= self.lanes]
         if not big:
             raise ValueError(f"{m.name} has no road with {self.lanes} lanes in one direction")
-        for _ in range(200):
+        for _ in range(200 if self.past is None else 5000):
             lane = rng.choices(big, [l.length for l in big])[0]
             begin = rng.uniform(0.0, max(0.0, lane.length - 10.0))
             ids, left = [lane.id], lane.length - begin
@@ -198,8 +202,15 @@ class RealRoadScenarios:
                 ids += on[0].lane_ids[1:]
                 left += sum(m.lanes[i].length for i in on[0].lane_ids[1:])
             else:
-                return ids, begin
+                if self.past is None or self._passes(ids, begin):
+                    return ids, begin
         raise ValueError(f"no route of {self.length:.0f} m on the big roads of {m.name}")
+
+    def _passes(self, ids: list[str], begin: float) -> bool:
+        """Whether the middle part of a route comes by the place ``past``."""
+        s, _ = self._map.lane_path(ids).project(*self.past)
+        near = np.hypot(*(self._map.lane_path(ids).point_at(s) - np.asarray(self.past))) <= self.past_within
+        return bool(near and 0.25 * self.length <= s - begin <= 0.8 * self.length)
 
     def _standing(self, rng: random.Random, ids: list[str], begin: float, spacing: float) -> list[StaticObstacle]:
         """Broken-down cars and barriers in the lanes along the route."""
@@ -225,4 +236,23 @@ class RealRoadScenarios:
         return out
 
 
-__all__ = ["PhysicsCar", "RealRoadScenarios", "MIXES", "join_junction_lanes"]
+def from_degrees(net_path, places) -> list[tuple[float, float]]:
+    """(longitude, latitude) pairs as places of a converted network (.net.xml)."""
+    import pyproj
+    with open(net_path, encoding="utf-8") as f:
+        head = f.read(20_000)
+    dx, dy = (float(v) for v in re.search(r'netOffset="([^"]+)"', head).group(1).split(","))
+    project = pyproj.Proj(re.search(r'projParameter="([^"]+)"', head).group(1))
+    return [(x + dx, y + dy) for x, y in (project(*p) for p in places)]
+
+
+def route_scenarios(route: Route, folder="maps") -> RealRoadScenarios:
+    """Test drives on one of ``hpr.env.places.ROUTES``, in the mix of vehicles that fits the place."""
+    net = f"{folder}/{route.place}.net.xml"
+    traffic = TrafficConfig(mix=dict(PLACE_MIXES[PLACES[route.place].mix]), focus_radius=120.0)
+    return RealRoadScenarios(net, past=from_degrees(net, [route.past])[0], past_within=route.within, traffic=traffic)
+
+
+
+__all__ = ["PhysicsCar", "RealRoadScenarios", "MIXES", "join_junction_lanes", "from_degrees",
+           "route_scenarios"]

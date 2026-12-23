@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .hud import INK, SOFT, Hud, describe, font, quiet_fonts
+from .hud import AMBER, BLUE, GREEN, INK, ORANGE, PURPLE, RED, SOFT, YELLOW, Hud, describe, font, quiet_fonts
 from .recording import Drive
 
 SIZE, FPS = (1920, 1080), 30
@@ -60,7 +60,7 @@ def _part(drive_file, times, out, size, fps, title, note, make_scene) -> None:
         from .scene import DriveScene as make_scene
     drive = Drive.load(drive_file)
     scene = make_scene(drive, size)
-    hud = Hud(drive, scene.lane_map, size, title, note)
+    hud = Hud(drive, scene.lane_map, size, title, note, getattr(scene, "landmarks", ()))
     writer = Writer(out, size, fps, quality=12)
     last, picture = None, None
     for t in times:
@@ -107,14 +107,15 @@ def join(clips, out, quality: int = 21, copy: bool = False) -> Path:
     return Path(out)
 
 
-def title_card(title: str, lines: list[str], small: str = "", size=SIZE, table: list[tuple] | None = None
-               ) -> np.ndarray:
-    """A plain page: a title, a few lines, optionally a table (the first row is its head), and a small print."""
+def title_card(title: str, lines: list[str], small: str = "", size=SIZE, table: list[tuple] | None = None,
+               key: list[tuple] | None = None, mark: str = "") -> np.ndarray:
+    """A plain page: a title, a few lines, optionally a table (the first row is its head) or a ``key``
+    of colours (text, colour), a small print and a ``mark`` in the corner."""
     quiet_fonts()
     k = size[1] / 1080.0
     img = Image.new("RGB", size, (16, 20, 27))
     pen = ImageDraw.Draw(img)
-    x, y = 200 * k, (250 if table else 370) * k
+    x, y = 200 * k, (250 if table or key else 340) * k
     pen.rectangle([x, y, x + 90 * k, y + 8 * k], fill=(52, 199, 105))
     y += 45 * k
     for part in title.split("\n"):
@@ -133,8 +134,33 @@ def title_card(title: str, lines: list[str], small: str = "", size=SIZE, table: 
         y += 56 * k
         if r == 0:
             pen.line([x, y - 6 * k, x + 1500 * k, y - 6 * k], fill=(80, 88, 100), width=max(1, int(2 * k)))
+    for text, colour in key or []:
+        pen.rounded_rectangle([x, y + 4 * k, x + 58 * k, y + 34 * k], 6 * k, fill=colour)
+        pen.text((x + 90 * k, y + 19 * k), text, font=font(int(33 * k)), fill=INK[:3], anchor="lm")
+        y += 64 * k
+    pen.text((size[0] - 80 * k, size[1] - 45 * k), mark, font=font(int(20 * k)), fill=(125, 130, 138), anchor="rm")
     pen.text((x, size[1] - 90 * k), small, font=font(int(24 * k)), fill=(140, 148, 160))
     return np.asarray(img)
+
+
+def introduction(out, size=SIZE, fps: int = FPS, mark: str = "") -> list[Path]:
+    """Two pages before the drives: what the film shows, and how to read the pictures."""
+    out = Path(out)
+    what = title_card("Driving with a safety shield", [
+        "The red car drives itself from a start to a goal.",
+        "On the way it meets parked cars, barriers and moving traffic.", "",
+        "A learning agent decides how to steer and how fast to go.",
+        "A safety shield checks every decision before the car carries it out.",
+        "If the decision could lead to a collision, the shield picks a safer one."], size=size, mark=mark)
+    how = title_card("How to read the pictures", [], size=size, mark=mark, key=[
+        ("Path of the car for the next 2 seconds, as the agent chose it", GREEN),
+        ("Path of the car after the shield changed the choice", AMBER),
+        ("What the agent wanted to do instead", RED),
+        ("Where another vehicle will most likely go, with a dot for every second", BLUE),
+        ("Every place a vehicle close to the car's path could reach in 2 seconds", ORANGE),
+        ("The same for vehicles that matter less", YELLOW),
+        ("A standing obstacle with its safety margin", PURPLE)])
+    return [still(what, 11.0, out / "what.mp4", fps), still(how, 12.0, out / "how.mp4", fps)]
 
 
 def still(picture: np.ndarray, seconds: float, out, fps: int = FPS, fade: float = 0.4) -> Path:
@@ -149,4 +175,4 @@ def still(picture: np.ndarray, seconds: float, out, fps: int = FPS, fade: float 
     return Path(out)
 
 
-__all__ = ["Writer", "film", "join", "still", "title_card", "frame_times"]
+__all__ = ["Writer", "film", "join", "still", "title_card", "introduction", "frame_times"]

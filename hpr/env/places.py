@@ -11,6 +11,9 @@ Any other place works too: give ``osm_to_net.py`` its bounding box. The
 road layout comes from OpenStreetMap; the traffic on it is simulated, at
 whatever level you choose.
 
+``ROUTES`` lists stretches of road there, each past a well-known place, for test drives and films
+(``scripts/drive_places.py``).
+
 ``traffic_config(level, mix)`` turns a level and a mix name into a
 ``TrafficConfig``; ``place_scenario(name, level=None)`` gives the
 ``ScenarioConfig`` for a place.
@@ -79,6 +82,48 @@ PLACES: dict[str, Place] = {p.name: p for p in [
           "residential streets with local shops", "light", "residential",
           ("D.B.", "DB Road", "Diwan Bahadur", "T.V. Swamy", "TV Swamy", "TV Samy",
            "Thiruvenkatasamy", "Lawley")),
+]}
+
+
+@dataclass(frozen=True)
+class Route:
+    """A stretch of road for test drives, by a place that people of the city know."""
+
+    name: str
+    title: str
+    about: str                                   # a sentence on what is there
+    place: str                                   # key of PLACES
+    past: tuple[float, float]                    # longitude and latitude that every drive comes by, ...
+    within: float                                # m ... this close
+    landmarks: tuple[tuple[str, float, float, float], ...]    # what is named in films: longitude, latitude, height (m)
+
+
+ROUTES: dict[str, Route] = {r.name: r for r in [
+    Route("psg_tech", "Avinashi Road, PSG Tech",
+          "A main road below a long flyover, past PSG College of Technology.", "avinashi_road_peelamedu", (77.002602, 11.023857), 25.0,
+          (("PSG College of Technology", 77.00265, 11.02404, 8.0), ("PSG Institute of Management", 77.00311, 11.02302, 8.0),
+           ("PSG Hospitals", 77.00165, 11.02342, 8.0), ("PSG Sarvajana School", 77.00379, 11.02308, 7.0),
+           ("PSG Public Schools", 77.00482, 11.02373, 7.0))),
+    Route("gandhipuram", "Bharathiyar Road, Gandhipuram",
+          "Past the bus stands, with a roundabout and tight bends.", "gandhipuram", (76.969421, 11.016710), 25.0,
+          (("Gandhipuram Bus Stand", 76.96942, 11.01671, 6.0), ("SETC Bus Stand", 76.97014, 11.01712, 6.0),
+           ("Kovai Cinemas", 76.96989, 11.01698, 8.0), ("Siddhi Vinayagar Temple", 76.96831, 11.01690, 12.0))),
+    Route("town_hall", "Big Bazaar Street, Town Hall",
+          "A market street past Koniamman Temple and the clock tower.", "town_hall_ukkadam", (76.963805, 10.993742), 25.0,
+          (("Koniamman Temple", 76.96380, 10.99374, 14.0), ("Manikoondu (clock tower)", 76.96283, 10.99410, 14.0),
+           ("Town Hall", 76.96331, 10.99418, 8.0), ("Carnatic Cinema", 76.96423, 10.99345, 8.0))),
+    Route("ukkadam", "Bus stand and lake road, Ukkadam",
+          "Past the bus stand and below the flyovers, close to Ukkadam Lake.", "town_hall_ukkadam", (76.961812, 10.988458), 50.0,
+          (("Ukkadam Bus Stand", 76.96181, 10.98846, 6.0), ("Ukkadam Lake", 76.95880, 10.98760, 1.0),
+           ("Ukkadam Police Station", 76.96153, 10.98907, 7.0), ("Lake View Residency", 76.96113, 10.99020, 9.0))),
+    Route("race_course", "Near VOC Park, Race Course",
+          "A main road beside VOC Park, where a flyover comes down.", "race_course", (76.971593, 11.003526), 25.0,
+          (("VOC Park", 76.97160, 11.00352, 5.0), ("VOC Ground", 76.97162, 11.00486, 3.0),
+           ("Bishop Appasamy College", 76.97093, 11.00306, 8.0), ("CSI Immanuel Church", 76.96924, 11.00198, 14.0))),
+    Route("rs_puram", "Thadagam Road, R.S. Puram",
+          "A wide road with shops, a church and many two-wheelers.", "rs_puram", (76.942241, 11.013013), 50.0,
+          (("St John De Britto Church", 76.94293, 11.01274, 14.0), ("Saaol Heart Hospital", 76.94320, 11.01221, 9.0),
+           ("Forest Academy", 76.94679, 11.01673, 8.0))),
 ]}
 
 

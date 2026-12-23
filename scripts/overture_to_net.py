@@ -8,8 +8,9 @@ downloaded. Its buildings are used as scenery by the 3D films (``scripts/record_
     python scripts/overture_to_net.py --preset avinashi_road_peelamedu
     python scripts/overture_to_net.py --bbox 11.018,76.995,11.032,77.015 --name my_area
 
-writes ``maps/<name>.net.xml`` and ``maps/<name>.buildings.json``. The simulator is flat, so long
-elevated roads are left out: on the ground they would lie on top of the road below them.
+writes ``maps/<name>.net.xml``, and for the films ``maps/<name>.buildings.json`` and ``maps/<name>.scenery.json``
+(elevated roads, shops and other places by name, water and parks). The simulator is flat, so long elevated roads
+are not part of the network: on the ground they would lie on top of the road below them.
 
 Data: (c) OpenStreetMap contributors, Overture Maps Foundation. Say so wherever a map is shown.
 """
@@ -44,9 +45,19 @@ from osm_to_net import PRESETS, convert  # noqa: E402
 BUCKET = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/"
 RELEASE = "2026-12-16.0"
 ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street"}
+GREEN = {"park", "garden", "playground", "pitch", "recreation_ground", "grass", "track"}
 SMALL = {"unclassified", "residential", "living_street"}
 ELEVATED = 300.0                 # m: longer stretches above the ground are left out, shorter bridges stay
 DEGREE = 110_000.0               # m, roughly
+SHOPS = set("""arts_crafts_and_hobby_store automotive_service bank_or_credit_union books_music_and_video_store cafe casual_eatery
+christian_place_of_worship coffee_shop college_university convenience_store dental_clinic department_store
+diagnostics_imaging_or_lab_service electronics_store fashion_and_apparel_store fast_food_restaurant
+flowers_and_gifts_store food_and_beverage_store gas_station government_office gym hardware_home_and_garden_store
+high_school hindu_place_of_worship historic_site hospital hotel library lodging movie_theater
+muslim_place_of_worship pharmacy_and_drug_store place_of_learning police_station printing_service
+public_transit_facility_or_service restaurant shopping shopping_mall smoothie_juice_bar specialty_store
+sporting_goods_store toys_and_games_store travel_service auto_dealer vehicle_dealer vehicle_parts_store
+warehouse_club_store""".split())      # what hangs out a sign
 FLOOR = 3.2                      # m per floor, where only the number of floors is known
 
 
@@ -178,6 +189,23 @@ def ground_roads(roads: list[dict]) -> list[tuple[LineString, dict]]:
     return kept
 
 
+def elevated_roads(roads: list[dict]) -> list[tuple[LineString, dict, int]]:
+    """The long raised stretches that ``ground_roads`` leaves out, with their level."""
+    out = []
+    for road in roads:
+        if road["subtype"] != "road" or road["class"] not in ROADS:
+            continue
+        line = shapely.from_wkb(road["geometry"])
+        rules = road["level_rules"] or []
+        spans = [tuple(r["between"] or (0.0, 1.0)) for r in rules if r["value"] >= 1] + _flagged(road, "is_bridge")
+        spans = [s for s in spans if (s[1] - s[0]) * line.length * DEGREE >= ELEVATED]
+        if not spans:
+            continue
+        a, b = min(s[0] for s in spans), max(s[1] for s in spans)
+        out.append((substring(line, a, b, normalized=True), road, max([r["value"] for r in rules], default=1)))
+    return out
+
+
 def _key(p) -> tuple[float, float]:
     return round(p[0], 7), round(p[1], 7)
 
@@ -216,19 +244,49 @@ def write_osm(roads: list[tuple[LineString, dict]], bbox, path: Path) -> None:
 
 
 # --------------------------------------------------------------- buildings
-def write_buildings(buildings: list[dict], net_path: Path, path: Path) -> int:
-    """Outlines in the coordinates of the network; heights only where the data has them."""
+def to_network(net_path: Path):
+    """The function that turns longitudes and latitudes into places of a converted network."""
     with open(net_path, encoding="utf-8") as f:
         head = f.read(20_000)
     dx, dy = (float(v) for v in re.search(r'netOffset="([^"]+)"', head).group(1).split(","))
     project = pyproj.Proj(re.search(r'projParameter="([^"]+)"', head).group(1))
-    out = []
+
+    def place(coords) -> list[list[float]]:
+        points = [project(c[0], c[1]) for c in coords]
+        return [[round(x + dx, 2), round(y + dy, 2)] for x, y in points]
+
+    return place
+
+
+def write_scenery(roads, places, water, land_use, net_path: Path, path: Path) -> dict[str, int]:
+    """What stands beside the roads of a network, for ``hpr.video.scenery``."""
+    place = to_network(net_path)
+    out = {"elevated": [], "places": [], "water": [], "green": []}
+    for line, road, level in elevated_roads(roads):
+        out["elevated"].append({"line": place(line.coords), "level": level, "width": 8.5 if _one_way(road) else 14.0})
+    for p in places:
+        name = (p["names"] or {}).get("primary") or ""
+        if p["basic_category"] in SHOPS and (p["confidence"] or 0.0) >= 0.5 and name.isascii() and 3 <= len(name) <= 40:
+            out["places"].append({"at": place(shapely.from_wkb(p["geometry"]).coords)[0], "name": name,
+                                  "kind": p["basic_category"]})
+    for key, records in (("water", water), ("green", land_use)):
+        for r in records:
+            if key == "green" and r["class"] not in GREEN:
+                continue
+            shape = shapely.from_wkb(r["geometry"])
+            out[key] += [place(g.exterior.coords) for g in getattr(shape, "geoms", [shape]) if g.geom_type == "Polygon"]
+    path.write_text(json.dumps(out), encoding="utf-8")
+    return {k: len(v) for k, v in out.items()}
+
+
+def write_buildings(buildings: list[dict], net_path: Path, path: Path) -> int:
+    """Outlines in the coordinates of the network; heights only where the data has them."""
+    place, out = to_network(net_path), []
     for b in buildings:
         shape = shapely.from_wkb(b["geometry"])
         height = b["height"] or (b["num_floors"] * FLOOR if b["num_floors"] else None)
         for part in getattr(shape, "geoms", [shape]):
-            corners = [project(x, y) for x, y, *_ in part.exterior.coords[:-1]]
-            out.append({"outline": [[round(x + dx, 2), round(y + dy, 2)] for x, y in corners], "height": height})
+            out.append({"outline": place(part.exterior.coords[:-1]), "height": height})
     path.write_text(json.dumps(out), encoding="utf-8")
     return len(out)
 
@@ -258,6 +316,10 @@ def main() -> None:
     print("downloading buildings ...")
     buildings = fetch("buildings/type=building", bbox, ["geometry", "height", "num_floors"], a.release)
     print(f"saved {write_buildings(buildings, net, out / f'{name}.buildings.json')} buildings")
+    print("downloading shops, water and parks ...")
+    places = fetch("places/type=place", bbox, ["geometry", "names", "basic_category", "confidence"], a.release)
+    water, land_use = (fetch(f"base/type={k}", bbox, ["geometry", "class"], a.release) for k in ("water", "land_use"))
+    print("saved", write_scenery(roads, places, water, land_use, net, out / f"{name}.scenery.json"))
 
 
 if __name__ == "__main__":

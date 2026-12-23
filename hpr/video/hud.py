@@ -50,10 +50,11 @@ def quiet_fonts() -> None:
 class Hud:
     """The writing over the pictures of one drive. ``title`` and ``note`` stand at the top left."""
 
-    def __init__(self, drive: Drive, lane_map, size: tuple[int, int], title: str, note: str):
+    def __init__(self, drive: Drive, lane_map, size: tuple[int, int], title: str, note: str, landmarks=()):
         quiet_fonts()
         self.drive, self.size, self.k = drive, size, size[1] / 1080.0
         self.start = drive.times[0]
+        self.landmarks = landmarks                       # (name, x, y, height), named where they are in the picture
         self._base = self._fixed(title, note)
         self._map, self._to_map = self._small_map(lane_map)
 
@@ -68,6 +69,7 @@ class Hud:
         img = Image.fromarray(picture).convert("RGBA")
         over = self._base.copy()
         pen = ImageDraw.Draw(over)
+        self._names(pen, m, pixel)
         self._tags(pen, m, pixel)
         self._speed(pen, t, m)
         self._shield(pen, t, m)
@@ -137,6 +139,29 @@ class Hud:
                           fill=(*SHIELD[m.shield][0], 255 if a <= t else 70))
         x = self.px(at(t))
         pen.rounded_rectangle([x - self.px(3), self.px(1033), x + self.px(3), self.px(1059)], self.px(3), fill=INK)
+
+    def _names(self, pen, m, pixel) -> None:
+        """Known places in sight, each with a line down to where it is."""
+        x0, y0 = m.ego[:2]
+        taken = []
+        for name, x, y, z in sorted(self.landmarks, key=lambda q: np.hypot(q[1] - x0, q[2] - y0)):
+            at = pixel(x, y, z) if np.hypot(x - x0, y - y0) < 230.0 else None
+            if at is None or not 0 < at[0] < self.size[0] or at[1] > 0.75 * self.size[1]:
+                continue
+            w = font(self.px(24), True).getlength(name) / self.k + 32
+            left = float(np.clip(at[0] / self.k - w / 2.0, 40, self._wide() - w - 40))
+            top = float(np.clip(at[1] / self.k - 90, 165, 520))
+            while any(abs(top - t) < 48 and left < r and q < left + w for q, r, t in taken):
+                top += 50
+            right_free = self._wide() - 32 - 410
+            if top > 640 or (left + w > right_free and top < 345):
+                continue
+            taken.append((left, left + w, top))
+            foot = max(at[1], self.px(top + 40))
+            pen.line([at[0], self.px(top + 40), at[0], foot], fill=INK, width=self.px(3))
+            pen.ellipse([at[0] - self.px(5), foot - self.px(5), at[0] + self.px(5), foot + self.px(5)], fill=INK)
+            self._panel(pen, left, top, left + w, top + 40, (12, 74, 110, 235))
+            self._text(pen, left + 16, top + 20, name, 24, bold=True, anchor="lm")
 
     def _tags(self, pen, m, pixel) -> None:
         """What a vehicle is up to, written above it."""

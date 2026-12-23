@@ -1,13 +1,15 @@
 """MetaDrive's car on a road network of our own. Skipped when MetaDrive is not installed."""
 
 import math
+import random
 
 import numpy as np
 import pytest
 
 pytest.importorskip("metadrive", reason="MetaDrive is not installed")
 
-from hpr.env.metadrive_roads import MIXES, RealRoadScenarios, join_junction_lanes  # noqa: E402
+from hpr.env.metadrive_roads import MIXES, RealRoadScenarios, from_degrees, join_junction_lanes  # noqa: E402
+from hpr.env.places import PLACES, ROUTES  # noqa: E402
 from hpr.env.lane_map import Lane, LaneMap  # noqa: E402
 from hpr.env.geometry import Path  # noqa: E402
 from hpr.rl.env import DrivingEnv  # noqa: E402
@@ -91,3 +93,32 @@ def test_stuck_traffic_is_taken_off_the_road(scenarios):
         if k == 90:
             assert stuck.active
     assert not stuck.active
+
+
+def test_every_route_comes_by_the_place_asked_for(scenarios):
+    scenarios.start(0, "only_static")                    # loads the map
+    lanes = scenarios._map
+    middle = min((l for l in lanes.lanes.values() if not l.in_junction),
+                 key=lambda l: math.hypot(*(l.centerline.point_at(l.length / 2.0) - (150.0, 100.0))))
+    past = tuple(middle.centerline.point_at(middle.length / 2.0))
+    s = RealRoadScenarios(GRID, length=120.0, lanes=1, past=past, past_within=5.0, _map=lanes)
+    for seed in range(3):
+        ids, begin = s._route(random.Random(seed))
+        at, off = lanes.lane_path(ids).project(*past)
+        assert abs(off) <= 5.0 and 30.0 <= at - begin <= 96.0
+
+
+def test_degrees_become_places_of_the_network(tmp_path):
+    pytest.importorskip("pyproj")
+    net = tmp_path / "a.net.xml"
+    net.write_text('<net><location netOffset="-700000.00,-1200000.00" projParameter="+proj=utm +zone=43 +ellps=WGS84 '
+                   '+datum=WGS84 +units=m +no_defs"/></net>')
+    a, b = from_degrees(net, [(77.0, 11.0), (77.0, 11.001)])
+    assert math.dist(a, b) == pytest.approx(110.6, abs=0.3) and 0.0 < a[0] < 30000.0
+
+
+def test_the_landmarks_of_a_route_are_close_to_it():
+    for route in ROUTES.values():
+        assert route.place in PLACES
+        for _, lon, lat, height in route.landmarks:
+            assert math.hypot((lon - route.past[0]) * 109300, (lat - route.past[1]) * 110600) < 700.0 and height > 0.0
