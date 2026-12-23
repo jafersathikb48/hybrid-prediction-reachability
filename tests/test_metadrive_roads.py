@@ -83,6 +83,16 @@ def test_a_road_keeps_its_lanes_through_a_junction():
     assert m.lanes["mid_0"].left_id is None and m.lanes["mid_1"].right_id is None
 
 
+def test_a_busy_road_has_more_vehicles(scenarios):
+    def vehicles(busy, mix):
+        scenarios.busy = busy
+        sim = scenarios.start(3, mix)
+        scenarios.busy = 1.0
+        return sum(o.kind == "vehicle" for o in sim.true_obstacles())
+    assert vehicles(2.0, "only_dynamic") > vehicles(1.0, "only_dynamic")
+    assert vehicles(2.0, "mostly_static") == vehicles(1.0, "mostly_static")     # stays mostly static
+
+
 def test_stuck_traffic_is_taken_off_the_road(scenarios):
     sim = scenarios.start(3, "mostly_dynamic")
     stuck = sim.traffic.vehicles[0]

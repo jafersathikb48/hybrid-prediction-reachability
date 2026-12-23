@@ -81,6 +81,9 @@ class TrafficConfig:
     focus_radius: float = 250.0         # with a focus (the ego route), traffic lives within this
                                         # distance of it; vehicles that drive further away are
                                         # replaced near its edge. Keeps big maps dense where it matters
+    focus_falloff: float = 150.0        # the smaller, the more of the traffic is on the ego's own road
+    pace: float = 1.0                   # below 1 for crowded roads, where nobody drives as fast as allowed
+    crowded: bool = False               # vehicles start side by side too, and whatever leaves is replaced for sure
     respawn_clearance: float = 90.0     # new vehicles appear at least this far from the ego
 
 
@@ -114,7 +117,7 @@ class TrafficVehicle(Obstacle):
         cfg = manager.config
         self.aggressive = rng.random() < cfg.aggressive_share
         self.headway = rng.uniform(*cfg.time_headway) * (0.7 if self.aggressive else 1.0)
-        self.speed_factor = rng.uniform(*vtype.speed_range) * (1.1 if self.aggressive else 1.0)
+        self.speed_factor = manager.config.pace * rng.uniform(*vtype.speed_range) * (1.1 if self.aggressive else 1.0)
         self.patience = rng.uniform(*cfg.junction_patience) * (0.5 if self.aggressive else 1.0)
         self.active = True
         self.v = 0.0
@@ -527,7 +530,7 @@ class TrafficManager:
         w = lane.length
         if self._focus is not None:
             w *= 1.0 + 2.0 * (self.lane_map.road_rank(lid)[:2] >= self._main_rank)
-            w *= math.exp(-self._focus_distance(lane.centerline.point_at(lane.length / 2.0)) / 150.0)
+            w *= math.exp(-self._focus_distance(lane.centerline.point_at(lane.length / 2.0)) / self.config.focus_falloff)
         return w
 
     # --------------------------------------------------------------- focus
@@ -556,7 +559,7 @@ class TrafficManager:
         if not lanes:
             return False
         weights = [self._spawn_w.get(l, 1.0) for l in lanes] if self._focus is not None else None
-        for _ in range(25):
+        for _ in range(100 if self.config.crowded else 25):
             lid = self.rng.choices(lanes, weights)[0] if weights else self.rng.choice(lanes)
             lane = self.lane_map.lanes[lid]
             if initial:
@@ -570,14 +573,22 @@ class TrafficManager:
             if far_from_ego and self.ego is not None and \
                     math.hypot(p[0] - self.ego.x, p[1] - self.ego.y) < self.config.respawn_clearance:
                 continue
-            if any(np.hypot(*(v.xy() - p)) < gap for v in self.vehicles if v.active):
+            if any(self._too_close(v.xy() - p, gap, lane.centerline.heading_at(s)) for v in self.vehicles if v.active):
                 continue
             veh = self._new_vehicle()
             veh.place(lid, s, lane.speed_limit * veh.speed_factor * self.rng.uniform(0.6, 1.0))
             self.vehicles.append(veh)
-            clear.append((float(p[0]), float(p[1])))
+            if not self.config.crowded:
+                clear.append((float(p[0]), float(p[1])))
             return True
         return False
+
+    def _too_close(self, to, gap: float, heading: float) -> bool:
+        """Whether a vehicle at the offset ``to`` leaves no room for a new one; crowded roads fill lane by lane."""
+        if not self.config.crowded:
+            return bool(np.hypot(*to) < gap)
+        c, s = math.cos(heading), math.sin(heading)
+        return abs(to[0] * c + to[1] * s) < gap and abs(to[1] * c - to[0] * s) < 2.5
 
     def vehicle_left(self, veh: TrafficVehicle) -> None:
         veh.active = False
@@ -591,8 +602,10 @@ class TrafficManager:
                 clear = [(self.ego.x + r * math.cos(a), self.ego.y + r * math.sin(a))
                          for a in np.linspace(0.0, 2.0 * math.pi, 12, endpoint=False)]
                 clear.append((self.ego.x, self.ego.y))
-            if self._spawn(self._entries, clear, initial=False, far_from_ego=True):
-                self.respawns += 1
+            missing = self.n_target - sum(v.active for v in self.vehicles) if self.config.crowded else 1
+            for _ in range(min(missing, 5)):
+                if self._spawn(self._entries, list(clear), initial=False, far_from_ego=True):
+                    self.respawns += 1
 
     def can_continue(self, veh: TrafficVehicle) -> bool:
         """False when the vehicle's route ends at a dead end it must stop at."""

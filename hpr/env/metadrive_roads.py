@@ -37,6 +37,8 @@ AWAY = np.array([0.0, 3000.0])       # where the middle of the route lies in Met
 VEHICLES = {"car": 0.9, "truck": 0.1}
 # obstacle mix -> (moving vehicles near the route, m of route per vehicle or barrier standing in a lane)
 MIXES = {"only_static": (0, 40.0), "mostly_static": (8, 50.0), "mostly_dynamic": (24, 130.0), "only_dynamic": (30, None)}
+# traffic of a crowded road: side by side, mostly on the ego's own road, at little more than half the usual speed
+CROWDED = {"crowded": True, "focus_falloff": 20.0, "pace": 0.55}
 
 
 class PhysicsCar:
@@ -137,6 +139,7 @@ class RealRoadScenarios:
     in_ego_lane: float = 0.5                 # share of the standing obstacles in the ego's lane
     min_pace: float = 4.0                    # m/s: an episode may take what the route takes at this speed, ...
     min_time: float = 100.0                  # s ... or this, if that is longer
+    busy: float = 1.0                        # times the usual number of moving vehicles, in the dynamic mixes
     sensor: dict | None = field(default_factory=lambda: dict(REALISTIC))
     traffic: TrafficConfig = field(default_factory=lambda: TrafficConfig(mix=dict(VEHICLES), focus_radius=120.0))
     metadrive: MetaDriveConfig | None = None
@@ -170,6 +173,8 @@ class RealRoadScenarios:
         x, y = route.point_at(begin)
         ego = VehicleState(float(x), float(y), route.heading_at(begin), self.start_speed, p.length, p.width)
         moving, spacing = MIXES[mix]
+        if mix.endswith("dynamic"):
+            moving = int(round(moving * self.busy))
         standing = self._standing(rng, ids, begin, spacing) if spacing else []
         traffic = None
         if moving:
@@ -246,11 +251,14 @@ def from_degrees(net_path, places) -> list[tuple[float, float]]:
     return [(x + dx, y + dy) for x, y in (project(*p) for p in places)]
 
 
-def route_scenarios(route: Route, folder="maps") -> RealRoadScenarios:
-    """Test drives on one of ``hpr.env.places.ROUTES``, in the mix of vehicles that fits the place."""
+def route_scenarios(route: Route, folder="maps", busy: float = 1.0) -> RealRoadScenarios:
+    """Test drives on one of ``hpr.env.places.ROUTES``, in the mix of vehicles that fits the place. With ``busy``
+    above 1 the roads are crowded, and there is more time to arrive."""
     net = f"{folder}/{route.place}.net.xml"
-    traffic = TrafficConfig(mix=dict(PLACE_MIXES[PLACES[route.place].mix]), focus_radius=120.0)
-    return RealRoadScenarios(net, past=from_degrees(net, [route.past])[0], past_within=route.within, traffic=traffic)
+    traffic = TrafficConfig(mix=dict(PLACE_MIXES[PLACES[route.place].mix]), focus_radius=120.0,
+                            **(CROWDED if busy > 1.0 else {}))
+    return RealRoadScenarios(net, past=from_degrees(net, [route.past])[0], past_within=route.within, traffic=traffic,
+                             busy=busy, min_pace=2.5 if busy > 1.0 else 4.0)
 
 
 
