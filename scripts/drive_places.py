@@ -30,6 +30,7 @@ from hpr.env.places import ROUTES  # noqa: E402
 from hpr.rl.scenarios import MIX_NAMES  # noqa: E402
 
 CREDITS = "Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildings also from Google and Microsoft."
+CARS = " Cars: mononofu, soujagah (CC BY 4.0)."
 
 
 def drive(job) -> None:
@@ -87,7 +88,7 @@ def make_film(a, results: dict, out: Path) -> Path:
                                 "Simulated: all traffic. Drawn from imagination: house fronts, trees, most heights.",
                                 *(["The recorded drives are drawn again in Blender, with every vehicle where it was."]
                                   if a.look == "blender" else [])],
-                      CREDITS, size=size, mark=a.mark, points=True)
+                      CREDITS + (CARS if a.look == "blender" else ""), size=size, mark=a.mark, points=True)
     clips, said = [*introduction(out, size, a.fps, a.mark), still(page, 11.0, out / "opening.mp4", a.fps)], set()
     for k, (name, mix, seed) in enumerate((f.split(":") for f in a.film), 1):
         route, record = ROUTES[name], record_of(out, name, mix, int(seed))

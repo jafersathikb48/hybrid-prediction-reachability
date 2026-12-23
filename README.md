@@ -27,15 +27,15 @@ The agent is trained and tested in MetaDrive, on a new random road every episode
 The band in front of the car is its path for the next 2 s: green when the agent's own choice is safe, amber when the shield changed it. The first of the five agents below drives in both films, and every drive is uncut:
 
 - [MetaDrive roads](docs/demo.mp4): one drive with each obstacle mix, on test roads.
-- [Roads of Coimbatore](docs/coimbatore.mp4): one drive at each of six places, from standing obstacles only (Race Course) to moving vehicles only (Avinashi Road), with cars, buses, lorries, auto-rickshaws and two-wheelers.
+- [Roads of Coimbatore](docs/coimbatore.mp4): one drive at each of six places, from standing obstacles only (Race Course) to moving vehicles only (Avinashi Road), with cars, buses, lorries, auto-rickshaws and two-wheelers. The drives were recorded in the simulator and drawn again in Blender, with every vehicle where it was.
 
-| Only static, MetaDrive | Koniamman Temple and the clock tower, Town Hall |
+| Only static, MetaDrive | Big Bazaar Street, Town Hall |
 |---|---|
-| <img src="docs/images/demo-static.jpg" alt="The car passes standing cars and barriers, each with its safety margin drawn around it"> | <img src="docs/images/demo-town-hall.jpg" alt="The car on Big Bazaar Street in Coimbatore, with the temple tower, the clock tower and shops beside the road"> |
-| **Under the flyover, Avinashi Road** | **Beside the lake, Ukkadam** |
-| <img src="docs/images/demo-avinashi-road.jpg" alt="The car on Avinashi Road beside the piers of the flyover"> | <img src="docs/images/demo-ukkadam.jpg" alt="The car at Ukkadam between flyovers, with the lake on the right"> |
+| <img src="docs/images/demo-static.jpg" alt="The car passes standing cars and barriers, each with its safety margin drawn around it"> | <img src="docs/images/demo-town-hall.jpg" alt="The car on Big Bazaar Street in Coimbatore, with an oncoming car, its predicted path and the area it can reach"> |
+| **Crowded lanes beside the flyover, Avinashi Road** | **Lake road, Ukkadam** |
+| <img src="docs/images/demo-avinashi-road.jpg" alt="The car in slow traffic on Avinashi Road, behind a bus and beside another car"> | <img src="docs/images/demo-ukkadam.jpg" alt="The car at Ukkadam behind an auto-rickshaw, with an oncoming car and two-wheelers ahead"> |
 
-<sub>Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildings also from Google and Microsoft.</sub>
+<sub>Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildings also from Google and Microsoft. Car models: <a href="https://sketchfab.com/3d-models/130-d9485f5360224e9dbaafd24b2eec0f1a">130</a> by mononofu and <a href="https://sketchfab.com/3d-models/beetlefusca-version-1-cb6e82e73386448fb3b4e2dd25255a5e">Beetle/Fusca</a> by soujagah, CC BY 4.0, from MetaDrive.</sub>
 
 ## Features
 
@@ -121,19 +121,26 @@ What each method keeps from its paper, the results per obstacle mix and the lear
 
 ### On real road networks
 
-The first of the five agents, without further training, on the roads of Coimbatore: real road networks, MetaDrive's car physics, simulated traffic with the vehicles of the place (two-wheelers, auto-rickshaws, buses, lorries and cars). Five drives of 350 m with each obstacle mix past a known place, 120 in all:
+The first of the five agents, without further training, on the roads of Coimbatore: real road networks, MetaDrive's car physics, simulated traffic with the vehicles of the place (two-wheelers, auto-rickshaws, buses, lorries and cars). Ten drives of 350 m with each obstacle mix past a known place, 240 in all. In the two mixes with mostly or only moving vehicles the roads are crowded, with vehicles side by side and in slow streams:
 
 | Place | Drives | Arrived | Collisions | Timed out | Time to goal | Changed by the shield |
 |---|---:|---:|---:|---:|---:|---:|
-| Avinashi Road, PSG Tech | 20 | 20 | 0 | 0 | 42.6 s | 13% |
-| Bharathiyar Road, Gandhipuram | 20 | 16 | 0 | 4 | 46.1 s | 31% |
-| Big Bazaar Street, Town Hall | 20 | 20 | 0 | 0 | 40.5 s | 13% |
-| Bus stand and lake road, Ukkadam | 20 | 18 | 0 | 2 | 39.6 s | 23% |
-| Near VOC Park, Race Course | 20 | 20 | 0 | 0 | 39.2 s | 16% |
-| Thadagam Road, R.S. Puram | 20 | 20 | 0 | 0 | 42.4 s | 13% |
-| **All** | **120** | **114 (95%)** | **0** | **6** | 41.6 s | 18% |
+| Avinashi Road, PSG Tech | 40 | 40 | 0 | 0 | 55.1 s | 31% |
+| Bharathiyar Road, Gandhipuram | 40 | 31 | 1 | 8 | 58.8 s | 39% |
+| Big Bazaar Street, Town Hall | 40 | 40 | 0 | 0 | 58.7 s | 28% |
+| Bus stand and lake road, Ukkadam | 40 | 38 | 0 | 2 | 55.6 s | 28% |
+| Near VOC Park, Race Course | 40 | 39 | 1 | 0 | 53.7 s | 35% |
+| Thadagam Road, R.S. Puram | 40 | 40 | 0 | 0 | 63.4 s | 28% |
+| **All** | **240** | **228 (95%)** | **2** | **10** | 57.5 s | 32% |
 
-In four of the six drives that timed out, the car stopped less than 2 m behind a parked car or a barrier at or just after a junction, too close to steer round it. In the other two it stopped at the edge of a tight bend inside a junction at Gandhipuram, with nothing in its way. The shield allowed no way on from there, and the agent cannot reverse. All six had mostly or only standing obstacles; the 60 drives with mostly or only moving ones all arrived.
+| Obstacle mix | Drives | Arrived | Collisions | Timed out | Time to goal |
+|---|---:|---:|---:|---:|---:|
+| Only static | 60 | 55 | 0 | 5 | 31.8 s |
+| Mostly static | 60 | 55 | 1 | 4 | 37.4 s |
+| Mostly dynamic, crowded | 60 | 59 | 0 | 1 | 77.4 s |
+| Only dynamic, crowded | 60 | 59 | 1 | 0 | 80.4 s |
+
+In one collision a two-wheeler moved over into the lane of the car while the car was overtaking it. In the other a bus turned into the car, which was standing. In six of the ten drives that timed out, the car stopped right behind a parked car or a barrier, too close to steer round it, and the agent cannot reverse. In the other four, all at Gandhipuram with standing obstacles only, it stopped with the way ahead still clear for 30 m or more, and the shield allowed no way on from there.
 
 An earlier test with cars and lorries only, on Avinashi Road at places drawn at random and not used while the scenarios were built, 40 episodes:
 
@@ -385,6 +392,8 @@ python scripts\overture_to_net.py --preset gandhipuram         # likewise avinas
 python scripts\drive_places.py --workers 3                    # results in outputs\places\results.json
 python scripts\drive_places.py --film town_hall:mostly_dynamic:200 ukkadam:mostly_dynamic:200
 ```
+
+`--busy 3` fills the roads as in the results above (use a new `--out` folder and `--drives 10`). `--look blender` draws the same recorded drives again with Blender's ray tracer, as in the film above; it needs Python 3.13 and `pip install -e ".[video,blender]"`, and takes a few hours for a drive of one minute on four CPU cores. An interrupted film goes on where it stopped.
 
 Roads, building outlines, flyovers, water, and the names of shops and landmarks come from Overture Maps. Fronts, trees, most building heights and the shapes of temples, churches and clock towers are made up. Another place needs only an entry in `ROUTES` in `hpr/env/places.py`.
 
