@@ -1,0 +1,32 @@
+{
+  "method": "hybrid",
+  "seed": 0,
+  "ppo": {
+    "total_steps": 600000,
+    "simulators": 8,
+    "rollout": 256,
+    "batch": 256,
+    "epochs": 10,
+    "learning_rate": 0.0003,
+    "final_learning_rate": 5e-05,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "entropy": 0.0,
+    "value": 0.5,
+    "max_grad_norm": 0.5,
+    "target_kl": 0.03,
+    "layers": [
+      256,
+      256
+    ],
+    "log_std": -0.5,
+    "stuck_after": 25.0
+  },
+  "steps": 600064,
+  "reward_scale": {
+    "mean": 4.704333294531395,
+    "var": 15.444908759245227,
+    "count": 600064.0001000001
+  }
+}

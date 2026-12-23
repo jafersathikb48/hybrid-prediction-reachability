@@ -257,6 +257,8 @@ hpr/
 scripts/          train_agent.py, evaluate_agent.py, show_scenarios.py, record_demo.py,
                   drive_places.py, evaluations per module, OpenStreetMap and Overture Maps conversion
 examples/         animated demos per module
+models/           a trained agent with its learned margins, and the two networks that correct predicted paths
+maps/             two small road networks; converted places are saved here
 docs/modules/     how each module works and how it was measured
 docs/results/     evaluation reports and figures
 tests/            pytest suite
@@ -276,7 +278,7 @@ tests/            pytest suite
 ### Prerequisites
 
 - Python 3.10 or newer (3.12 recommended) from [python.org](https://www.python.org/downloads/)
-- About 3 GB of disk space for PyTorch and MetaDrive; no GPU is needed, the networks are small and train on the CPU
+- About 3 GB of disk space for PyTorch and MetaDrive on Windows, 7 GB on Linux, where PyTorch brings its CUDA libraries; no GPU is needed, the networks are small and train on the CPU
 - Optional: SUMO `netconvert` for converting real roads (`pip install eclipse-sumo`), FFmpeg for films
 
 ### Installation
@@ -299,6 +301,16 @@ The last line downloads MetaDrive's assets once (about 200 MB). If PowerShell re
 `python -m hpr.check_gpu` reports CPU cores, PyTorch, CUDA, MetaDrive and SUMO.
 
 ## Usage
+
+### Try the trained agent
+
+The first of the five agents in the results is in `models\agents`, so nothing has to be trained first. Eight test drives, two with each obstacle mix, take a minute or two:
+
+```powershell
+python scripts\evaluate_agent.py --agents models\agents --episodes 2 --out outputs\first_look
+```
+
+This writes the tables and a picture of four of the drives to `outputs\first_look`. The film and place scripts below take the same `--agents models\agents`.
 
 ### Training
 
@@ -371,7 +383,7 @@ The films are written to `outputs\demo\demo.mp4` and `outputs\places\places.mp4`
 from hpr.rl.evaluation import Trained, make_driver, run_episode
 from hpr.rl.scenarios import MetaDriveScenarios
 
-env, policy = make_driver(Trained("hybrid", 0, "outputs/agents/hybrid/seed_0"), MetaDriveScenarios())
+env, policy = make_driver(Trained("hybrid", 0, "models/agents/hybrid/seed_0"), MetaDriveScenarios())
 print(run_episode(env, policy, seed=7, mix="mostly_dynamic"))
 env.close()
 ```
@@ -400,7 +412,7 @@ Demos and evaluations of the single modules are listed on their pages under [doc
 ## Testing
 
 ```powershell
-pytest                          # all 372 tests, about four minutes
+pytest                          # all 379 tests, about four minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 
@@ -412,6 +424,7 @@ GitHub Actions lints the code with `ruff check .` and runs the suite on Windows 
 - **The shield is as good as its assumptions.** Cars may brake at up to 8 m/s² and steer to their limits, but one that drives into the ego's lane from right beside it is only counted once it moves over at 0.5 m/s, and then there may be no time left to avoid it.
 - **Two seconds ahead.** The shield sees 2 s. At 12 m/s the ego needs up to 1.8 s to stop, so higher speeds would need a longer horizon.
 - **The ego does not reverse.** The shield keeps room to steer round what stands in the way, but this is a preference: braking for something else can still leave the ego too close behind an obstacle, and it then waits until the time runs out.
+- **Trained for MetaDrive.** The built-in simulator counts arrival only near a goal point in one lane, which the agent cannot see, so there it often reaches the end of the road beside the goal and the drive is not counted as a success. Results come from MetaDrive.
 - **One road type.** Training roads have three lanes per direction, no traffic lights and no pedestrians.
 - **Stuck traffic is removed.** Simulated vehicles that have stood still for 10 s, usually because two of them block each other, are taken off the road.
 - **It can get stuck in junctions.** On the real roads 6 of 120 drives ended with the car standing in or near a junction, too close behind an obstacle or at the edge of a tight bend, until the time ran out.

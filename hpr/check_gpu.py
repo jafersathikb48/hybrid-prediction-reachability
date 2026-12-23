@@ -26,7 +26,7 @@ def _line(name: str, value: str) -> None:
 
 def _torch_report() -> bool:
     if importlib.util.find_spec("torch") is None:
-        _line("PyTorch", "not installed (optional; see the README for the CUDA install command)")
+        _line("PyTorch", "not installed (optional; see docs/modules/prediction.md for the CUDA install command)")
         return False
     import torch
 

@@ -1,6 +1,7 @@
 """Testing agents and summing up: metrics, convergence, tables and figures."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -118,3 +119,17 @@ def test_learning_curve_of_a_continued_run(tmp_path):
     (tmp_path / "episodes.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
     kept, reward, _ = learning_curve(tmp_path, window=1)
     assert list(kept) == [10, 20, 30, 35, 45, 60] and list(reward) == [0, 1, 2, 5, 6, 7]
+
+
+def test_agent_in_the_repository_drives():
+    """The trained agent in ``models/agents`` fits the current observation and drives the whole road without
+    touching anything. Whether it ends in the goal's lane is not checked: MetaDrive, where it was
+    trained, counts arrival in any lane, the built-in simulator only near the goal point."""
+    agent, = find_agents(Path(__file__).resolve().parents[1] / "models" / "agents")
+    env, policy = make_driver(agent, SOURCE)
+    assert env.observation_space.shape == (policy.weights["actor.w0"].shape[1],)
+    for seed in (0, 1, 2):
+        row = run_episode(env, policy, seed, "only_static")
+        assert row["outcome"] != "collision" and row["progress"] > 0.95
+    steps, reward, goal = learning_curve(agent.folder)
+    assert steps[-1] > 590_000 and goal[-1] > 0.9

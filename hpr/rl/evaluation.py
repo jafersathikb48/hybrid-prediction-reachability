@@ -10,8 +10,8 @@ deviation over the training seeds:
 * **path length** and **time to goal** of the episodes that reached the goal,
   the length also as a share of the route's own length,
 * **minimum obstacle distance**: smallest gap to any obstacle in an episode,
-* **convergence speed**: training steps until the smoothed reward stays within
-  10 % of its final value for good.
+* **convergence speed**: training steps until the smoothed reward first reaches
+  90 % of its final value.
 """
 
 from __future__ import annotations

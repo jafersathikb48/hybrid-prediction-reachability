@@ -190,7 +190,7 @@ The same seed always gives the same ego route, parked vehicles, traffic and sens
 
 ## Design decisions
 
-- **One small simulator interface:** the planning modules never touch simulator internals, which keeps modules testable on their own and let MetaDrive be added as a single class.
+- **One small simulator interface:** the planning modules never touch simulator internals, which keeps modules testable on their own and allowed MetaDrive to be added as a single class.
 - **Drivable test routes:** 28 of the 60 sample_area evaluation routes contained U-turns only 3.2 m across, where the car needs 7.7 m (twice its 3.9 m turning radius), so no planner could follow them. Routes now leave out U-turns narrower than the car's turning circle, and the planner widens corners only where they are tighter than the car can steer.
 - **Background traffic sees the ego as a driver would:** traffic measured its gap to the ego from the ego's centre, so an ego standing at an angle mid-turn could be hit on its corner; it checked its mirror for other traffic but not for the ego before changing lanes; and a turning bus or truck took no account of how far its ends swing out in a bend (about length² x curvature / 8), so one swept into an ego standing in a queue just past a junction. All three are fixed, with tests.
 
@@ -199,5 +199,5 @@ The same seed always gives the same ego route, parked vehicles, traffic and sens
 - Background vehicles occasionally overlap each other for a moment in dense traffic (long vehicles at junctions). It does not involve the ego and is rare.
 - `maps/sample_area` is a hand-drawn test area, not a real place; real areas must be converted with `scripts/osm_to_net.py`, which needs internet access to the Overpass API.
 - Road layouts come from OpenStreetMap, but the traffic on them is simulated: vehicle counts follow the chosen level, not measured counts for that road and hour, and traffic signals are treated as priority junctions.
-- `RealRoadScenarios` is flat and has no traffic signals, pedestrians or two-wheelers, and its routes go straight on along the main road. Lane counts are `netconvert`'s defaults for the type of road where the map has none.
+- `RealRoadScenarios` is flat and has no traffic signals or pedestrians, and its routes go straight on along the main road. Its traffic is cars and lorries; only the test drives at the six places in Coimbatore (`scripts/drive_places.py`) add the two-wheelers, auto-rickshaws and buses of the place. Lane counts are `netconvert`'s defaults for the type of road where the map has none.
 - The place boxes are approximate. The street-name check catches a box that misses its place, not one that is slightly off.

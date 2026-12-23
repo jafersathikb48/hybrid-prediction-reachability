@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hpr"
 version = "0.1.0"
-description = "Hybrid prediction-reachability planner for static and dynamic obstacle avoidance"
+description = "Hybrid reinforcement learning and prediction-reachability for static and dynamic obstacle avoidance"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.22", "matplotlib>=3.5", "pillow>=9.0"]
 

@@ -1,9 +1,8 @@
 """The trained policy in plain NumPy: two layers of a small network per call.
 
 Training uses PyTorch; driving does not need it. ``Policy`` is what PPO trains, ``Actor`` what TD3
-trains. The simulators' processes
-use this class while collecting experience, and ``policy.npz`` in a run's
-folder is all it takes to drive with a trained agent.
+trains. The simulators' processes use these classes while collecting experience;
+to drive, a trained agent needs ``policy.npz`` and, for its margins, ``memory.npz``.
 """
 
 from __future__ import annotations
