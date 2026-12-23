@@ -71,6 +71,11 @@ class RoadScene(DriveScene):
     def lane_map(self) -> LaneMap:
         return self._lanes
 
+    @property
+    def world(self):
+        """The node everything that stands still hangs on."""
+        return self.sim.env.engine.render
+
     # --------------------------------------------------------------- world
     def _build(self) -> None:
         way = self.drive.route
@@ -163,7 +168,7 @@ class RoadScene(DriveScene):
         areas = unary_union(lines).difference(crossings)
         node = flat(areas, WHITE)
         if node is not None:
-            layer = lay_flat(self.sim.env.engine.render, "lines")
+            layer = lay_flat(self.world, "lines")
             layer.setPos(*self.shift, 0.0)
             path = layer.attachNewNode(node)
             path.setZ(GROUND - 0.02)
@@ -178,7 +183,7 @@ class RoadScene(DriveScene):
         self._road = unary_union([LineString(l.centerline.points).buffer(l.width / 2.0) for l in self._near])
         clear = self._road.buffer(PATH + 0.4)
         road = prep(clear)
-        mesh, out = Mesh("buildings"), []
+        mesh, out = self.mesh("buildings"), []
         special = self._put_up_landmarks(mesh, way, clear)
         for k, (outline, height) in enumerate(self._buildings):
             shape = Polygon(outline)
@@ -193,10 +198,10 @@ class RoadScene(DriveScene):
                     continue
             rng = np.random.default_rng(k)
             h = height or FLOOR * (int(rng.integers(1, 4)) + (shape.area > 400.0)) + 0.8
-            _building(mesh, np.asarray(shape.exterior.coords)[:-1, :2] + self.shift, h, rng, shape.distance(way) < 90.0)
+            self.house(mesh, np.asarray(shape.exterior.coords)[:-1, :2] + self.shift, h, rng, shape.distance(way) < 90.0)
             out.append(shape)
         if out or special:
-            mesh.attach(self.sim.env.engine.render)
+            mesh.attach(self.world)
         self._special = len(special)                     # they come last
         return out + special
 
@@ -221,7 +226,7 @@ class RoadScene(DriveScene):
 
     # ------------------------------------------------------------- scenery
     def _put_up_scenery(self, buildings: list[Polygon]) -> None:
-        world, way, view = self._scenery, LineString(self.drive.route), self.sim.env.engine.render
+        world, way, view = self._scenery, LineString(self.drive.route), self.world
         window = way.buffer(SIGHT)
         layer = lay_flat(view, "land")
         layer.setPos(*self.shift, 0.0)
@@ -232,10 +237,12 @@ class RoadScene(DriveScene):
                 path = layer.attachNewNode(node)
                 path.setZ(GROUND - 0.03)
                 path.setBin("fixed", -3)
-        mesh, decks = Mesh("scenery"), []
+        mesh, decks = self.mesh("scenery"), []
         big = unary_union([LineString(l.centerline.points).buffer(l.width / 2.0 + PATH) for l in self._near
                            if l.priority >= MARKED and not l.in_junction])
-        mesh.slab(_moved(big.difference(self._road.buffer(0.12)).buffer(-0.1).simplify(0.05), self.shift), 0.0, 0.14, PAVING)
+        paths = big.difference(self._road.buffer(0.12)).buffer(-0.1).simplify(0.05)
+        paths = unary_union([p for p in getattr(paths, "geoms", [paths]) if p.area > 4.0])        # no splinters
+        mesh.slab(_moved(paths, self.shift), 0.0, 0.14, PAVING)
         for line, width in world.elevated:
             keep = np.array([window.contains(Point(p[:2])) for p in line])
             for run in np.split(np.arange(len(line)), np.nonzero(np.diff(keep.astype(int)))[0] + 1):
@@ -273,7 +280,7 @@ class RoadScene(DriveScene):
                     and not in_view.intersects(Point(p)) \
                     and all(abs(p[0] - q[0]) + abs(p[1] - q[1]) > 5.0 for q in planted):
                 planted.append(p)
-                build_tree(mesh, *(np.asarray(p) + self.shift), rng)
+                self.tree(mesh, *(np.asarray(p) + self.shift), rng)
 
     def _looked_through(self):
         """The ground between the camera and the ego during the drive, where a tree would hide the car."""
@@ -318,7 +325,11 @@ class RoadScene(DriveScene):
             used[i, j] = (row, at + wide + 0.25)
             along = (b - a) / length
             left = a + at * along + 0.16 * out + self.shift
-            name_board(self.sim.env.engine.render, name, left, left + wide * along, 2.7 + 1.5 * row, 1.35, k)
+            name_board(self.world, name, left, left + wide * along, 2.7 + 1.5 * row, 1.35, k)
+
+    mesh = staticmethod(Mesh)
+    house = staticmethod(lambda *a: _building(*a))
+    tree = staticmethod(build_tree)
 
 
 def _dice(name: str):

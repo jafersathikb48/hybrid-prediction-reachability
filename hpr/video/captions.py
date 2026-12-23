@@ -167,8 +167,10 @@ def _first_seen(drive: Drive, times) -> list[_Event]:
     return out
 
 
-def annotate(clip, out, lines: list[Caption], mark: str = "", size=SIZE, fps: int = FPS) -> Path:
-    """Shrink a clip a little and write the captions, and ``mark`` at the right, on the strip below it."""
+def annotate(clip, out, lines: list[Caption], mark: str = "", size=SIZE, fps: int = FPS,
+             note: str = "") -> Path:
+    """Shrink a clip a little and write the captions, ``note`` at the left and ``mark`` at the right, on the strip
+    below it."""
     w, h = size
     strip = int(round(STRIP * h / 1080 / 2)) * 2
     iw, ih = int(w * (h - strip) / h / 2) * 2, h - strip
@@ -177,8 +179,8 @@ def annotate(clip, out, lines: list[Caption], mark: str = "", size=SIZE, fps: in
          f"scale={iw}:{ih}:flags=lanczos,pad={w}:{h}:{(w - iw) // 2}:0:color=0x{PAPER[0]:02x}{PAPER[1]:02x}{PAPER[2]:02x}",
          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     writer, n = Writer(out, size, fps, quality=12), 0
-    empty = _strip("", mark, w, strip)
-    drawn = [_strip(c.text, mark, w, strip) for c in lines]
+    empty = _strip("", mark, w, strip, note)
+    drawn = [_strip(c.text, mark, w, strip, note) for c in lines]
     while len(raw := reader.stdout.read(w * h * 3)) == w * h * 3:
         t, below = n / fps, empty
         for c, picture in zip(lines, drawn):
@@ -195,7 +197,7 @@ def annotate(clip, out, lines: list[Caption], mark: str = "", size=SIZE, fps: in
     return Path(out)
 
 
-def _strip(text: str, mark: str, width: int, height: int) -> np.ndarray:
+def _strip(text: str, mark: str, width: int, height: int, note: str = "") -> np.ndarray:
     k = height / STRIP
     img = Image.new("RGB", (width, height), PAPER)
     pen = ImageDraw.Draw(img)
@@ -204,6 +206,7 @@ def _strip(text: str, mark: str, width: int, height: int) -> np.ndarray:
         size -= 1
     pen.text((width / 2, height / 2), text, font=serif(int(size * k)), fill=TEXT, anchor="mm")
     pen.text((width - 80 * k, height / 2), mark, font=serif(int(22 * k)), fill=FAINT, anchor="rm")
+    pen.text((80 * k, height / 2), note, font=serif(int(22 * k)), fill=FAINT, anchor="lm")
     return np.asarray(img)
 
 

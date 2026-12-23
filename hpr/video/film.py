@@ -56,34 +56,47 @@ def frame_times(drive: Drive, fps: int = FPS) -> np.ndarray:
     return np.concatenate([t, np.full(int(HOLD * fps), end)])
 
 
-def _part(drive_file, times, out, size, fps, title, note, make_scene) -> None:
+def _part(drive_file, pieces, size, fps, title, note, make_scene) -> None:
+    """Film the ``pieces`` (times, file) that are not there yet."""
     if make_scene is None:
         from .scene import DriveScene as make_scene
+    pieces = [(times, Path(out)) for times, out in pieces if not Path(out).exists()]
+    if not pieces:
+        return
     drive = Drive.load(drive_file)
     scene = make_scene(drive, size)
     hud = Hud(drive, scene.lane_map, size, title, note, getattr(scene, "landmarks", ()))
-    writer = Writer(out, size, fps, quality=12)
     last, picture = None, None
-    for t in times:
-        if t != last:
-            picture, last = hud.draw(scene.picture(t), t, scene.pixel), t
-        writer.add(picture)
-    writer.close()
+    for times, out in pieces:
+        unfinished = out.with_suffix(".tmp.mp4")
+        writer = Writer(unfinished, size, fps, quality=12)
+        for t in times:
+            if t != last:
+                picture, last = hud.draw(scene.picture(t), t, scene.pixel), t
+            writer.add(picture)
+        writer.close()
+        unfinished.replace(out)
     scene.close()
 
 
 def film(drive_file, out, workers: int = 3, size=SIZE, fps: int = FPS, title: str | None = None,
-         note: str | None = None, make_scene=None) -> Path:
+         note: str | None = None, make_scene=None, piece: float | None = None) -> Path:
     """Film the drive saved in ``drive_file``. ``make_scene(drive, size)`` builds its world: by default a
-    ``DriveScene``, for a real road a ``functools.partial`` of ``RoadScene``."""
+    ``DriveScene``, for a real road a ``functools.partial`` of ``RoadScene`` or ``BlenderScene``. With ``piece``
+    the film is made in pieces of that many seconds, and an interrupted one goes on where it stopped."""
     drive, out = Drive.load(drive_file), Path(out)
     title = title or drive.mix.replace("_", " ").capitalize()
     note = note or f"{describe(drive)}, test road {drive.seed}"
     out.parent.mkdir(parents=True, exist_ok=True)
-    ctx = mp.get_context("spawn")
-    parts = [out.with_name(f"{out.stem}.part{k}.mp4") for k in range(workers)]
-    jobs = [ctx.Process(target=_part, args=(str(drive_file), times, str(p), size, fps, title, note, make_scene))
-            for p, times in zip(parts, np.array_split(frame_times(drive, fps), workers))]
+    ctx, times = mp.get_context("spawn"), frame_times(drive, fps)
+    n = workers if piece is None else max(workers, int(np.ceil(len(times) / (piece * fps))))
+    parts = [out.with_name(f"{out.stem}.part{k:03d}.mp4") for k in range(n)]
+    pieces = list(zip(np.array_split(times, n), map(str, parts)))
+    if piece is None:
+        for p in parts:                                  # left over from a run that failed
+            p.unlink(missing_ok=True)
+    jobs = [ctx.Process(target=_part, args=(str(drive_file), share, size, fps, title, note, make_scene))
+            for share in (pieces[n * w // workers:n * (w + 1) // workers] for w in range(workers))]
     for job in jobs:
         job.start()
     for job in jobs:

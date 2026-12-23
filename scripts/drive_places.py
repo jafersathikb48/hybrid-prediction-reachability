@@ -16,6 +16,7 @@ import argparse
 import json
 import logging
 import multiprocessing as mp
+import os
 import sys
 import time
 from functools import partial
@@ -33,12 +34,12 @@ CREDITS = "Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildin
 
 def drive(job) -> None:
     """The drives of one route and mix (in a process of its own: MetaDrive allows one simulator each)."""
-    agent, maps, out, name, mix, seeds = job
+    agent, maps, out, name, mix, seeds, busy = job
     logging.disable(logging.INFO)
     from hpr.env.metadrive_roads import route_scenarios
     from hpr.rl.evaluation import Trained, make_driver
     from hpr.video.recording import record_drive
-    env, driver = make_driver(Trained(*agent), route_scenarios(ROUTES[name], maps))
+    env, driver = make_driver(Trained(*agent), route_scenarios(ROUTES[name], maps, busy))
     for seed in seeds:
         d = record_drive(env, driver, seed, mix)
         d.save(record_of(out, name, mix, seed))
@@ -66,6 +67,8 @@ SCENARIOS = {"only_static": "only static (parked cars, barriers and cones, no tr
              "mostly_static": "mostly static (standing obstacles and a few moving vehicles)",
              "mostly_dynamic": "mostly dynamic (traffic and a few standing obstacles)",
              "only_dynamic": "only dynamic (moving vehicles, nothing standing)"}
+CROWDED = {"mostly_dynamic": "mostly dynamic (crowded road and a few standing obstacles)",
+           "only_dynamic": "only dynamic (crowded road, nothing standing)"}
 
 
 def make_film(a, results: dict, out: Path) -> Path:
@@ -76,12 +79,14 @@ def make_film(a, results: dict, out: Path) -> Path:
     from hpr.video.recording import SHOWN, Drive
     from hpr.video.road_scene import RoadScene
     from hpr.video.scene import View
-    size = tuple(a.size)
+    size, scenarios = tuple(a.size), {**SCENARIOS, **(CROWDED if a.busy > 1.0 else {})}
     page = title_card(a.title, ["The car now drives on real road layouts, past places people of the city know.",
                                 "The agent was trained on generated roads only and has never seen these.",
                                 "Each place shows one scenario, from standing obstacles only to moving vehicles only.",
                                 "From open map data: roads, buildings, flyovers, names of shops and landmarks.",
-                                "Simulated: all traffic. Drawn from imagination: house fronts, trees, most heights."],
+                                "Simulated: all traffic. Drawn from imagination: house fronts, trees, most heights.",
+                                *(["The recorded drives are drawn again in Blender, with every vehicle where it was."]
+                                  if a.look == "blender" else [])],
                       CREDITS, size=size, mark=a.mark, points=True)
     clips, said = [*introduction(out, size, a.fps, a.mark), still(page, 11.0, out / "opening.mp4", a.fps)], set()
     for k, (name, mix, seed) in enumerate((f.split(":") for f in a.film), 1):
@@ -92,17 +97,22 @@ def make_film(a, results: dict, out: Path) -> Path:
         met = f"{describe(Drive.load(record), SHOWN)} met"
         if not clip.exists():
             t0 = time.time()
-            scene = partial(RoadScene, map=f"{base}.net.xml", buildings=f"{base}.buildings.json",
+            scene = RoadScene
+            if a.look == "blender":
+                from hpr.video.blender_scene import BlenderScene
+                scene = partial(BlenderScene, threads=max(1, (os.cpu_count() or 4) // a.film_workers))
+            scene = partial(scene, map=f"{base}.net.xml", buildings=f"{base}.buildings.json",
                             scenery=f"{base}.scenery.json", view=View(behind=13.5, height=5.6, ahead=14.0, fov=62.0),
                             landmarks=landmarks)
             film(record, clip, a.film_workers, size, a.fps, title=route.title, make_scene=scene,
+                 piece=3.0 if a.look == "blender" else None,
                  note=f"{mix.replace('_', ' ').capitalize()}: {met}")
             print(f"{clip} filmed in {time.time() - t0:.0f} s", flush=True)
-        page = title_card(route.title, [f"Place {k} of {len(a.film)}", route.about, "", f"Scenario: {SCENARIOS[mix]}"],
+        page = title_card(route.title, [f"Place {k} of {len(a.film)}", route.about, "", f"Scenario: {scenarios[mix]}"],
                           CREDITS, size=size, mark=a.mark)
         clips += [still(page, 5.0, out / f"about_{name}.mp4", a.fps),
                   annotate(clip, out / f"{clip.stem}_captions.mp4", captions(Drive.load(record), said, landmarks),
-                           a.mark, size, a.fps)]
+                           a.mark, size, a.fps, "Simulation, drawn in Blender" if a.look == "blender" else "Simulation")]
     table = [("", "Drives", "Arrived", "Collisions", "Got stuck")]
     for name, r in results.items():
         table.append((ROUTES[name].title if name in ROUTES else "All places",
@@ -123,9 +133,13 @@ def main() -> None:
     ap.add_argument("--routes", nargs="*", default=list(ROUTES), choices=list(ROUTES), metavar="ROUTE")
     ap.add_argument("--first-seed", type=int, default=200)
     ap.add_argument("--drives", type=int, default=5, help="drives per route and obstacle mix")
+    ap.add_argument("--busy", type=float, default=1.0,
+                    help="times the usual number of moving vehicles in the dynamic mixes; give each value its own --out")
     ap.add_argument("--workers", type=int, default=3, help="processes driving at once")
     ap.add_argument("--film", nargs="*", default=(), metavar="ROUTE:MIX:SEED", help="drives to film, in this order")
     ap.add_argument("--film-workers", type=int, default=3, help="processes filming at once, about 2.5 GB each")
+    ap.add_argument("--look", choices=("metadrive", "blender"), default="metadrive",
+                    help="what draws the film; blender (pip install bpy OpenEXR) looks far more real but takes hours")
     ap.add_argument("--title", default="On the roads of Coimbatore")
     ap.add_argument("--mark", default="", help="a name for the corner of the film")
     ap.add_argument("--size", type=int, nargs=2, default=(1920, 1080), metavar=("WIDTH", "HEIGHT"))
@@ -141,7 +155,7 @@ def main() -> None:
             missing = [s for s in seeds if not record_of(out, name, mix, s).exists()]
             if missing:
                 jobs.append(((a.method, a.train_seed, str(Path(a.agents) / a.method / f"seed_{a.train_seed}")),
-                             a.maps, str(out), name, mix, missing))
+                             a.maps, str(out), name, mix, missing, a.busy))
     if jobs:
         with mp.get_context("spawn").Pool(a.workers, maxtasksperchild=1) as pool:
             pool.map(drive, jobs, chunksize=1)

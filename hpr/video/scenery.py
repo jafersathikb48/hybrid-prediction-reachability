@@ -208,6 +208,15 @@ def build_flyover(mesh: Mesh, line: np.ndarray, width: float, road, every: float
             mesh.face((at(k, out, low), at(n, out_n, low_n), at(n, out_n, 0.95), at(k, out, 0.95))[::-s], CONCRETE)
             mesh.face((at(k, inn, 0), at(n, inn_n, 0), at(n, inn_n, 0.95), at(k, inn, 0.95))[::s], CONCRETE)
             mesh.face((at(k, inn, 0.95), at(n, inn_n, 0.95), at(n, out_n, 0.95), at(k, out, 0.95))[::s], CONCRETE)
+    drawn = [min(sum(room[k]), sum(room[k + 1])) >= 4.0 for k in range(len(line) - 1)]
+    for k, (before, after) in enumerate(zip([False, *drawn], [*drawn, False])):
+        if before == after or line[k, 2] > 3.0:
+            continue
+        r, l = room[k]                                   # the foot of a ramp is closed
+        for a, b, top in ((-r - 0.05, l + 0.05, 0.0), (-r - 0.05, -r + 0.25, 0.95), (l - 0.25, l + 0.05, 0.95)):
+            end = (at(k, a, -line[k, 2]), at(k, b, -line[k, 2]), at(k, b, top), at(k, a, top))
+            mesh.face(end, CONCRETE)
+            mesh.face(end[::-1], CONCRETE)
     way = LineString(line[:, :2])
     for s in np.arange(every / 2.0, way.length, every):
         for shift in (0.0, 5.0, -5.0, 10.0, -10.0):

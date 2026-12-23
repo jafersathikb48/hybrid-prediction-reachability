@@ -153,8 +153,11 @@ class DriveScene:
         if self._layer is not None:
             self._layer.removeNode()
         self._shown, m = k, self.drive.moments[k]
-        self._layer = layer = lay_flat(self.engine.render, "overlay")
-        layer.setPos(*self.shift, 0.0)
+        self._layer = lay_flat(self.engine.render, "overlay")
+        self._layer.setPos(*self.shift, 0.0)
+        self._draw_moment(m)
+
+    def _draw_moment(self, m) -> None:
         for order, label in enumerate(("low_risk", "static", "high_risk")):
             shapes = [_area(caps) for i, (kind, caps) in m.sets.items() if _group(kind, i, self.drive) == label]
             if shapes:
