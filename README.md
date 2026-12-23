@@ -72,13 +72,39 @@ Five agents, trained with different random seeds, each drove the same 200 test e
 - **993 of 1,000 episodes reached the destination.** Of the other seven, two ended in a collision, two off the road and three out of time.
 - **Convergence:** 127,000 ± 27,000 of 600,000 training decisions until the average reward reached 90% of its final value. The shield already prevents nearly all failures in the first episodes, so what the agent learns is to drive well inside it. In the first agent's training, from the first to the last tenth, the average speed rose from 7.0 to 8.5 m/s, the penalties for jerk and weaving fell by about two thirds, and the shield changed 16% of the actions instead of 24%.
 - **Minimum obstacle distance** is the smallest gap between the two bodies in an episode, averaged over episodes. It is about 1 m where parked cars have to be passed; episodes without any obstacle nearby count as 10 m.
-- These numbers belong to the agent and the shield together. The comparison with published methods, and with the agent without its shield, follows.
+- These numbers belong to the agent and the shield together. Trained without the shield, it reaches 53% of the destinations.
 
 <img src="docs/results/agent/trajectories.png" alt="Four test roads seen from above, one for each obstacle mix, with the path of the agent from source to destination around parked and moving vehicles">
 
 <img src="docs/results/agent/learning.png" alt="Average reward and share of episodes that reach the goal over 600,000 training decisions, mean and spread over five training seeds">
 
 All tables, with the numbers of each agent, are in [docs/results/agent](docs/results/agent/results.md).
+
+### Compared with published methods
+
+Five methods from recent papers, rebuilt on the same task, and three versions of this one with a part taken out. All drove the same 200 test episodes with five training seeds each:
+
+| Method | Success | Collision | Reward | Path length | Time to goal | Minimum distance | Convergence |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Hybrid RL (proposed) | 99.3 ± 0.8% | 0.2 ± 0.3% | 35.5 ± 0.4 | 357 ± 1 m | 43.6 ± 1.3 s | 1.67 ± 0.32 m | 127 ± 27k |
+| PPO | 26.9 ± 10.5% | 26.8 ± 11.9% | 4.8 ± 5.2 | 346 ± 12 m | 52.6 ± 2.8 s | 3.18 ± 1.13 m | 352 ± 163k |
+| CLS-TD3 | 41.9 ± 22.9% | 42.5 ± 3.2% | 6.6 ± 11.8 | 353 ± 14 m | 59.6 ± 15.2 s | 2.56 ± 1.14 m | 362 ± 195k |
+| MPC + PPO | 95.3 ± 1.5% | 3.7 ± 1.3% | 29.3 ± 0.6 | 357 ± 1 m | 38.5 ± 0.2 s | 0.70 ± 0.03 m | 39 ± 8k |
+| TD3 + zonotope shield | 78.9 ± 5.1% | 4.4 ± 1.8% | 18.7 ± 3.1 | 351 ± 4 m | 48.2 ± 4.9 s | 1.42 ± 0.49 m | 32 ± 13k |
+| Conformal MPC | 99.9 ± 0.2% | 0.0 ± 0.0% | 26.9 ± 0.2 | 359 ± 0 m | 47.5 ± 0.1 s | 2.50 ± 0.08 m | – |
+| No shield | 52.9 ± 6.2% | 36.0 ± 9.8% | 15.0 ± 2.2 | 348 ± 6 m | 48.3 ± 3.4 s | 1.84 ± 0.33 m | 299 ± 88k |
+| Shared margin | 99.2 ± 0.8% | 0.3 ± 0.3% | 35.4 ± 0.4 | 356 ± 1 m | 43.3 ± 0.7 s | 1.58 ± 0.11 m | 133 ± 27k |
+| No screening | 99.2 ± 0.3% | 0.5 ± 0.0% | 35.6 ± 0.2 | 356 ± 1 m | 42.7 ± 1.1 s | 1.43 ± 0.06 m | 128 ± 16k |
+
+- **Safety.** Conformal MPC, which plans instead of learning to drive, is slightly ahead: it had no collision in 1,000 episodes, the proposed agent two. The difference is within the spread between seeds.
+- **Pace.** The proposed agent arrives about 4 s before conformal MPC. MPC + PPO is 5 s faster still, with 37 collisions.
+- **Reward** contains a term for the learned margins, which only the proposed method can see. Without it, MPC + PPO scores as high.
+- **What the parts bring.** The shield prevents nearly all collisions. One shared margin, or no screening, makes no measurable difference to safety here; screening saves computing time.
+- PPO and CLS-TD3 have no safeguard and are still far behind after the 600,000 training decisions every learning method gets here.
+
+<img src="docs/results/comparison/trajectories.png" alt="Four test roads seen from above, one for each obstacle mix, with the paths of all six methods from source to destination; crosses mark collisions">
+
+What each method keeps from its paper, the results per obstacle mix and the learning curves are on the page about the [comparison](docs/modules/comparison.md).
 
 ### On real road networks
 
