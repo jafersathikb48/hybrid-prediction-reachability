@@ -82,6 +82,17 @@ Five agents, trained with different random seeds, each drove the same 200 test e
 
 All tables, with the numbers of each agent, are in [docs/results/agent](docs/results/agent/results.md).
 
+### With and without the shield
+
+The same method trained and tested with the shield and without it, five agents each. Every number is out of 1,000 test drives; the denser traffic is described [further down](#compared-with-published-methods):
+
+| Traffic | Shield | Reached the goal | Collision | Off road | Time out |
+|---|---|---:|---:|---:|---:|
+| Normal | with | **993 (99.3%)** | **2 (0.2%)** | 2 | 3 |
+| Normal | without | 529 (52.9%) | 360 (36.0%) | 88 | 23 |
+| Denser | with | **937 (93.7%)** | **1 (0.1%)** | 2 | 60 |
+| Denser | without | 248 (24.8%) | 490 (49.0%) | 123 | 139 |
+
 ### Compared with published methods
 
 Five methods from recent papers, rebuilt on the same task, and three versions of this one with a part taken out. All drove the same 200 test episodes with five training seeds each:
