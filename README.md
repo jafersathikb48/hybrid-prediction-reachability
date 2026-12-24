@@ -33,9 +33,9 @@ The four pictures show the four scenarios, one on a generated MetaDrive road and
 
 | Only static: generated MetaDrive road | Mostly static: Big Bazaar Street, Town Hall |
 |---|---|
-| <img src="docs/images/demo-static.jpg" alt="The car passes standing cars and barriers, each with its safety margin drawn around it"> | <img src="docs/images/demo-town-hall.jpg" alt="The car on Big Bazaar Street in Coimbatore, with an oncoming car, its predicted path and the area it can reach"> |
-| **Mostly dynamic: lake road, Ukkadam** | **Only dynamic: crowded lanes beside the flyover, Avinashi Road** |
-| <img src="docs/images/demo-ukkadam.jpg" alt="The car at Ukkadam behind an auto-rickshaw, with an oncoming car and two-wheelers ahead"> | <img src="docs/images/demo-avinashi-road.jpg" alt="The car in slow traffic on Avinashi Road, behind a bus and beside another car"> |
+| <img src="docs/images/demo-static.jpg" alt="The car passes standing cars and barriers, each with its safety margin drawn around it"> | <img src="docs/images/demo-town-hall.jpg" alt="The car on Big Bazaar Street in Coimbatore passes a parked car with its safety margin, with an oncoming bus and car"> |
+| **Mostly dynamic: lake road, Ukkadam** | **Only dynamic: beside the flyover, Avinashi Road** |
+| <img src="docs/images/demo-ukkadam.jpg" alt="The car at Ukkadam before a barrier, with a two-wheeler beside it and an auto-rickshaw ahead. The shield has changed its path"> | <img src="docs/images/demo-avinashi-road.jpg" alt="The car on Avinashi Road passes a slower car, with its predicted path and the area it can reach"> |
 
 <sub>Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildings also from Google and Microsoft. Car models: <a href="https://sketchfab.com/3d-models/130-d9485f5360224e9dbaafd24b2eec0f1a">130</a> by mononofu and <a href="https://sketchfab.com/3d-models/beetlefusca-version-1-cb6e82e73386448fb3b4e2dd25255a5e">Beetle/Fusca</a> by soujagah, CC BY 4.0, from MetaDrive.</sub>
 
@@ -449,7 +449,7 @@ Demos and evaluations of the single modules are listed on their pages under [doc
 ## Testing
 
 ```powershell
-pytest                          # all 388 tests, about four minutes
+pytest                          # all 396 tests, about four minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 
