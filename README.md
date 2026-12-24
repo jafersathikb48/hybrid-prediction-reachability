@@ -29,11 +29,13 @@ The band in front of the car is its path for the next 2 s: green when the agent'
 - [MetaDrive roads](docs/demo.mp4): one drive with each obstacle mix, on test roads.
 - [Roads of Coimbatore](docs/coimbatore.mp4): one drive at each of six places, from standing obstacles only (Race Course) to moving vehicles only (Avinashi Road), with cars, buses, lorries, auto-rickshaws and two-wheelers. The drives were recorded in the simulator and drawn again in Blender, with every vehicle where it was.
 
-| Only static, MetaDrive | Big Bazaar Street, Town Hall |
+The four pictures show the four scenarios, one on a generated MetaDrive road and three in Coimbatore:
+
+| Only static: generated MetaDrive road | Mostly static: Big Bazaar Street, Town Hall |
 |---|---|
 | <img src="docs/images/demo-static.jpg" alt="The car passes standing cars and barriers, each with its safety margin drawn around it"> | <img src="docs/images/demo-town-hall.jpg" alt="The car on Big Bazaar Street in Coimbatore, with an oncoming car, its predicted path and the area it can reach"> |
-| **Crowded lanes beside the flyover, Avinashi Road** | **Lake road, Ukkadam** |
-| <img src="docs/images/demo-avinashi-road.jpg" alt="The car in slow traffic on Avinashi Road, behind a bus and beside another car"> | <img src="docs/images/demo-ukkadam.jpg" alt="The car at Ukkadam behind an auto-rickshaw, with an oncoming car and two-wheelers ahead"> |
+| **Mostly dynamic: lake road, Ukkadam** | **Only dynamic: crowded lanes beside the flyover, Avinashi Road** |
+| <img src="docs/images/demo-ukkadam.jpg" alt="The car at Ukkadam behind an auto-rickshaw, with an oncoming car and two-wheelers ahead"> | <img src="docs/images/demo-avinashi-road.jpg" alt="The car in slow traffic on Avinashi Road, behind a bus and beside another car"> |
 
 <sub>Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildings also from Google and Microsoft. Car models: <a href="https://sketchfab.com/3d-models/130-d9485f5360224e9dbaafd24b2eec0f1a">130</a> by mononofu and <a href="https://sketchfab.com/3d-models/beetlefusca-version-1-cb6e82e73386448fb3b4e2dd25255a5e">Beetle/Fusca</a> by soujagah, CC BY 4.0, from MetaDrive.</sub>
 
