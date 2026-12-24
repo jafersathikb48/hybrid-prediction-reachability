@@ -136,26 +136,26 @@ What each method keeps from its paper, the results per obstacle mix and the lear
 
 ### On real road networks
 
-The first of the five agents, without further training, on the roads of Coimbatore: real road networks, MetaDrive's car physics, simulated traffic with the vehicles of the place (two-wheelers, auto-rickshaws, buses, lorries and cars). Ten drives of 350 m with each obstacle mix past a known place, 240 in all. In the two mixes with mostly or only moving vehicles the roads are crowded, with vehicles side by side and in slow streams:
+The first of the five agents, without further training, on the roads of Coimbatore: real road networks, MetaDrive's car physics, simulated traffic with the vehicles of the place (two-wheelers, auto-rickshaws, buses, lorries and cars). Ten drives of 350 m with each obstacle mix past a known place, 240 in all. In the two mixes with mostly or only moving vehicles the roads are crowded, with 48 and 60 moving vehicles around the car, side by side and in slow streams:
 
 | Place | Drives | Arrived | Collisions | Timed out | Time to goal | Changed by the shield |
 |---|---:|---:|---:|---:|---:|---:|
-| Avinashi Road, PSG Tech | 40 | 40 | 0 | 0 | 55.1 s | 31% |
-| Bharathiyar Road, Gandhipuram | 40 | 31 | 1 | 8 | 58.8 s | 39% |
-| Big Bazaar Street, Town Hall | 40 | 40 | 0 | 0 | 58.7 s | 28% |
-| Bus stand and lake road, Ukkadam | 40 | 38 | 0 | 2 | 55.6 s | 28% |
-| Near VOC Park, Race Course | 40 | 39 | 1 | 0 | 53.7 s | 35% |
-| Thadagam Road, R.S. Puram | 40 | 40 | 0 | 0 | 63.4 s | 28% |
-| **All** | **240** | **228 (95%)** | **2** | **10** | 57.5 s | 32% |
+| Avinashi Road, PSG Tech | 40 | 40 | 0 | 0 | 50.4 s | 22% |
+| Bharathiyar Road, Gandhipuram | 40 | 30 | 0 | 10 | 59.1 s | 40% |
+| Big Bazaar Street, Town Hall | 40 | 40 | 0 | 0 | 55.4 s | 23% |
+| Bus stand and lake road, Ukkadam | 40 | 38 | 0 | 2 | 56.3 s | 29% |
+| Near VOC Park, Race Course | 40 | 38 | 1 | 1 | 47.1 s | 30% |
+| Thadagam Road, R.S. Puram | 40 | 29 | 0 | 11 | 45.6 s | 34% |
+| **All** | **240** | **215 (90%)** | **1** | **24** | 52.3 s | 30% |
 
 | Obstacle mix | Drives | Arrived | Collisions | Timed out | Time to goal |
 |---|---:|---:|---:|---:|---:|
 | Only static | 60 | 55 | 0 | 5 | 31.8 s |
-| Mostly static | 60 | 55 | 1 | 4 | 37.4 s |
-| Mostly dynamic, crowded | 60 | 59 | 0 | 1 | 77.4 s |
-| Only dynamic, crowded | 60 | 59 | 1 | 0 | 80.4 s |
+| Mostly static | 60 | 54 | 1 | 5 | 41.9 s |
+| Mostly dynamic, crowded | 60 | 54 | 0 | 6 | 65.5 s |
+| Only dynamic, crowded | 60 | 52 | 0 | 8 | 71.3 s |
 
-In one collision a two-wheeler moved over into the lane of the car while the car was overtaking it. In the other a bus turned into the car, which was standing. In six of the ten drives that timed out, the car stopped right behind a parked car or a barrier, too close to steer round it, and the agent cannot reverse. In the other four, all at Gandhipuram with standing obstacles only, it stopped with the way ahead still clear for 30 m or more, and the shield allowed no way on from there.
+In the collision the car crept past a standing car at walking pace and touched its corner. Of the 24 drives that timed out, ten, all at R.S. Puram, ended in jammed traffic, nine of them around the same junction. The junctions have no signals, and a jam in view of the car is not cleared away. In nine more the car stopped right behind a parked car or a barrier, too close to steer round it, and the agent cannot reverse. In the other five, all at Gandhipuram, it stopped with no obstacle close ahead, and the shield allowed no way on from there.
 
 An earlier test with cars and lorries only, on Avinashi Road at places drawn at random and not used while the scenarios were built, 40 episodes:
 
@@ -408,7 +408,7 @@ python scripts\drive_places.py --workers 3                    # results in outpu
 python scripts\drive_places.py --film town_hall:mostly_dynamic:200 ukkadam:mostly_dynamic:200
 ```
 
-`--busy 3` fills the roads as in the results above (use a new `--out` folder and `--drives 10`). `--look blender` draws the same recorded drives again with Blender's ray tracer, as in the film above; it needs Python 3.13 and `pip install -e ".[video,blender]"`, and takes a few hours for a drive of one minute on four CPU cores. An interrupted film goes on where it stopped.
+`--busy 2` fills the roads as in the results above (use a new `--out` folder and `--drives 10`). `--look blender` draws the same recorded drives again with Blender's ray tracer, as in the film above; it needs Python 3.13 and `pip install -e ".[video,blender]"`, and takes a few hours for a drive of one minute on four CPU cores. An interrupted film goes on where it stopped.
 
 Roads, building outlines, flyovers, water, and the names of shops and landmarks come from Overture Maps. Fronts, trees, most building heights and the shapes of temples, churches and clock towers are made up. Another place needs only an entry in `ROUTES` in `hpr/env/places.py`.
 
@@ -463,8 +463,8 @@ GitHub Actions lints the code with `ruff check .` and runs the suite on Windows 
 - **The ego does not reverse.** The shield keeps room to steer round what stands in the way, but this is a preference: braking for something else can still leave the ego too close behind an obstacle, and it then waits until the time runs out.
 - **Trained for MetaDrive.** The built-in simulator counts arrival only near a goal point in one lane, which the agent cannot see, so there it often reaches the end of the road beside the goal and the drive is not counted as a success. Results come from MetaDrive.
 - **One road type.** Training roads have three lanes per direction, no traffic lights and no pedestrians.
-- **Stuck traffic is removed.** Simulated vehicles that have stood still for 10 s, usually because two of them block each other, are taken off the road.
-- **It can get stuck.** On the real roads 10 of 240 drives ended with the car standing until the time ran out: six times too close behind an obstacle, four times with the way ahead clear but no way on that the shield allowed.
+- **Stuck traffic is removed.** On MetaDrive's roads, simulated vehicles that have stood still for 10 s, usually because two of them block each other, are taken off the road. On the real roads this happens only out of the camera's view.
+- **It can get stuck.** On the real roads 24 of 240 drives ended with the car standing until the time ran out: ten times in jammed traffic, nine times too close behind an obstacle, five times with no obstacle close ahead but no way on that the shield allowed.
 - **Real roads, simulated traffic.** The networks are real, but lane counts are defaults for the type of road, and the traffic on them is simulated.
 - **Module measurements** (screening, prediction, reachability) come from the built-in simulator with mixed Indian traffic, not from MetaDrive; prediction is also tested on recorded traffic (Argoverse 2). Their own limits are listed on their pages.
 
