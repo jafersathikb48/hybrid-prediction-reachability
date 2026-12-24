@@ -90,6 +90,26 @@ Without the shield, half of the episodes end in a collision. The versions with o
 
 All tables: [docs/results/comparison/dense.md](../results/comparison/dense.md).
 
+### With a neural predictor
+
+`neural_paths` is the proposed agent with a small network that corrects its predicted paths ([how it is trained](prediction.md#training-the-neural-refinement)). The policy is not trained again; only the margins are learned anew, from an empty memory, in 120 training episodes. On roads the network had not seen, it brings the paths from 3.4 to 2.3 m off after 4 s. A decision takes about 3 ms longer.
+
+Normal traffic:
+
+| Method | Success | Collision | Reward | Path length | Time to goal | Minimum distance | Convergence |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Hybrid RL (proposed) | 99.3 ± 0.8% | 0.2 ± 0.3% | 35.5 ± 0.4 | 357 ± 1 m | 43.6 ± 1.3 s | 1.67 ± 0.32 m | 127 ± 27k |
+| Neural paths | 99.7 ± 0.3% | 0.2 ± 0.3% | 35.4 ± 0.3 | 357 ± 0 m | 43.8 ± 1.1 s | 1.69 ± 0.26 m | – |
+
+Denser traffic:
+
+| Method | Success | Collision | Reward | Path length | Time to goal | Minimum distance |
+|---|---:|---:|---:|---:|---:|---:|
+| Hybrid RL (proposed) | 93.7 ± 1.8% | 0.1 ± 0.2% | 28.4 ± 0.7 | 346 ± 2 m | 54.0 ± 1.6 s | 1.16 ± 0.25 m |
+| Neural paths | 92.9 ± 2.5% | 0.2 ± 0.4% | 28.0 ± 0.5 | 345 ± 2 m | 53.8 ± 1.5 s | 1.12 ± 0.15 m |
+
+**Better paths do not make the agent drive better.** In normal traffic 997 instead of 993 of 1,000 episodes reach the goal, in denser traffic 929 instead of 937, with 2 collisions in each test against 2 and 1. Episode by episode, 6 outcomes improve and 2 get worse in normal traffic, 15 and 23 in denser traffic, which is within chance both times. The network therefore stays an option, and the full method drives without it.
+
 ## PPO
 
 The learning algorithm, networks and hyperparameters of the proposed method, but the agent sees only the ego, the road and the 6 nearest obstacles as they are now: no predicted places, margins, failure flags or reachable sets, no screening and no shield. The paper's PPO also steers directly; here it uses the shared controllers.

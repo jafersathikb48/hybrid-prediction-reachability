@@ -117,6 +117,8 @@ Five methods from recent papers, rebuilt on the same task, and three versions of
 
 Here the proposed agent reaches the most destinations. Its failures are almost all time outs: it waits rather than taking a risk.
 
+**With a neural predictor.** A small network, trained on MetaDrive traffic, brings the predicted paths from 3.4 to 2.3 m off after 4 s, but the driving stays the same: 997 instead of 993 of 1,000 episodes reach the goal in normal traffic, 929 instead of 937 in denser traffic, both within chance. It is therefore optional.
+
 What each method keeps from its paper, the results per obstacle mix and the learning curves are on the page about the [comparison](docs/modules/comparison.md).
 
 ### On real road networks
