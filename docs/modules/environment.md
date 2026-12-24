@@ -172,7 +172,11 @@ The ego is MetaDrive's car with its Bullet physics; the lanes, the traffic and t
 | `mostly_dynamic` | one per 130 m | 24 |
 | `only_dynamic` | none | 30 |
 
-Vehicles that have stood still for 10 s are taken off the road, as in the MetaDrive scenarios. Converted networks do not say which lanes lie side by side inside a junction, so this is worked out from the lanes before and after it (`join_junction_lanes`); otherwise a two-lane road would seem to shrink to one lane at every side street.
+`--busy 2` doubles the moving vehicles of the last two mixes, at a slower pace. Vehicles come and go only outside the view of a camera behind the car: one that has stood still for 10 s is taken off the road when the camera cannot see it, and otherwise stays. Only where a road ends at the edge of the map does a vehicle leave in view.
+
+So that traffic flows without this, the drivers on these roads follow a few more rules (`TrafficConfig.turn_taking`): at a junction whoever has waited longest goes next, nobody enters without room to leave, a driver who has waited its turn takes a safe gap, and a queue lets in a driver whose lane is blocked. `TrafficConfig.smoothing` rounds the corners of the converted lanes, so that vehicles do not turn in jerks. Both are off everywhere else, so the module measurements are not affected.
+
+Converted networks do not say which lanes lie side by side inside a junction, so this is worked out from the lanes before and after it (`join_junction_lanes`); otherwise a two-lane road would seem to shrink to one lane at every side street.
 
 ## Random traffic scenarios
 

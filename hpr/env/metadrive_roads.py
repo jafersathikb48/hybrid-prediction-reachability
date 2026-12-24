@@ -39,6 +39,8 @@ VEHICLES = {"car": 0.9, "truck": 0.1}
 MIXES = {"only_static": (0, 40.0), "mostly_static": (8, 50.0), "mostly_dynamic": (24, 130.0), "only_dynamic": (30, None)}
 # traffic of a crowded road: side by side, mostly on the ego's own road, at little more than half the usual speed
 CROWDED = {"crowded": True, "focus_falloff": 20.0, "pace": 0.55}
+# rules that let traffic flow on real junctions, and round the corners of converted maps
+FLOWING = {"turn_taking": True, "smoothing": 4.0}
 
 
 class PhysicsCar:
@@ -97,19 +99,31 @@ def join_junction_lanes(m: LaneMap) -> None:
 
 
 class _RoadSim(Sim2D):
-    """The built-in simulator with two rules of the generated roads: traffic that is stuck is taken off the
-    road, and the hair's breadth two lanes of a curved road may lie apart is road."""
+    """The built-in simulator with two rules for real roads: vehicles come and go only where the ego's camera
+    does not see them, and the hair's breadth two lanes of a curved road may lie apart is road."""
 
-    clear_after = 10.0                       # s a moving vehicle may stand
+    clear_after = 10.0                       # s after which a standing vehicle out of sight is taken off the road
     seam = 0.15                              # m
+    sight = 350.0                            # m ahead that count as seen, ...
+    half_view = math.radians(42.0)           # ... this far to both sides (the film shows 31 degrees), ...
+    behind = 20.0                            # ... from this far behind the ego
+
+    def seen(self, x: float, y: float) -> bool:
+        """Whether a film of the drive could show the place."""
+        c, s = math.cos(self.ego.yaw), math.sin(self.ego.yaw)
+        dx, dy = x - self.ego.x + self.behind * c, y - self.ego.y + self.behind * s
+        ahead, side = c * dx + s * dy, c * dy - s * dx
+        return 0.0 < ahead < self.sight and abs(side) < ahead * math.tan(self.half_view) + 5.0
 
     def step(self) -> StepResult:
+        if self.traffic is not None:
+            self.traffic.seen = self.seen
         out = super().step()
         if self.traffic is not None:
             standing = {v.id: self._standing.get(v.id, 0.0) + self.dt for v in self.traffic.vehicles if v.v < 0.1}
             self._standing = standing
             for v in list(self.traffic.vehicles):
-                if standing.get(v.id, 0.0) > self.clear_after:
+                if standing.get(v.id, 0.0) > self.clear_after and not self.seen(*v.xy()):
                     self.traffic.vehicle_left(v)
         return out
 
@@ -255,7 +269,7 @@ def route_scenarios(route: Route, folder="maps", busy: float = 1.0) -> RealRoadS
     """Test drives on one of ``hpr.env.places.ROUTES``, in the mix of vehicles that fits the place. With ``busy``
     above 1 the roads are crowded, and there is more time to arrive."""
     net = f"{folder}/{route.place}.net.xml"
-    traffic = TrafficConfig(mix=dict(PLACE_MIXES[PLACES[route.place].mix]), focus_radius=120.0,
+    traffic = TrafficConfig(mix=dict(PLACE_MIXES[PLACES[route.place].mix]), focus_radius=120.0, **FLOWING,
                             **(CROWDED if busy > 1.0 else {}))
     return RealRoadScenarios(net, past=from_degrees(net, [route.past])[0], past_within=route.within, traffic=traffic,
                              busy=busy, min_pace=2.5 if busy > 1.0 else 4.0)

@@ -64,12 +64,19 @@ def summary(rows: list[dict]) -> dict:
             "interventions": round(float(np.mean([r["interventions"] for r in rows])), 3)}
 
 
-SCENARIOS = {"only_static": "only static (parked cars, barriers and cones, no traffic)",
-             "mostly_static": "mostly static (standing obstacles and a few moving vehicles)",
-             "mostly_dynamic": "mostly dynamic (traffic and a few standing obstacles)",
-             "only_dynamic": "only dynamic (moving vehicles, nothing standing)"}
-CROWDED = {"mostly_dynamic": "mostly dynamic (crowded road and a few standing obstacles)",
-           "only_dynamic": "only dynamic (crowded road, nothing standing)"}
+SCENARIOS = {"only_static": "only static ({standing}, no traffic)",
+             "mostly_static": "mostly static ({standing} and a few moving vehicles)",
+             "mostly_dynamic": "mostly dynamic ({road} and {standing})",
+             "only_dynamic": "only dynamic ({road}, nothing standing)"}
+
+
+def scenario_text(drive, busy: bool) -> str:
+    """The scenario of a filmed drive in words, with the standing obstacles the car really came by."""
+    from hpr.video.recording import SHOWN
+    met = {i for m in drive.moments for i, o in m.obstacles.items()
+           if drive.sizes[i][0] != "vehicle" and np.hypot(o[0] - m.ego[0], o[1] - m.ego[1]) <= SHOWN}
+    standing = f"{len(met) or 'no'} standing obstacle{'s' * (len(met) != 1)}"
+    return SCENARIOS[drive.mix].format(standing=standing, road="busy road" if busy else "traffic")
 
 
 def scenario_page(rows: list[dict], size, mark: str):
@@ -95,7 +102,7 @@ def make_film(a, results: dict, rows: list[dict], out: Path) -> Path:
     from hpr.video.recording import SHOWN, Drive
     from hpr.video.road_scene import RoadScene
     from hpr.video.scene import View
-    size, scenarios = tuple(a.size), {**SCENARIOS, **(CROWDED if a.busy > 1.0 else {})}
+    size = tuple(a.size)
     page = title_card(a.title, ["The car now drives on real road layouts, past places people of the city know.",
                                 "The agent was trained on generated roads only and has never seen these.",
                                 "Each place shows one scenario, from standing obstacles only to moving vehicles only.",
@@ -124,7 +131,7 @@ def make_film(a, results: dict, rows: list[dict], out: Path) -> Path:
                  piece=3.0 if a.look == "blender" else None,
                  note=f"{mix.replace('_', ' ').capitalize()}: {met}")
             print(f"{clip} filmed in {time.time() - t0:.0f} s", flush=True)
-        page = title_card(route.title, [f"Place {k} of {len(a.film)}", route.about, "", f"Scenario: {scenarios[mix]}"],
+        page = title_card(route.title, [f"Place {k} of {len(a.film)}", route.about, "", f"Scenario: {scenario_text(Drive.load(record), a.busy > 1.0)}"],
                           CREDITS, size=size, mark=a.mark)
         clips += [still(page, 5.0, out / f"about_{name}.mp4", a.fps),
                   annotate(clip, out / f"{clip.stem}_captions.mp4", captions(Drive.load(record), said, landmarks),

@@ -93,16 +93,19 @@ def test_a_busy_road_has_more_vehicles(scenarios):
     assert vehicles(2.0, "mostly_static") == vehicles(1.0, "mostly_static")     # stays mostly static
 
 
-def test_stuck_traffic_is_taken_off_the_road(scenarios):
-    sim = scenarios.start(3, "mostly_dynamic")
-    stuck = sim.traffic.vehicles[0]
-    for k in range(120):
-        stuck.v = 0.0
-        stuck.update = lambda t, dt: None
-        sim.step()
-        if k == 90:
-            assert stuck.active
-    assert not stuck.active
+def test_stuck_traffic_is_taken_off_the_road_only_out_of_sight(scenarios):
+    for behind in (True, False):
+        sim = scenarios.start(3, "mostly_dynamic")
+        ego, stuck = sim.get_ego_state(), sim.traffic.vehicles[0]
+        far = -60.0 if behind else 60.0                  # stands on the ego's line, behind or in front of it
+        at = np.array([ego.x + far * math.cos(ego.yaw), ego.y + far * math.sin(ego.yaw)])
+        stuck.v, stuck.xy, stuck.update = 0.0, lambda at=at: at, lambda t, dt: None
+        assert sim.seen(*at) != behind
+        for k in range(120):
+            sim.step()
+            if k == 90:
+                assert stuck.active
+        assert stuck.active != behind
 
 
 def test_every_route_comes_by_the_place_asked_for(scenarios):

@@ -1,13 +1,15 @@
 """Tests for background traffic, the sensor model and the scenario generator."""
 
+import dataclasses
 import math
 
+import numpy as np
 import pytest
 
 from hpr.env import ReferenceDriver, ego_route, load_map
 from hpr.env.generator import ScenarioConfig, random_scenario, sample_map
 from hpr.env.geometry import box_corners, boxes_overlap
-from hpr.env.obstacles import ObstacleState
+from hpr.env.obstacles import ObstacleState, StaticObstacle
 from hpr.env.sensors import REALISTIC, SensorModel
 from hpr.env.traffic import INDIAN_MIX, VEHICLE_TYPES, TrafficConfig, TrafficManager
 from hpr.env.vehicle import VehicleState
@@ -374,3 +376,71 @@ def test_one_path_through_a_junction_drawn_as_two_lanes_is_not_a_conflict(area):
                for b in lane.successors if area.lanes[b].in_junction]
     assert chained                                        # the map has such paths
     assert all(b not in m._conflicts.get(a, set()) for a, b in chained)
+
+
+# ---------------------------------------------------------------- turn taking and rounded corners
+
+FLOWING = TrafficConfig(n_vehicles=8, turn_taking=True, smoothing=4.0)
+
+
+def test_turn_taking_and_rounding_are_off_unless_asked_for(grid):
+    assert not TrafficConfig().turn_taking and TrafficConfig().smoothing == 0.0
+    veh = TrafficManager(grid, TrafficConfig(n_vehicles=1), seed=1).vehicles[0]
+    assert np.array_equal(veh.xy(), veh.path.point_at(veh.s))
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_light_traffic_never_overlaps_when_it_takes_turns(grid, seed):
+    m = TrafficManager(grid, FLOWING, seed=seed)
+    for _ in _run(m, 40.0, dt=0.1):
+        assert not _overlaps(m.vehicles)
+
+
+def test_no_junction_stays_booked_by_a_driver_who_has_left_it(grid):
+    m = TrafficManager(grid, FLOWING, seed=3)
+    for _ in _run(m, 60.0, dt=0.1):
+        for lane, holders in m.reservations.items():
+            for v in holders:
+                assert v.active and v._reserved and lane in v._reserved
+                assert v.s - v.length / 2.0 <= v._reserved_end
+
+
+def test_nothing_comes_or_goes_in_sight(area):
+    focus = area.lanes[max(area.lanes, key=lambda i: area.lanes[i].length)].centerline.points
+    m = TrafficManager(area, dataclasses.replace(FLOWING, n_vehicles=25, focus_radius=80.0), seed=4, focus=focus)
+    m.seen = lambda x, y: True
+    before = {v.id: v for v in m.vehicles}
+    for _ in _run(m, 30.0, dt=0.1):
+        now = {v.id for v in m.vehicles}
+        for i in set(before) - now:                      # only where the road, and the map with it, ends
+            assert before[i].path.length - before[i].s < 1.0
+        assert not now - set(before)
+        before = {v.id: v for v in m.vehicles}
+
+
+def test_a_driver_steers_round_something_in_its_lane(grid):
+    lane = next(l for l in grid.lanes.values() if not l.in_junction and (l.left_id or l.right_id) and l.length > 90.0)
+    x, y = lane.centerline.point_at(60.0)
+    block = StaticObstacle("block", x, y, lane.centerline.heading_at(60.0), length=2.0, width=1.8)
+    m = TrafficManager(grid, dataclasses.replace(FLOWING, n_vehicles=0, respawn=False), seed=1, static=[block])
+    veh = m._new_vehicle()
+    veh.place(lane.id, 5.0, 5.0)
+    m.vehicles.append(veh)
+    box, passed = box_corners(x, y, block.yaw, 2.0, 1.8), False
+    for _ in _run(m, 40.0, dt=0.1):
+        if not veh.active:
+            break
+        s = veh.state()
+        assert not boxes_overlap(box, box_corners(s.x, s.y, s.yaw, s.length, s.width))
+        passed |= lane.centerline.project(s.x, s.y)[0] > 70.0 or veh.lane_id != lane.id and veh.s > 80.0
+    assert passed
+
+
+def test_rounded_corners_turn_little_by_little(grid):
+    def sharpest(smoothing):
+        worst = 0.0
+        for v in TrafficManager(grid, TrafficConfig(n_vehicles=12, smoothing=smoothing), seed=6).vehicles:
+            h = [v._heading(s) for s in np.arange(5.0, min(v.path.length, 200.0) - 5.0, 0.5)]
+            worst = max(worst, max(abs(math.remainder(b - a, 2.0 * math.pi)) for a, b in zip(h, h[1:])))
+        return worst
+    assert sharpest(4.0) < math.radians(15.0) and sharpest(4.0) <= sharpest(0.0)
