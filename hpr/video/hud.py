@@ -99,7 +99,8 @@ class Hud:
         img = Image.new("RGBA", self.size, (0, 0, 0, 0))
         pen = ImageDraw.Draw(img)
         w = max(font(self.px(40), True).getlength(title), font(self.px(23)).getlength(note)) / self.k
-        self._panel(pen, 32, 32, 32 + w + 48, 142)
+        self._title_end = 32 + w + 48
+        self._panel(pen, 32, 32, self._title_end, 142)
         self._text(pen, 56, 46, title, 40, bold=True)
         self._text(pen, 56, 98, note, 23, SOFT)
         # speed and the key to the colours
@@ -126,7 +127,7 @@ class Hud:
         if t >= self.drive.times[-1] - 1e-6:
             colour, text = self._ending()
         w = font(self.px(27), True).getlength(text) / self.k + 86
-        x = self._wide() / 2.0 - w / 2.0
+        x = max(self._wide() / 2.0 - w / 2.0, self._title_end + 16)      # in the middle, but beside a long title
         self._panel(pen, x, 32, x + w, 90)
         pen.ellipse([self.px(v) for v in (x + 24, 51, x + 44, 71)], fill=(*colour, 255))
         self._text(pen, x + 60, 61, text, 27, bold=True, anchor="lm")

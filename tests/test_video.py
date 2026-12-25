@@ -75,8 +75,8 @@ def test_pictures_run_in_real_time_and_the_last_one_stays():
     assert np.allclose(np.diff(t[:61]), 1 / 30) and np.all(t[61:] == t[-1]) and t[-1] == pytest.approx(2.0)
 
 
-def drawn(drive, t):
-    hud = Hud(drive, load_map("maps/sample_grid.net.xml"), SIZE, "Title", "Note")
+def drawn(drive, t, title="Title"):
+    hud = Hud(drive, load_map("maps/sample_grid.net.xml"), SIZE, title, "Note")
     return hud.draw(np.zeros((SIZE[1], SIZE[0], 3), dtype=np.uint8), t, lambda x, y, z: (480.0, 300.0))
 
 
@@ -96,6 +96,12 @@ def test_the_light_shows_what_the_shield_did():
 def test_the_end_says_how_the_drive_went():
     assert light(drawn(made_up(GOAL), 2.0)) == GREEN
     assert light(drawn(made_up(COLLISION), 2.0)) == RED
+
+
+def test_a_long_title_stays_readable_when_the_drive_ends():
+    title = "Bus stand and lake road, Ukkadam"
+    before, after = drawn(made_up(GOAL), 0.1, title), drawn(made_up(GOAL), 2.0, title)
+    assert (before[18:70, 18:375] == after[18:70, 18:375]).all()
 
 
 def test_an_event_is_written_above_the_vehicle():
