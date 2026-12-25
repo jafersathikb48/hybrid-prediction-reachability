@@ -312,7 +312,7 @@ tests/            pytest suite
 
 ### Prerequisites
 
-- Python 3.10 or newer (3.12 recommended) from [python.org](https://www.python.org/downloads/)
+- Python 3.10 to 3.13 (3.12 recommended) from [python.org](https://www.python.org/downloads/)
 - About 3 GB of disk space for PyTorch and MetaDrive on Windows, 7 GB on Linux, where PyTorch brings its CUDA libraries; no GPU is needed, the networks are small and train on the CPU
 - Optional: SUMO `netconvert` for converting real roads (`pip install eclipse-sumo`), FFmpeg for films
 
@@ -449,7 +449,7 @@ Demos and evaluations of the single modules are listed on their pages under [doc
 ## Testing
 
 ```powershell
-pytest                          # all 396 tests, about four minutes
+pytest                          # all 402 tests, about four minutes
 pytest tests\test_rl_shield.py  # the safety shield only
 ```
 
@@ -457,7 +457,7 @@ GitHub Actions lints the code with `ruff check .` and runs the suite on Windows 
 
 ## Limitations
 
-- **Simulated traffic only.** MetaDrive's drivers keep lanes, follow and yield by rules; they do not negotiate the way people do. The sensor model adds noise and missed detections but no wrong ones.
+- **Simulated traffic only.** MetaDrive's drivers keep lanes, follow and yield by rules; they do not negotiate the way people do. In dense traffic two of them can overlap for a moment, away from the ego. The sensor model adds noise and missed detections but no wrong ones.
 - **The shield is as good as its assumptions.** Cars may brake at up to 8 m/s² and steer to their limits, but one that drives into the ego's lane from right beside it is only counted once it moves over at 0.5 m/s, and then there may be no time left to avoid it.
 - **Two seconds ahead.** The shield sees 2 s. At 12 m/s the ego needs up to 1.8 s to stop, so higher speeds would need a longer horizon.
 - **The ego does not reverse.** The shield keeps room to steer round what stands in the way, but this is a preference: braking for something else can still leave the ego too close behind an obstacle, and it then waits until the time runs out.

@@ -209,11 +209,6 @@ class SafeRegion:
     def area(self, mask: np.ndarray) -> float:
         return float(mask.sum()) * self.res * self.res
 
-    @property
-    def extent(self) -> tuple[float, float, float, float]:
-        h, w = self.reach.shape
-        return (self.origin[0], self.origin[0] + w * self.res, self.origin[1], self.origin[1] + h * self.res)
-
 
 @dataclass
 class ReachabilityResult:

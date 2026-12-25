@@ -188,10 +188,6 @@ class MetaDriveSim(SimulatorInterface):
                    for c in engine.obstacle_manager.driving}
         return {i: d.event for i, d in drivers.items() if d.phase == "active"}
 
-    def top_down(self, **kwargs) -> np.ndarray:
-        """MetaDrive's top-down picture of the scene (H, W, 3)."""
-        return self.env.render(mode="topdown", window=False, **kwargs)
-
     # ------------------------------------------------------------- reading
     @staticmethod
     def _forward_speed(car) -> float:

@@ -259,7 +259,6 @@ class RouteReference:
         """Centre offsets of the same-direction lanes beside the route, the corridor
         edges, and the nearest oncoming lane, station by station."""
         m = self.map
-        cache: dict[tuple[str, str], object] = {}
         for i, lid in enumerate(self.lane_id):
             half = self.width[i] / 2.0
             left, right = [], []
@@ -292,7 +291,7 @@ class RouteReference:
         self._fill_gaps()
         for i, lid in enumerate(self.lane_id):
             if lid is not None and not self.in_junction[i]:
-                self._oncoming_at(i, cache)
+                self._oncoming_at(i)
 
     def _fill_gaps(self, longest: float = 3.0) -> None:
         """Side lanes missing for no more than ``longest`` metres are there all the same: where two pieces
@@ -313,7 +312,7 @@ class RouteReference:
                             offsets[k] = (*offsets[k], centre)
                             edges[k] = centre + side * self.width[k] / 2.0
 
-    def _oncoming_at(self, i: int, cache: dict) -> None:
+    def _oncoming_at(self, i: int) -> None:
         """The oncoming lane next to the corridor, on the road-centre side."""
         side = -1.0 if self.map.traffic_side == "left" else 1.0    # road centre is to the right in India
         edge = self.right_edge[i] if side < 0 else self.left_edge[i]
@@ -398,12 +397,6 @@ class RouteReference:
         y = np.interp(sc, self.s, self.xy[:, 1])
         h = np.interp(sc, self.s, np.unwrap(self.heading))
         return np.column_stack([x - np.sin(h) * d, y + np.cos(h) * d]), h
-
-    def lane_targets(self, s: float, d_now: float) -> list[float]:
-        """Centre offsets of the lanes the ego could aim for from station ``s``:
-        the route lane, and the same-direction lanes beside it."""
-        i = int(self.index(s))
-        return [0.0, *self.left_offsets[i], *self.right_offsets[i]]
 
     def corridor(self, s, allow_oncoming: bool = False) -> tuple[np.ndarray, np.ndarray]:
         """Drivable offsets ``(right edge, left edge)`` at stations ``s``."""

@@ -168,10 +168,6 @@ class Path:
         normals[:, 0], normals[:, 1] = -dirs[:, 1], dirs[:, 0]
         return self.points + d * normals
 
-    def mirrored_y(self) -> "Path":
-        """Reflect across the x axis (y -> -y)."""
-        return Path(self.points * np.array([1.0, -1.0]))
-
     def to_list(self) -> list[list[float]]:
         return [[round(float(x), 4), round(float(y), 4)] for x, y in self.points]
 

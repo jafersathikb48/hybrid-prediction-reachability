@@ -6,8 +6,14 @@ build-backend = "setuptools.build_meta"
 name = "hpr"
 version = "0.1.0"
 description = "Hybrid reinforcement learning and prediction-reachability for static and dynamic obstacle avoidance"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Jafer Sathik B" }]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.22", "matplotlib>=3.5", "pillow>=9.0"]
+
+[project.urls]
+Repository = "https://github.com/jafersathikb48/hybrid-prediction-reachability"
 
 [project.optional-dependencies]
 test = ["pytest>=7"]

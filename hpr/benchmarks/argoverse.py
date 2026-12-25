@@ -188,10 +188,6 @@ class Recording:
     def is_vehicle(self, i: int) -> bool:
         return self.types[i] in VEHICLES and self.ids[i] != SURVEY_CAR
 
-    def vehicles_at(self, step: int) -> list[int]:
-        """Rows of the vehicles seen at sample ``step``."""
-        return [i for i in range(len(self.ids)) if self.seen[i, step] and self.is_vehicle(i)]
-
     def state(self, step: int) -> WorldState:
         """Everything seen at sample ``step``, with the survey car as the ego. Road users that are
         not vehicles are marked static: they can be in the way, but are not predicted."""

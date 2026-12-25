@@ -147,9 +147,6 @@ class LaneMap:
         cache[lane_id] = (lane.priority, width, round(lane.speed_limit, 1))
         return cache[lane_id]
 
-    def destinations_by_move(self, move: str) -> list[Destination]:
-        return [d for d in self.destinations.values() if d.move == move]
-
     # ------------------------------------------------------- spatial index
     _CELL = 25.0   # metres per grid cell of the lane index
 

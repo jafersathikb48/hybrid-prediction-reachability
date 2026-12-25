@@ -10,11 +10,11 @@ The sensor misses an obstacle now and then. The proposed method's reachable sets
 
 | Method | Paper | What decides | What it knows about the future |
 |---|---|---|---|
-| `ppo` | Rahmani et al., 2026 | PPO | nothing: present places and speeds |
-| `cls_td3` | Wang et al., 2026 | TD3 with composite prioritised replay | one CM-LSTM path per vehicle |
-| `mpc_ppo` | Rahmani et al., 2026 | PPO for the speed, MPC for the rest | constant velocity |
-| `td3_zonotope` | Raeesi et al., 2025 | TD3 behind a reachable-zonotope shield | constant velocity in the shield |
-| `conformal_mpc` | Yang et al., 2025 | MPC, no learned policy | two LSTM predictors with conformal regions |
+| `ppo` | [Rahmani et al., 2026](https://arxiv.org/abs/2604.13891) | PPO | nothing: present places and speeds |
+| `cls_td3` | [Wang et al., 2026](https://doi.org/10.3390/machines14080900) | TD3 with composite prioritised replay | one CM-LSTM path per vehicle |
+| `mpc_ppo` | [Rahmani et al., 2026](https://arxiv.org/abs/2604.13891) | PPO for the speed, MPC for the rest | constant velocity |
+| `td3_zonotope` | [Raeesi et al., 2025](https://doi.org/10.5829/ije.2025.38.01a.03) | TD3 behind a reachable-zonotope shield | constant velocity in the shield |
+| `conformal_mpc` | [Yang et al., 2025](https://arxiv.org/abs/2507.11920) | MPC, no learned policy | two LSTM predictors with conformal regions |
 
 ## Results
 

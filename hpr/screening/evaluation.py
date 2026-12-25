@@ -49,7 +49,7 @@ from __future__ import annotations
 
 import os
 import statistics
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from multiprocessing import get_context
 
 import numpy as np
@@ -277,10 +277,6 @@ class Summary:
     false_alarm_rate: float       # high-risk labels on vehicles that never came near
     compute_ms_mean: float
     compute_ms_p99: float
-
-    def as_text(self) -> str:
-        return "\n".join(f"{k:20s} {v:.3f}" if isinstance(v, float) else f"{k:20s} {v}"
-                         for k, v in asdict(self).items())
 
 
 def summarise(scores: list[RunScore], runs: list[RunLog] | None = None) -> Summary:
