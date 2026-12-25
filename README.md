@@ -17,9 +17,9 @@ The agent is trained and tested in MetaDrive, on a new random road every episode
 The band in front of the car is its path for the next 2 s: green when the agent's own choice is safe, amber when the shield changed it. The first of the five agents below drives in both films, and every drive is uncut:
 
 - [MetaDrive roads](docs/demo.mp4): one drive with each obstacle mix, on test roads.
-- [Roads of Coimbatore](docs/coimbatore.mp4): one drive at each of six places, from standing obstacles only (Race Course) to moving vehicles only (Avinashi Road), with cars, buses, lorries, auto-rickshaws and two-wheelers. The drives were recorded in the simulator and drawn again in Blender, with every vehicle where it was.
+- [Roads of Coimbatore](docs/coimbatore.mp4): one drive at each of six places, from standing obstacles only (Race Course) to moving vehicles only (Ukkadam and Avinashi Road), with cars, buses, lorries, auto-rickshaws and two-wheelers. The drives were recorded in the simulator and drawn again in Blender, with every vehicle where it was.
 
-The four pictures show the four scenarios, one on a generated MetaDrive road and three in Coimbatore:
+The four pictures show the four scenarios, one on a generated MetaDrive road and three from the test drives in Coimbatore:
 
 | Only static: generated MetaDrive road | Mostly static: Big Bazaar Street, Town Hall |
 |---|---|
