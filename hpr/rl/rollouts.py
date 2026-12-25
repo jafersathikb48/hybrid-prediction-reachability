@@ -9,6 +9,7 @@ and hands back everything the update needs.
 from __future__ import annotations
 
 import multiprocessing as mp
+import queue
 import sys
 
 import numpy as np
@@ -67,6 +68,19 @@ def full_speed() -> bool:
     return bool(kernel.SetProcessInformation(kernel.GetCurrentProcess(), 4, ctypes.byref(off), ctypes.sizeof(off)))
 
 
+def next_result(results, processes, wait: float = 5.0):
+    """The next item of the queue ``results`` that the still busy ``processes`` fill. A process the system has
+    ended, mostly because memory ran out, cannot hand over an error: this notices it instead of waiting for ever."""
+    while True:
+        lost = [p for p in processes if p.exitcode not in (None, 0)]       # before looking: its last items count
+        try:
+            return results.get(timeout=wait)
+        except queue.Empty:
+            if lost:
+                raise RuntimeError(f"a worker process was ended (exit code {lost[0].exitcode}). If memory ran out, "
+                                   "run the command again with fewer workers") from None
+
+
 def _process(pipe, make_env, seed: int) -> None:
     env = None
     try:
@@ -115,11 +129,18 @@ class Simulators:
         return len(self.pipes)
 
     def _answers(self) -> list:
-        out = [p.recv() for p in self.pipes]
-        for a in out:
-            if isinstance(a, Exception):
-                raise RuntimeError("a simulator process failed") from a
-        return out
+        return [self._answer(p) for p in self.pipes]
+
+    @staticmethod
+    def _answer(pipe):
+        try:
+            answer = pipe.recv()
+        except (EOFError, ConnectionResetError):
+            raise RuntimeError("a simulator process was ended. If memory ran out, use fewer simulators; "
+                               "the same command continues the run from its last save") from None
+        if isinstance(answer, Exception):
+            raise RuntimeError("a simulator process failed") from answer
+        return answer
 
     def drive(self, policy, steps: int) -> Rollout:
         """``steps`` decisions in every simulator with ``policy``."""
@@ -143,9 +164,7 @@ class Simulators:
     def save_memory(self, path) -> None:
         """Save the prediction errors the first simulator's agent has gathered."""
         self.pipes[0].send(("save_memory", str(path)))
-        answer = self.pipes[0].recv()
-        if isinstance(answer, Exception):
-            raise RuntimeError("a simulator process failed") from answer
+        self._answer(self.pipes[0])
 
     def close(self) -> None:
         for pipe, p in zip(self.pipes, self.processes):
@@ -188,4 +207,4 @@ class RewardScale:
         self.mean, self.var, self.count = state["mean"], state["var"], state["count"]
 
 
-__all__ = ["Simulators", "Rollout", "RewardScale"]
+__all__ = ["Simulators", "Rollout", "RewardScale", "next_result", "full_speed"]

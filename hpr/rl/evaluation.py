@@ -28,7 +28,7 @@ import numpy as np
 from .env import COLLISION, GOAL, OFF_ROAD, TIMEOUT, DrivingEnv
 from .methods import NETWORKS, NO_LEARNING, RL_METHODS
 from .policy import load_policy
-from .rollouts import full_speed
+from .rollouts import full_speed, next_result
 from .scenarios import MIX_NAMES
 
 NO_GAP = 10.0                        # m reported when nothing ever came near
@@ -135,9 +135,9 @@ def evaluate(agents: list[Trained], scenarios, seeds, out, mixes=MIX_NAMES, work
     left, count = n, 0
     with open(out, "a", encoding="utf-8") as f:
         while left:
-            row = results.get()
+            row = next_result(results, procs.values())
             if isinstance(row, int):
-                procs[row].join(timeout=20)
+                procs.pop(row).join(timeout=20)
                 left -= not start(row)
                 continue
             if isinstance(row, Exception):

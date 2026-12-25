@@ -23,6 +23,7 @@ from hpr.prediction import TrafficMemory
 from hpr.prediction.neural import N_FEATURES, RecordingModel
 
 from .methods import RL_METHODS
+from .rollouts import full_speed, next_result
 from .scenarios import MIX_NAMES
 
 MOVING = tuple(m for m in MIX_NAMES if m != "only_static")
@@ -73,7 +74,6 @@ def _drive(agent, scenarios, seeds, results) -> None:
     import logging
 
     from .evaluation import make_driver
-    from .rollouts import full_speed
     logging.disable(logging.INFO)
     full_speed()
     try:
@@ -81,7 +81,7 @@ def _drive(agent, scenarios, seeds, results) -> None:
         for seed in seeds:
             rows = rows_of(*drive_and_note(env, driver, seed, MOVING[seed % len(MOVING)]))
             results.put({**rows, "run": np.full(len(rows["x"]), seed, dtype=np.int32)})
-        results.put(None)
+        results.put(mp.current_process().pid)    # done
     except Exception as e:                       # hand the error to the parent instead of hanging it
         results.put(e)
     finally:
@@ -97,21 +97,20 @@ def traffic_rows(agent, scenarios, seeds, workers: int = 4, progress=None) -> di
     procs = [ctx.Process(target=_drive, args=(agent, scenarios, seeds[k::n], results), daemon=True) for k in range(n)]
     for p in procs:
         p.start()
-    parts, left = [], n
-    while left:
-        part = results.get()
+    parts = []
+    while procs:
+        part = next_result(results, procs)
         if isinstance(part, Exception):
             for p in procs:
                 p.terminate()
             raise part
-        if part is None:
-            left -= 1
+        if isinstance(part, int):
+            next(p for p in procs if p.pid == part).join(timeout=20)
+            procs = [p for p in procs if p.pid != part]
             continue
         parts.append(part)
         if progress is not None:
             progress(len(parts), len(seeds))
-    for p in procs:
-        p.join(timeout=20)
     parts.sort(key=lambda q: q["run"][0] if len(q["run"]) else -1)
     return {k: np.concatenate([q[k] for q in parts]) for k in ("x", "y", "mask", "run")}
 

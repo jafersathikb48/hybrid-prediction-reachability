@@ -1,6 +1,8 @@
 """Testing agents and summing up: metrics, convergence, tables and figures."""
 
+import importlib.util
 import json
+import queue
 from pathlib import Path
 
 import numpy as np
@@ -14,8 +16,10 @@ from hpr.rl.evaluation import (convergence_step, evaluate, find_agents, learning
                                report, run_episode, summarise)
 from hpr.rl.plots import plot_learning, plot_metrics, plot_trajectories  # noqa: E402
 from hpr.rl.policy import Policy  # noqa: E402
+from hpr.rl.rollouts import next_result  # noqa: E402
 from hpr.rl.scenarios import MIX_NAMES, BuiltInScenarios  # noqa: E402
 
+ROOT = Path(__file__).resolve().parents[1]
 SOURCE = BuiltInScenarios(maps=("straight_road",))
 
 
@@ -67,6 +71,28 @@ def test_parallel_evaluation_continues_where_it_stopped(agents, tmp_path, monkey
     monkeypatch.setattr("hpr.rl.evaluation.EPISODES_PER_PROCESS", 1)              # a new process for each
     rows = evaluate(agents, SOURCE, range(2), out, mixes=("only_static",), workers=2)
     assert len(rows) == 6 == len({(r["train_seed"], r["seed"], r["mix"]) for r in rows})
+
+
+class Lost:
+    """A process that the system has ended."""
+    exitcode = -9
+
+
+def test_a_lost_process_is_noticed_and_its_last_results_count():
+    results = queue.Queue()
+    results.put("last")
+    assert next_result(results, [Lost()], wait=0.01) == "last"
+    with pytest.raises(RuntimeError, match="fewer workers"):
+        next_result(results, [Lost()], wait=0.01)
+
+
+def test_each_kind_of_test_has_a_folder_of_its_own():
+    spec = importlib.util.spec_from_file_location("evaluate_agent", ROOT / "scripts" / "evaluate_agent.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    folders = [script.default_folder(*q) for q in ((None, False, False), (None, True, False), (None, False, True),
+                                                   ("maps/rs_puram.net.xml", False, False))]
+    assert folders == ["outputs/evaluation" + end for end in ("", "_dense", "_built_in", "_rs_puram")]
 
 
 def fake(method, train_seed, mix, outcome, reward, gap=1.0):

@@ -44,6 +44,12 @@ def drive_for_plots(agents, scenarios, seeds) -> list[dict]:
     return panels
 
 
+def default_folder(road: str | None, dense: bool, built_in: bool) -> str:
+    """A folder of its own for each kind of test, so that their episodes do not end up in one table."""
+    kind = Path(road).name.removesuffix(".net.xml") if road else "dense" if dense else "built_in" if built_in else ""
+    return "outputs/evaluation" + (f"_{kind}" if kind else "")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--agents", default="outputs/agents", help="folder of trained agents")
@@ -52,15 +58,17 @@ def main() -> None:
     ap.add_argument("--dense", action="store_true", help="the harder test: up to twice as many obstacles, on other roads")
     ap.add_argument("--first-seed", type=int, help="seed of the first test episode (default 0, or 100 with --dense)")
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--out", help="default: outputs/evaluation, or outputs/evaluation_<name of the map>")
+    ap.add_argument("--out", help="default: outputs/evaluation, or outputs/evaluation_<dense, built_in or name of the map>")
     ap.add_argument("--plot-seeds", type=int, nargs=4, default=(3, 4, 11, 22), help="episode drawn for each mix")
     ap.add_argument("--replot", action="store_true", help="no new test episodes")
     ap.add_argument("--no-trajectories", action="store_true")
     ap.add_argument("--built-in", action="store_true", help="use the built-in 2D simulator instead of MetaDrive")
     ap.add_argument("--map", help="drive MetaDrive's car on this road network (.net.xml) instead of generated roads")
     a = ap.parse_args()
+    if (a.map is not None) + a.dense + a.built_in > 1:
+        ap.error("--map, --dense and --built-in are different tests: give one of them")
     logging.disable(logging.INFO)
-    out = Path(a.out or "outputs/evaluation" + (f"_{Path(a.map).name.removesuffix('.net.xml')}" if a.map else ""))
+    out = Path(a.out or default_folder(a.map, a.dense, a.built_in))
     agents = [g for g in find_agents(a.agents) if not a.methods or g.method in a.methods]
     if not agents:
         raise SystemExit(f"no trained agents in {a.agents}; train one with scripts/train_agent.py")
@@ -85,6 +93,8 @@ def main() -> None:
                         progress=progress)
     known = {(g.method, g.seed) for g in agents}
     rows = [r for r in rows if (r["method"], r["train_seed"]) in known]
+    if not rows:
+        raise SystemExit(f"no test episodes of these agents in {out}; run without --replot first")
     convergence = {}
     for g in agents:
         steps, reward, _ = learning_curve(g.folder)

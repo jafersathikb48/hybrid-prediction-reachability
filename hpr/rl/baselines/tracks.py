@@ -14,6 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
+from ..rollouts import full_speed, next_result
+
 STEP = 0.2                           # s between two observations
 PAST = 21                            # observations a predictor sees: now and the 4 s before
 AHEAD = 20                           # steps predicted (4 s)
@@ -50,7 +52,6 @@ def fill_past(t: np.ndarray, states: np.ndarray, now: float) -> np.ndarray:
 # --------------------------------------------------------------- recording
 def _record(scenarios, seeds, results) -> None:
     from ..env import DrivingConfig, DrivingEnv
-    from ..rollouts import full_speed
     logging.disable(logging.INFO)
     full_speed()
     try:
@@ -68,7 +69,7 @@ def _record(scenarios, seeds, results) -> None:
                 _, _, terminated, truncated, _ = env.step(action)
                 done = terminated or truncated
             results.put(np.array(rows, dtype=np.float64).reshape(-1, 7))
-        results.put(None)
+        results.put(mp.current_process().pid)    # done
     except Exception as e:
         results.put(e)
     finally:
@@ -84,21 +85,20 @@ def record(scenarios, path, seeds, workers: int = 4, progress=None) -> Path:
     procs = [ctx.Process(target=_record, args=(scenarios, seeds[k::n], results), daemon=True) for k in range(n)]
     for p in procs:
         p.start()
-    parts, left = [], n
-    while left:
-        part = results.get()
+    parts = []
+    while procs:
+        part = next_result(results, procs)
         if isinstance(part, Exception):
             for p in procs:
                 p.terminate()
             raise part
-        if part is None:
-            left -= 1
+        if isinstance(part, int):
+            next(p for p in procs if p.pid == part).join(timeout=20)
+            procs = [p for p in procs if p.pid != part]
             continue
         parts.append(part)
         if progress is not None:
             progress(len(parts), len(seeds))
-    for p in procs:
-        p.join(timeout=20)
     rows = np.vstack(parts)
     rows = rows[np.lexsort((rows[:, 2], rows[:, 1], rows[:, 0]))]
     path = Path(path)
