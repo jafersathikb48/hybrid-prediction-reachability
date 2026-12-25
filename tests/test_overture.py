@@ -11,6 +11,7 @@ for name in ("pyarrow", "pyproj"):
     pytest.importorskip(name, reason=f"{name} is not installed")
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import overture_to_net  # noqa: E402
 from overture_to_net import ground_roads, write_buildings, write_osm, write_scenery  # noqa: E402
 
 BOX = (11.0, 77.0, 11.1, 77.1)       # south, west, north, east
@@ -90,3 +91,11 @@ def test_the_scenery_has_what_the_roads_leave_out(tmp_path):
     out = write_scenery([above, below], [shop("Annapoorna"), shop("Doubtful", confidence=0.2), shop("Office", "attorney")],
                         [lake], [works], net, tmp_path / "a.scenery.json")
     assert out == {"elevated": 1, "places": 1, "water": 1, "green": 0}
+
+
+def test_the_newest_release_is_taken_when_the_usual_one_is_gone(monkeypatch):
+    names = "".join(f"<CommonPrefixes><Prefix>release/{n}/</Prefix></CommonPrefixes>" for n in ("2027-01-20.0", "2027-02-17.0"))
+    answer = f'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Prefix>release/</Prefix>{names}</ListBucketResult>'
+    monkeypatch.setattr(overture_to_net, "_get", lambda url: answer.encode())
+    assert overture_to_net.available("2027-01-20.0") == "2027-01-20.0"
+    assert overture_to_net.available("2026-12-16.0") == "2027-02-17.0"

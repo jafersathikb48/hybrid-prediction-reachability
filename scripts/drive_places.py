@@ -1,6 +1,6 @@
 r"""Test a trained agent on real roads past well-known places of a city, and film some of the drives.
 
-    python scripts/overture_to_net.py --place gandhipuram            # once for every place, see hpr/env/places.py
+    python scripts/overture_to_net.py --preset gandhipuram           # once for every place, see hpr/env/places.py
     python scripts/drive_places.py --workers 3                       # all routes, all obstacle mixes, 5 drives each
     python scripts/drive_places.py --routes town_hall --film town_hall:mostly_dynamic:200
     xvfb-run -a -s "-screen 0 2200x1300x24" python scripts/drive_places.py --film ...    # without a display
@@ -175,6 +175,7 @@ def main() -> None:
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--out", default="outputs/places")
     a = ap.parse_args()
+    folder = Path(a.agents) / a.method / f"seed_{a.train_seed}"
     out, seeds = Path(a.out), range(a.first_seed, a.first_seed + a.drives)
     (out / "drives").mkdir(parents=True, exist_ok=True)
 
@@ -183,8 +184,14 @@ def main() -> None:
         for name in a.routes:
             missing = [s for s in seeds if not record_of(out, name, mix, s).exists()]
             if missing:
-                jobs.append(((a.method, a.train_seed, str(Path(a.agents) / a.method / f"seed_{a.train_seed}")),
+                jobs.append(((a.method, a.train_seed, str(folder)),
                              a.maps, str(out), name, mix, missing, a.busy))
+    needed = {n for *_, n, _, _, _ in jobs} | {f.split(":")[0] for f in a.film}
+    maps = sorted({ROUTES[n].place for n in needed if not Path(a.maps, f"{ROUTES[n].place}.net.xml").exists()})
+    if maps:
+        raise SystemExit("no map of " + ", ".join(maps) + "; make each with scripts/overture_to_net.py --preset <name>")
+    if jobs and not (folder / "policy.npz").exists():
+        raise SystemExit(f"no trained agent in {folder}; use --agents models/agents or scripts/train_agent.py")
     if jobs:
         with mp.get_context("spawn").Pool(a.workers, maxtasksperchild=1) as pool:
             pool.map(drive, jobs, chunksize=1)

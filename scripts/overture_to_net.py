@@ -116,6 +116,17 @@ def _files(prefix: str) -> list[tuple[str, int]]:
         token = more.text
 
 
+def available(release: str) -> str:
+    """``release`` while Overture Maps still offers it, otherwise the newest one: each stays for some weeks only."""
+    page = ET.fromstring(_get(BUCKET + "?" + urllib.parse.urlencode({"list-type": "2", "prefix": "release/",
+                                                                     "delimiter": "/"})))
+    names = sorted(e.text.split("/")[1] for e in page.iter() if e.tag.endswith("Prefix") and e.text != "release/")
+    if release in names or not names:
+        return release
+    print(f"release {release} is not offered any more, taking {names[-1]}")
+    return names[-1]
+
+
 def fetch(kind: str, bbox, columns: list[str], release: str = RELEASE) -> list[dict]:
     """The records of a kind ("transportation/type=segment") that touch south, west, north, east."""
     s, w, n, e = bbox
@@ -298,7 +309,7 @@ def main() -> None:
     where.add_argument("--bbox", help="south,west,north,east in degrees")
     ap.add_argument("--name", help="output name (default: the preset)")
     ap.add_argument("--out-dir", default="maps")
-    ap.add_argument("--release", default=RELEASE, help="Overture release; old ones are removed after some months")
+    ap.add_argument("--release", default=RELEASE, help="Overture release (the newest one once this is no longer offered)")
     ap.add_argument("--right-hand", action="store_true", help="right-hand traffic")
     a = ap.parse_args()
     bbox = PRESETS[a.preset] if a.preset else tuple(float(v) for v in a.bbox.split(","))
@@ -308,6 +319,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     osm, net = out / f"{name}.osm", out / f"{name}.net.xml"
 
+    a.release = available(a.release)
     print("downloading roads ...")
     roads = fetch("transportation/type=segment", bbox,
                   ["geometry", "subtype", "class", "names", "access_restrictions", "road_flags", "level_rules"], a.release)
