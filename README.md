@@ -1,18 +1,8 @@
-<div align="center">
-
 # Hybrid Reinforcement Learning and Prediction-Reachability
 
-**Static and dynamic obstacle avoidance for autonomous vehicles. A PPO agent decides speed and position on the road every 0.2 s from the predicted paths of nearby vehicles and safety margins learned per destination, and a reachability shield replaces any choice that could end in a collision.**
+[![CI](https://img.shields.io/github/actions/workflow/status/jafersathikb48/hybrid-prediction-reachability/tests.yml?branch=main&style=flat-square&label=CI)](https://github.com/jafersathikb48/hybrid-prediction-reachability/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?style=flat-square&logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-PPO-EE4C2C?style=flat-square&logo=pytorch&logoColor=white) ![MetaDrive](https://img.shields.io/badge/MetaDrive-3D%20simulation-0A7E8C?style=flat-square) ![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white) ![Status](https://img.shields.io/badge/Status-in%20development-orange?style=flat-square)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?style=flat-square&logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-PPO-EE4C2C?style=flat-square&logo=pytorch&logoColor=white) ![MetaDrive](https://img.shields.io/badge/MetaDrive-3D%20simulation-0A7E8C?style=flat-square) ![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white) [![Tests](https://img.shields.io/github/actions/workflow/status/jafersathikb48/hybrid-prediction-reachability/tests.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=Tests)](https://github.com/jafersathikb48/hybrid-prediction-reachability/actions/workflows/tests.yml) ![Status](https://img.shields.io/badge/Status-in%20development-orange?style=flat-square)
-
-[Overview](#overview) · [Demo](#demo) · [Results](#results) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Usage](#usage) · [Limitations](#limitations)
-
-</div>
-
----
-
-## Overview
+Static and dynamic obstacle avoidance for autonomous vehicles. A PPO agent decides speed and position on the road every 0.2 s from the predicted paths of nearby vehicles and safety margins learned per destination, and a reachability shield replaces any choice that could end in a collision.
 
 A car has to get past broken-down cars and barriers, and also cope with vehicles that brake, cut in or come out of a side road. A learned driver handles such mixtures well but gives no guarantee; a planner that only trusts worst cases is safe but often stands still.
 
@@ -20,9 +10,9 @@ This project combines the two. **Prediction** works out where each risky vehicle
 
 The agent is trained and tested in MetaDrive, on a new random road every episode, with four mixes of obstacles from only static to only moving.
 
-## Demo
-
 <img src="docs/images/demo.gif" alt="The agent drives on a MetaDrive road among moving vehicles, with their reachable sets and predicted paths drawn on the road">
+
+## What it does
 
 The band in front of the car is its path for the next 2 s: green when the agent's own choice is safe, amber when the shield changed it. The first of the five agents below drives in both films, and every drive is uncut:
 
@@ -39,8 +29,6 @@ The four pictures show the four scenarios, one on a generated MetaDrive road and
 
 <sub>Map: © OpenStreetMap contributors, Overture Maps Foundation. Buildings also from Google and Microsoft. Car models: <a href="https://sketchfab.com/3d-models/130-d9485f5360224e9dbaafd24b2eec0f1a">130</a> by mononofu and <a href="https://sketchfab.com/3d-models/beetlefusca-version-1-cb6e82e73386448fb3b4e2dd25255a5e">Beetle/Fusca</a> by soujagah, CC BY 4.0, from MetaDrive.</sub>
 
-## Features
-
 | Area | Capability |
 |---|---|
 | **Learning agent** | PPO with two small networks. Its action is a target speed (0 to 12 m/s) and a lateral place on the road; pure pursuit and a PID controller drive it. |
@@ -55,6 +43,132 @@ The four pictures show the four scenarios, one on a generated MetaDrive road and
 | **Films of a drive** | A test drive is recorded first and filmed afterwards, with the reachable sets, predicted paths and the shield's decisions drawn into the scene. |
 | **Fast training** | Every simulator process drives with its own copy of the policy, so none waits for the others; runs can be stopped and continued. |
 | **Evaluation** | Success, collision, episodic reward, path length, time to goal, minimum obstacle distance and convergence speed over training seeds, per obstacle mix, with learning curves and trajectory plots. |
+
+## How it works
+
+```mermaid
+flowchart LR
+  SIM[MetaDrive] -->|vehicles, obstacles| SCR[Obstacle screening]
+  SCR -->|high-risk| PRED[Prediction and<br/>learned margins]
+  SCR -->|static, low-risk| REACH[Reachable sets]
+  PRED --> REACH
+  PRED -->|paths, margins, failures| OBS[Observation]
+  REACH -->|16 rays| OBS
+  OBS --> PPO[PPO agent]
+  PPO -->|speed, place on the road| SHIELD[Safety shield]
+  REACH --> SHIELD
+  SHIELD -->|safe action| CTRL[Pure pursuit and PID]
+  CTRL -->|steering, acceleration| SIM
+```
+
+One decision takes 0.2 s of driving. The simulator runs at 0.1 s steps with its physics at 0.02 s.
+
+### The agent
+
+**Action.** Two numbers from -1 to 1: the target speed, 0 to 12 m/s, and where to be across the drivable road, right edge to left edge. Steering follows a point a short way ahead on the target line, moved over no faster than 3.5 m/s² of sideways acceleration allows; the speed target is capped by the bends ahead.
+
+**Observation.** 186 numbers, all scaled to about -1 to 1:
+
+| Group | Content |
+|---|---|
+| Ego and route (26) | junction ahead, speed, acceleration, place on the road, heading, steering, last action and how much the shield changed it, room to both edges now and 15 and 35 m ahead, speed the bends allow, distance to go, four points of the road ahead |
+| Obstacles (6 x 24) | place and speed along and across the road, size, static or moving; predicted place and learned margin after 1, 2, 3 and 4 s on the likeliest destination; one flag per kind of prediction failure |
+| Reachable sets (16) | distance to the nearest set along 16 rays, denser straight ahead, up to 50 m |
+
+High-risk and static obstacles come first, as screening labels them; objects standing side by side with no way between them count as one.
+
+**Reward per decision.**
+
+| Term | Value |
+|---|---|
+| Progress | +0.1 per metre along the route |
+| Destination | +10 |
+| Collision, or leaving the road | -15 |
+| Margin intrusion | down to -0.1, when the next 2 s come within 0.5 m of a reachable set |
+| Jerk and hard braking | -0.004 per m/s³ (up to 15), -0.02 per m/s² beyond 3 m/s² of braking |
+| Weaving | -0.05 times the share of the road the target moves |
+| Time | -0.02 |
+| Shield | -0.05 when it changes the action, and up to -0.1 more by how far |
+
+**Hyperparameters** (`PPOSettings` in `hpr/rl/training.py`):
+
+| Setting | Value | Setting | Value |
+|---|---|---|---|
+| Decisions in all | 600,000 | Discount | 0.99 |
+| Parallel simulators | 8 | GAE lambda | 0.95 |
+| Decisions per update | 8 x 256 | Clip range | 0.2 |
+| Minibatch | 256 | Value loss weight | 0.5 |
+| Epochs per update | 10 (stops at KL 0.03) | Entropy weight | 0 |
+| Learning rate | 3e-4 falling to 5e-5 | Gradient clipping | 0.5 |
+| Networks | two of 256 + 256, tanh | Starting spread (log std) | -0.5 |
+
+An episode is cut off in training when the ego has not moved on for 25 s; its value is estimated rather than counted as an end.
+
+### The safety shield
+
+1. **Roll out.** The action is simulated 2 s ahead with the same control law that will drive it, on a bicycle model. In MetaDrive the car ends up within about 0.45 m of this in 95% of cases after 2 s, and it is renewed every 0.2 s.
+2. **Check.** The body swept over each 0.2 s interval must stay 0.15 m clear of every reachable set of that interval, and inside the road. Static objects need less below 5 m/s: their sets have a margin of their own.
+3. **Replace.** If it does not, other speeds are tried on every lane, on the current line and on the one asked for, and the safe action closest to the agent's is taken.
+4. **Fail-safe.** If none is safe, the action is taken that meets a set latest and stays clear, for longest and by most, of where each vehicle will most likely be. Full braking is among the options.
+
+Two rules keep it from freezing the car. Standing still is allowed even inside a set, and moving away from a set that is already too close is never forbidden; but a stopping place outside every set comes first, and when a vehicle is likely to run into the ego, standing or not, the shield looks for a way out. In the same way it keeps enough room behind a parked car to steer round it, since the ego does not reverse. While an action keeps to the ego's lane, traffic beside it is trusted to stay in its own lane until it starts to move over, as in responsibility-sensitive safety; an action that leaves the lane is checked against every set in full.
+
+### Prediction, margins and reachable sets
+
+| Module | In short | Measured |
+|---|---|---|
+| [Obstacle screening](docs/modules/screening.md) | worst-case reach check, then time to collision along the ego's route, closing in from the side, turning or hard braking near its path | 98.9% of dangers caught before the conflict on 200 random runs, 72% fewer vehicles sent to prediction than before tuning |
+| [Prediction and margins](docs/modules/prediction.md) | Bayesian filter over destinations, one path per likely destination, conformal margins from a memory of errors shared between vehicles | margins cover 95% or more for every type of move on the built-in maps; one shared margin covers only 89% of lane changes |
+| [Reachability](docs/modules/reachability.md) | one set of capsules per obstacle and 0.2 s interval: worst case along the lanes for low-risk vehicles, per destination with its margin for high-risk ones, wider after a prediction failure | 99.9% of real conflicts caught, with a safe option left on 70% of steps against 42% for the pure worst case |
+
+These three were measured in the built-in simulator on random traffic; each page has the full tables. The repository also holds a [search-based planner](docs/modules/planner.md) that uses the same sets without learning; the agent shares its route geometry, lane rules and controllers. The simulators, maps and traffic are described under [environment](docs/modules/environment.md).
+
+### Project structure
+
+```text
+hpr/
+  rl/             the learning agent: action model, safety shield, observation, reward,
+                  Gymnasium environment, PPO training, evaluation, figures
+    baselines/    published methods rebuilt for comparison: LSTM predictors, MPC, zonotope shield, TD3
+  env/            MetaDrive scenarios and the built-in 2D simulator, maps, traffic, sensor model
+  screening/      which obstacles matter
+  prediction/     destinations, paths, learned margins, failure detection
+  reachability/   reachable sets and the collision check against them
+  planning/       route geometry, lane rules, pure pursuit and PID, search-based planner
+  video/          recorded drives, the 3D scene, the display over it, films
+  benchmarks/     recorded real traffic: Argoverse 2 reader and prediction test
+  evaluation/     closed-loop comparison of the search-based planner's variants
+scripts/          train_agent.py, evaluate_agent.py, show_scenarios.py, record_demo.py,
+                  drive_places.py, evaluations per module, OpenStreetMap and Overture Maps conversion
+examples/         animated demos per module
+models/           a trained agent with its learned margins, and the two networks that correct predicted paths
+maps/             two small road networks; converted places are saved here
+docs/modules/     how each module works and how it was measured
+docs/results/     evaluation reports and figures
+tests/            pytest suite
+```
+
+### Design decisions
+
+- **A place on the road, not a steering angle:** the agent chooses where to be and how fast, and a controller that is easy to simulate gets it there. The shield can then say exactly where an action leads, and exploration gives lane changes instead of a car that jitters.
+- **The shield is part of the world the agent learns in:** it is on during training, so the agent never needs a crash to learn, and a small cost for every change teaches it to choose safe actions itself.
+- **The closest safe action, not the brakes:** stopping is always the easy answer and often leaves the ego stuck behind an obstacle it could have passed.
+- **Sets for the shield, predictions for the agent:** the shield must not miss anything, so it uses the full sets. The agent needs to know what is likely, so it sees the likeliest path, how far to trust it, and only the distance to the sets.
+- **Places measured from the middle of the road:** an action or an obstacle's place means the same on every road and in every lane, which lets one policy drive roads it has never seen.
+- **Margins travel, destinations do not:** every episode is another road. What was learned about a type of move is kept; what belongs to the lanes of one map is dropped.
+
+### Tech stack
+
+| Area | Tools |
+|---|---|
+| Language | Python 3.10 to 3.13 |
+| Learning | Stable-Baselines3 (PPO), PyTorch, Gymnasium |
+| Simulation | MetaDrive 0.5 (Bullet physics); built-in 2D simulator in NumPy |
+| Prediction, reachability, shield | NumPy only |
+| Road networks | MetaDrive's generator; OpenStreetMap or Overture Maps through SUMO `netconvert` (optional) |
+| Films | MetaDrive's renderer (Panda3D), Pillow, FFmpeg (optional) |
+| Plots | Matplotlib |
+| Tests and CI | pytest, GitHub Actions (Windows and Linux) |
 
 ## Results
 
@@ -182,133 +296,7 @@ The prediction module and its learned margins were also tested on [Argoverse 2](
 
 ADE is the average distance to the true position, FDE the distance at 6 s. The learned margins stay near their target at every step, where a fixed margin of 1 m plus 0.5 m per second covers 60 to 71%. Networks built only for this benchmark are more accurate (about 1.7 m and 4.3 m). Details, figures and comparisons are under [prediction and margins](docs/modules/prediction.md#tested-on-real-traffic-argoverse-2).
 
-## Tech Stack
-
-| Area | Tools |
-|---|---|
-| Language | Python 3.10 to 3.13 |
-| Learning | Stable-Baselines3 (PPO), PyTorch, Gymnasium |
-| Simulation | MetaDrive 0.5 (Bullet physics); built-in 2D simulator in NumPy |
-| Prediction, reachability, shield | NumPy only |
-| Road networks | MetaDrive's generator; OpenStreetMap or Overture Maps through SUMO `netconvert` (optional) |
-| Films | MetaDrive's renderer (Panda3D), Pillow, FFmpeg (optional) |
-| Plots | Matplotlib |
-| Tests and CI | pytest, GitHub Actions (Windows and Linux) |
-
-## Architecture
-
-```mermaid
-flowchart LR
-  SIM[MetaDrive] -->|vehicles, obstacles| SCR[Obstacle screening]
-  SCR -->|high-risk| PRED[Prediction and<br/>learned margins]
-  SCR -->|static, low-risk| REACH[Reachable sets]
-  PRED --> REACH
-  PRED -->|paths, margins, failures| OBS[Observation]
-  REACH -->|16 rays| OBS
-  OBS --> PPO[PPO agent]
-  PPO -->|speed, place on the road| SHIELD[Safety shield]
-  REACH --> SHIELD
-  SHIELD -->|safe action| CTRL[Pure pursuit and PID]
-  CTRL -->|steering, acceleration| SIM
-```
-
-One decision takes 0.2 s of driving. The simulator runs at 0.1 s steps with its physics at 0.02 s.
-
-### The agent
-
-**Action.** Two numbers from -1 to 1: the target speed, 0 to 12 m/s, and where to be across the drivable road, right edge to left edge. Steering follows a point a short way ahead on the target line, moved over no faster than 3.5 m/s² of sideways acceleration allows; the speed target is capped by the bends ahead.
-
-**Observation.** 186 numbers, all scaled to about -1 to 1:
-
-| Group | Content |
-|---|---|
-| Ego and route (26) | junction ahead, speed, acceleration, place on the road, heading, steering, last action and how much the shield changed it, room to both edges now and 15 and 35 m ahead, speed the bends allow, distance to go, four points of the road ahead |
-| Obstacles (6 x 24) | place and speed along and across the road, size, static or moving; predicted place and learned margin after 1, 2, 3 and 4 s on the likeliest destination; one flag per kind of prediction failure |
-| Reachable sets (16) | distance to the nearest set along 16 rays, denser straight ahead, up to 50 m |
-
-High-risk and static obstacles come first, as screening labels them; objects standing side by side with no way between them count as one.
-
-**Reward per decision.**
-
-| Term | Value |
-|---|---|
-| Progress | +0.1 per metre along the route |
-| Destination | +10 |
-| Collision, or leaving the road | -15 |
-| Margin intrusion | down to -0.1, when the next 2 s come within 0.5 m of a reachable set |
-| Jerk and hard braking | -0.004 per m/s³ (up to 15), -0.02 per m/s² beyond 3 m/s² of braking |
-| Weaving | -0.05 times the share of the road the target moves |
-| Time | -0.02 |
-| Shield | -0.05 when it changes the action, and up to -0.1 more by how far |
-
-**Hyperparameters** (`PPOSettings` in `hpr/rl/training.py`):
-
-| Setting | Value | Setting | Value |
-|---|---|---|---|
-| Decisions in all | 600,000 | Discount | 0.99 |
-| Parallel simulators | 8 | GAE lambda | 0.95 |
-| Decisions per update | 8 x 256 | Clip range | 0.2 |
-| Minibatch | 256 | Value loss weight | 0.5 |
-| Epochs per update | 10 (stops at KL 0.03) | Entropy weight | 0 |
-| Learning rate | 3e-4 falling to 5e-5 | Gradient clipping | 0.5 |
-| Networks | two of 256 + 256, tanh | Starting spread (log std) | -0.5 |
-
-An episode is cut off in training when the ego has not moved on for 25 s; its value is estimated rather than counted as an end.
-
-### The safety shield
-
-1. **Roll out.** The action is simulated 2 s ahead with the same control law that will drive it, on a bicycle model. In MetaDrive the car ends up within about 0.45 m of this in 95% of cases after 2 s, and it is renewed every 0.2 s.
-2. **Check.** The body swept over each 0.2 s interval must stay 0.15 m clear of every reachable set of that interval, and inside the road. Static objects need less below 5 m/s: their sets have a margin of their own.
-3. **Replace.** If it does not, other speeds are tried on every lane, on the current line and on the one asked for, and the safe action closest to the agent's is taken.
-4. **Fail-safe.** If none is safe, the action is taken that meets a set latest and stays clear, for longest and by most, of where each vehicle will most likely be. Full braking is among the options.
-
-Two rules keep it from freezing the car. Standing still is allowed even inside a set, and moving away from a set that is already too close is never forbidden; but a stopping place outside every set comes first, and when a vehicle is likely to run into the ego, standing or not, the shield looks for a way out. In the same way it keeps enough room behind a parked car to steer round it, since the ego does not reverse. While an action keeps to the ego's lane, traffic beside it is trusted to stay in its own lane until it starts to move over, as in responsibility-sensitive safety; an action that leaves the lane is checked against every set in full.
-
-### Prediction, margins and reachable sets
-
-| Module | In short | Measured |
-|---|---|---|
-| [Obstacle screening](docs/modules/screening.md) | worst-case reach check, then time to collision along the ego's route, closing in from the side, turning or hard braking near its path | 98.9% of dangers caught before the conflict on 200 random runs, 72% fewer vehicles sent to prediction than before tuning |
-| [Prediction and margins](docs/modules/prediction.md) | Bayesian filter over destinations, one path per likely destination, conformal margins from a memory of errors shared between vehicles | margins cover 95% or more for every type of move on the built-in maps; one shared margin covers only 89% of lane changes |
-| [Reachability](docs/modules/reachability.md) | one set of capsules per obstacle and 0.2 s interval: worst case along the lanes for low-risk vehicles, per destination with its margin for high-risk ones, wider after a prediction failure | 99.9% of real conflicts caught, with a safe option left on 70% of steps against 42% for the pure worst case |
-
-These three were measured in the built-in simulator on random traffic; each page has the full tables. The repository also holds a [search-based planner](docs/modules/planner.md) that uses the same sets without learning; the agent shares its route geometry, lane rules and controllers. The simulators, maps and traffic are described under [environment](docs/modules/environment.md).
-
-### Project Structure
-
-```text
-hpr/
-  rl/             the learning agent: action model, safety shield, observation, reward,
-                  Gymnasium environment, PPO training, evaluation, figures
-    baselines/    published methods rebuilt for comparison: LSTM predictors, MPC, zonotope shield, TD3
-  env/            MetaDrive scenarios and the built-in 2D simulator, maps, traffic, sensor model
-  screening/      which obstacles matter
-  prediction/     destinations, paths, learned margins, failure detection
-  reachability/   reachable sets and the collision check against them
-  planning/       route geometry, lane rules, pure pursuit and PID, search-based planner
-  video/          recorded drives, the 3D scene, the display over it, films
-  benchmarks/     recorded real traffic: Argoverse 2 reader and prediction test
-  evaluation/     closed-loop comparison of the search-based planner's variants
-scripts/          train_agent.py, evaluate_agent.py, show_scenarios.py, record_demo.py,
-                  drive_places.py, evaluations per module, OpenStreetMap and Overture Maps conversion
-examples/         animated demos per module
-models/           a trained agent with its learned margins, and the two networks that correct predicted paths
-maps/             two small road networks; converted places are saved here
-docs/modules/     how each module works and how it was measured
-docs/results/     evaluation reports and figures
-tests/            pytest suite
-```
-
-### Design decisions
-
-- **A place on the road, not a steering angle:** the agent chooses where to be and how fast, and a controller that is easy to simulate gets it there. The shield can then say exactly where an action leads, and exploration gives lane changes instead of a car that jitters.
-- **The shield is part of the world the agent learns in:** it is on during training, so the agent never needs a crash to learn, and a small cost for every change teaches it to choose safe actions itself.
-- **The closest safe action, not the brakes:** stopping is always the easy answer and often leaves the ego stuck behind an obstacle it could have passed.
-- **Sets for the shield, predictions for the agent:** the shield must not miss anything, so it uses the full sets. The agent needs to know what is likely, so it sees the likeliest path, how far to trust it, and only the distance to the sets.
-- **Places measured from the middle of the road:** an action or an obstacle's place means the same on every road and in every lane, which lets one policy drive roads it has never seen.
-- **Margins travel, destinations do not:** every episode is another road. What was learned about a type of move is kept; what belongs to the lanes of one map is dropped.
-
-## Getting Started
+## Running it
 
 ### Prerequisites
 
@@ -334,8 +322,6 @@ python -m metadrive.pull_asset
 The last line downloads MetaDrive's assets once (about 200 MB). If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again. On Linux or macOS use `source .venv/bin/activate`.
 
 `python -m hpr.check_gpu` reports CPU cores, PyTorch, CUDA, MetaDrive and SUMO.
-
-## Usage
 
 ### Try the trained agent
 
@@ -446,7 +432,7 @@ python scripts\show_scenarios.py --seed 3                     # one road with ea
 
 Demos and evaluations of the single modules are listed on their pages under [docs/modules](docs/modules).
 
-## Testing
+## Tests
 
 ```powershell
 pytest                          # all 402 tests, about four minutes
@@ -470,8 +456,4 @@ GitHub Actions lints the code with `ruff check .` and runs the suite on Windows 
 
 ## License
 
-Released under the [MIT License](LICENSE).
-
-## Author
-
-**Jafer Sathik B** · [@jafersathikb48](https://github.com/jafersathikb48)
+[MIT](LICENSE). Made by [Jafer Sathik B](https://github.com/jafersathikb48).
